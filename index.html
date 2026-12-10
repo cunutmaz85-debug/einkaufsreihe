@@ -113,14 +113,14 @@ body{padding-bottom:40px !important}
 #main.enter>section,#main.enter>section>*,.tabs button svg{animation:none!important;transition:none!important}
 }
 /* Seitenleiste: Symbole immer sichtbar, Namen nur beim Aufklappen */
-@media (min-width:900px){.tabs button{color:var(--ink) !important;opacity:1 !important}
+@media (min-width:99999px){.tabs button{color:var(--ink) !important;opacity:1 !important}
 .tabs button:not(.on){color:var(--muted) !important}
 .tabs button svg{flex:0 0 22px !important;width:22px !important;height:22px !important;min-width:22px !important;stroke:currentColor !important;opacity:1 !important;display:block !important}
 .tabs button span{flex:0 1 auto;transition:max-width .4s cubic-bezier(.2,.8,.2,1),opacity .25s ease,transform .3s ease}
 }
 
 /* PC-Seitenleiste: kein Abschneiden, Symbole wachsen nach rechts, Namen gleiten heraus */
-@media (min-width:900px){.tabs{border-radius:24px !important;overflow:visible !important;width:76px !important;padding:10px 8px !important;gap:6px !important}
+@media (min-width:99999px){.tabs{border-radius:24px !important;overflow:visible !important;width:76px !important;padding:10px 8px !important;gap:6px !important}
 .tabs:hover{width:208px !important}
 .tabs button{border-radius:16px !important;padding:11px 12px !important;gap:12px !important;justify-content:flex-start !important;overflow:visible !important}
 .tabs button svg{transform-origin:left center}
@@ -129,7 +129,7 @@ body{padding-bottom:40px !important}
 }
 
 /* PC-Seitenleiste: eckig, schmal, nichts schiebt sich in den Inhalt */
-@media (min-width:900px){html body nav.tabs.tabs{border-radius:18px !important;width:68px !important;padding:10px 8px !important;overflow:visible !important;gap:8px !important;left:calc(max(112px,50% - 510px) - 96px) !important;transform:translateY(-50%) !important;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.22)) !important}
+@media (min-width:99999px){html body nav.tabs.tabs{border-radius:18px !important;width:68px !important;padding:10px 8px !important;overflow:visible !important;gap:8px !important;left:calc(max(112px,50% - 510px) - 96px) !important;transform:translateY(-50%) !important;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.22)) !important}
 html body nav.tabs.tabs:hover{width:68px !important}
 html body nav.tabs.tabs button{gap:0 !important;overflow:visible !important}
 html body nav.tabs.tabs button svg{transform-origin:center !important;transition:transform .45s cubic-bezier(.34,1.56,.64,1) !important}
@@ -140,7 +140,7 @@ html body nav.tabs.tabs:hover button span{max-width:none}
 }
 
 /* PC: aktiver Reiter in eigener Farbe hinterlegt */
-@media (min-width:900px){html body nav.tabs.tabs button.on{background:linear-gradient(180deg,#3E7FB8,#255F93) !important;color:#FFFFFF !important;border:1px solid rgba(255,255,255,.35) !important;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 10px 20px -10px rgba(20,60,110,.7) !important}
+@media (min-width:99999px){html body nav.tabs.tabs button.on{background:linear-gradient(180deg,#3E7FB8,#255F93) !important;color:#FFFFFF !important;border:1px solid rgba(255,255,255,.35) !important;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 10px 20px -10px rgba(20,60,110,.7) !important}
 html body nav.tabs.tabs button.on span{color:#16233E !important;background:rgba(255,255,255,.92) !important}
 }
 
@@ -153,24 +153,24 @@ html body nav.tabs.tabs button.on span{color:#16233E !important;background:rgba(
 .tabs button.on svg{transform:scale(1.1) !important;filter:drop-shadow(0 0 4px rgba(140,205,225,.9)) drop-shadow(0 0 12px rgba(120,190,215,.55)) !important}
 .tabs button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.9;animation:dotIn .4s ease both}
 @keyframes dotIn{from{opacity:0;transform:scale(.4)}to{opacity:.9;transform:scale(1)}}
-@media (min-width:900px) {
+@media (min-width:99999px){
 
   html body nav.tabs.tabs button.on::after{display:none}
 
   html body nav.tabs.tabs button.on svg{filter:drop-shadow(0 0 5px rgba(255,255,255,.7))!important}
 }
 /* PC-Seitenleiste: hell und dunkel gleich aussehen (wie der dunkle Stand), Symbole leuchten in beiden */
-@media (min-width:900px){html body nav.tabs.tabs,html[data-theme="light"] body nav.tabs.tabs,html[data-theme="dark"] body nav.tabs.tabs{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04)) !important;border:1px solid rgba(255,255,255,.22) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.14),0 22px 40px -14px rgba(3,8,22,.7) !important;border-radius:18px !important}
+@media (min-width:99999px){html body nav.tabs.tabs,html[data-theme="light"] body nav.tabs.tabs,html[data-theme="dark"] body nav.tabs.tabs{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04)) !important;border:1px solid rgba(255,255,255,.22) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.14),0 22px 40px -14px rgba(3,8,22,.7) !important;border-radius:18px !important}
 html body nav.tabs.tabs button svg,html[data-theme="light"] body nav.tabs.tabs button svg{stroke:currentColor !important}
 html body nav.tabs.tabs button.on,html[data-theme="light"] body nav.tabs.tabs button.on{background:linear-gradient(180deg,#3E7FB8,#255F93) !important;color:#FFFFFF !important;border:1px solid rgba(255,255,255,.35) !important;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 10px 20px -10px rgba(20,60,110,.7) !important}
 html body nav.tabs.tabs button.on svg,html[data-theme="light"] body nav.tabs.tabs button.on svg{filter:drop-shadow(0 0 4px rgba(140,205,225,.95)) drop-shadow(0 0 12px rgba(120,190,215,.6)) !important;stroke:#FFFFFF !important}
 }
 
 /* Handy: aktiver Reiter blau hinterleuchtet. PC: türkis hinterleuchtet, hell und dunkel gleich */
-@media (max-width:899px){.tabs button.on svg,:root[data-theme="light"] .tabs button.on svg,:root[data-theme="dark"] .tabs button.on svg{stroke:#8CC4FF !important;color:#8CC4FF !important;filter:drop-shadow(0 0 5px rgba(59,130,246,.95)) drop-shadow(0 0 14px rgba(59,130,246,.65)) !important}
+@media (max-width:99999px){.tabs button.on svg,:root[data-theme="light"] .tabs button.on svg,:root[data-theme="dark"] .tabs button.on svg{stroke:#8CC4FF !important;color:#8CC4FF !important;filter:drop-shadow(0 0 5px rgba(59,130,246,.95)) drop-shadow(0 0 14px rgba(59,130,246,.65)) !important}
 .tabs button.on{color:#8CC4FF !important}
 }
-@media (min-width:900px){html body nav.tabs.tabs button.on svg,html[data-theme="light"] body nav.tabs.tabs button.on svg,html[data-theme="dark"] body nav.tabs.tabs button.on svg{stroke:#7FF5E6 !important;color:#7FF5E6 !important;filter:drop-shadow(0 0 5px rgba(64,224,208,.95)) drop-shadow(0 0 12px rgba(64,224,208,.6)) !important}
+@media (min-width:99999px){html body nav.tabs.tabs button.on svg,html[data-theme="light"] body nav.tabs.tabs button.on svg,html[data-theme="dark"] body nav.tabs.tabs button.on svg{stroke:#7FF5E6 !important;color:#7FF5E6 !important;filter:drop-shadow(0 0 5px rgba(64,224,208,.95)) drop-shadow(0 0 12px rgba(64,224,208,.6)) !important}
 }
 
 /* ===== EINHEITLICH: Reiterleiste gleich in hell und dunkel, am Handy und am PC. Nur das Symbol des aktiven Reiters leuchtet. ===== */
@@ -200,7 +200,7 @@ html body nav.tabs.tabs,html[data-theme] body nav.tabs.tabs{border-radius:999px 
 html body nav.tabs.tabs .ind{position:absolute;left:0;top:0;border-radius:999px;pointer-events:none;z-index:0;background:radial-gradient(circle at 50% 25%,rgba(255,255,255,.42),rgba(255,255,255,.10) 70%);box-shadow:0 0 18px rgba(64,224,208,.45),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -6px 10px rgba(0,0,0,.12);transition:transform .55s cubic-bezier(.2,.8,.2,1),width .55s cubic-bezier(.2,.8,.2,1),height .55s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
 html body nav.tabs.tabs button{position:relative;z-index:1;border-radius:999px !important}
 html body nav.tabs.tabs button.on{border-radius:999px !important}
-@media (max-width:899px) {
+@media (max-width:99999px){
 
   html body nav.tabs.tabs{padding:6px 8px!important;gap:4px!important;border-radius:999px!important}
 
@@ -208,7 +208,7 @@ html body nav.tabs.tabs button.on{border-radius:999px !important}
 
   html body nav.tabs.tabs button span{display:none}
 }
-@media (min-width:900px) {
+@media (min-width:99999px){
 
   html body nav.tabs.tabs{border-radius:999px!important;width:68px!important;padding:12px 8px!important}
 
@@ -217,7 +217,7 @@ html body nav.tabs.tabs button.on{border-radius:999px !important}
   html body nav.tabs.tabs button span{max-width:0}
 }
 /* ===== Handy-Leiste wie vorgegeben: lange Glasleiste, aktiver Reiter als Kreis über dem Rand, Strich unten ===== */
-@media (max-width:899px){html body nav.tabs.tabs{height:76px !important;padding:0 14px !important;display:grid !important;grid-template-columns:repeat(5,1fr) !important;align-items:center !important;border-radius:999px !important;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.14)) !important;border:1px solid rgba(255,255,255,.45) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -8px 14px rgba(0,0,0,.10),0 14px 30px -12px rgba(0,0,0,.45) !important;width:calc(100% - 28px) !important;left:50% !important;transform:translateX(-50%) !important;bottom:12px !important}
+@media (max-width:99999px){html body nav.tabs.tabs{height:76px !important;padding:0 14px !important;display:grid !important;grid-template-columns:repeat(5,1fr) !important;align-items:center !important;border-radius:999px !important;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.14)) !important;border:1px solid rgba(255,255,255,.45) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -8px 14px rgba(0,0,0,.10),0 14px 30px -12px rgba(0,0,0,.45) !important;width:calc(100% - 28px) !important;left:50% !important;transform:translateX(-50%) !important;bottom:12px !important}
 html body nav.tabs.tabs::after{content:"";position:absolute;left:50%;bottom:8px;width:120px;height:4px;margin-left:-60px;border-radius:999px;background:rgba(255,255,255,.75);pointer-events:none}
 html body nav.tabs.tabs button{height:50px !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:0 !important;background:transparent !important;border:none !important;box-shadow:none !important}
 html body nav.tabs.tabs button svg{width:26px !important;height:26px !important;stroke:#FFFFFF !important;color:#FFFFFF !important;opacity:.92}
@@ -226,7 +226,7 @@ html body nav.tabs.tabs button span{display:none !important}
 }
 
 /* Handy: Leiste fährt von unten ein, der Kreis blubbert nach oben, das Symbol springt mit */
-@media (max-width:899px){html body nav.tabs.tabs{animation:barUp .8s cubic-bezier(.2,.8,.2,1) both}
+@media (max-width:99999px){html body nav.tabs.tabs{animation:barUp .8s cubic-bezier(.2,.8,.2,1) both}
 html body nav.tabs.tabs .ind{transition:transform .65s cubic-bezier(.34,1.56,.64,1),width .4s ease,height .4s ease,opacity .3s ease !important}
 html body nav.tabs.tabs button{transition:transform .65s cubic-bezier(.34,1.56,.64,1) !important}
 html body nav.tabs.tabs button.on{transform:translateY(-16px) scale(1.08) !important}
@@ -241,7 +241,7 @@ html body nav.tabs.tabs button:not(.on) svg{opacity:.8 !important}
 
 /* Vorlage: Glasleiste mit Ausbuchtung unter dem aktiven Kreis (Handy) */
 .barsvg{display:none}
-@media (max-width:899px) {
+@media (max-width:99999px){
 
   html body nav.tabs.tabs{background:transparent!important;border:none!important;box-shadow:none!important;overflow:visible!important}
 
@@ -254,7 +254,7 @@ html body nav.tabs.tabs button:not(.on) svg{opacity:.8 !important}
 @media (min-width:900px) {
 .barsvg{display:none!important}
 }
-@media (max-width:899px) {
+@media (max-width:99999px){
 html body nav.tabs.tabs{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important}
 }
 /* Reiterleiste: Kreis und Form bleiben stehen, nur die Symbole werden neu gezeichnet; keine Rahmen um die Symbole */
@@ -262,7 +262,7 @@ html body nav.tabs.tabs .tabbtns{display:contents}
 html body nav.tabs.tabs button,html body nav.tabs.tabs button:hover,html body nav.tabs.tabs button:focus,html body nav.tabs.tabs button:focus-visible,html body nav.tabs.tabs button:active{background:none !important;background-image:none !important;border:0 !important;box-shadow:none !important;outline:none !important;padding:0 !important;min-width:0 !important;border-radius:0 !important}
 html body nav.tabs.tabs button::before,html body nav.tabs.tabs button::after{content:none !important;display:none !important}
 /* ===== FINAL Handy-Leiste: alte Umrandungen weg, hellblauer Kreis, Symbole mittig in ihren Feldern ===== */
-@media (max-width:899px){html body nav.tabs.tabs{padding:0 18px !important;height:76px !important;align-items:stretch !important;display:grid !important;grid-template-columns:repeat(5,1fr) !important}
+@media (max-width:99999px){html body nav.tabs.tabs{padding:0 18px !important;height:76px !important;align-items:stretch !important;display:grid !important;grid-template-columns:repeat(5,1fr) !important}
 html body nav.tabs.tabs .tabbtns{display:contents !important}
 html body nav.tabs.tabs .tabbtns button{all:unset !important;box-sizing:border-box !important;display:flex !important;align-items:center !important;justify-content:center !important;height:100% !important;width:100% !important;position:relative !important;z-index:1 !important;cursor:pointer !important;background:none !important;box-shadow:none !important;border:0 !important;outline:none !important;padding:0 !important;transform:none !important}
 html body nav.tabs.tabs .tabbtns button span{display:none !important}
@@ -276,13 +276,13 @@ html body nav.tabs.tabs .tabbtns button::before,html body nav.tabs.tabs .tabbtns
 }
 
 /* Nur EINE Leiste: die Glasform kommt allein aus der Zeichnung, der Kasten darum ist weg */
-@media (max-width:899px){html body nav.tabs.tabs,html[data-theme="light"] body nav.tabs.tabs,html[data-theme="dark"] body nav.tabs.tabs{background:none !important;background-image:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;outline:none !important;overflow:visible !important}
+@media (max-width:99999px){html body nav.tabs.tabs,html[data-theme="light"] body nav.tabs.tabs,html[data-theme="dark"] body nav.tabs.tabs{background:none !important;background-image:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;outline:none !important;overflow:visible !important}
 html body nav.tabs.tabs::before{content:none !important;display:none !important}
 html body nav.tabs.tabs .barsvg{filter:drop-shadow(0 12px 18px rgba(0,0,0,.28)) !important}
 }
 
 /* Handy: alle Kästen und Flächen innerhalb der Leiste entfernen, nur Glasform und Kreis bleiben */
-@media (max-width:899px){html body #tabs *:not(.ind):not(.barblur):not(svg):not(path):not(linearGradient):not(stop):not(defs){background:none !important;background-image:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;outline:none !important;text-shadow:none !important}
+@media (max-width:99999px){html body #tabs *:not(.ind):not(.barblur):not(svg):not(path):not(linearGradient):not(stop):not(defs){background:none !important;background-image:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;outline:none !important;text-shadow:none !important}
 html body #tabs .tabbtns button{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important}
 html body #tabs .tabbtns button svg{background:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important}
 html body #tabs .barsvg{background:none !important}
@@ -290,12 +290,12 @@ html body #tabs .ind{background:linear-gradient(165deg,#BFE5FB 0%,#7CC0F0 55%,#4
 }
 
 /* Handy-Leiste: deckender, ohne weiße Striche an den Seiten */
-@media (max-width:899px){html body #tabs .barsvg path{stroke:none !important;stroke-width:0 !important;fill-opacity:1}
+@media (max-width:99999px){html body #tabs .barsvg path{stroke:none !important;stroke-width:0 !important;fill-opacity:1}
 html body #tabs .barsvg{filter:drop-shadow(0 10px 16px rgba(0,0,0,.22)) !important}
 }
 
 /* Handy-Leiste FINAL: Symbole schwarz, Bezeichnung fest unten, nur das Symbol steigt in den Kreis */
-@media (max-width:899px){html body #tabs .tabbtns button{display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:flex-start !important;padding-top:12px !important;position:relative !important;height:100% !important;transform:none !important;color:#111 !important}
+@media (max-width:99999px){html body #tabs .tabbtns button{display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:flex-start !important;padding-top:12px !important;position:relative !important;height:100% !important;transform:none !important;color:#111 !important}
 html body #tabs .tabbtns button svg{margin:0 !important;transform:translateY(0) !important;opacity:1 !important;flex:0 0 26px !important;transition:transform .6s cubic-bezier(.34,1.56,.64,1),stroke .3s ease !important}
 html body #tabs .tabbtns button.on{transform:none !important}
 html body #tabs .tabbtns button:not(.on) svg{transform:translateY(0) !important}
@@ -304,50 +304,50 @@ html body #tabs .tabbtns button.on span{color:#111 !important;font-weight:800 !i
 }
 
 /* Handy-Leiste: Symbole dunkelblau wie die Themen, inaktive Symbole etwas tiefer in der Mitte */
-@media (max-width:899px){html body #tabs .tabbtns button{padding-top:22px !important;color:#1F3A6B !important}
+@media (max-width:99999px){html body #tabs .tabbtns button{padding-top:22px !important;color:#1F3A6B !important}
 html body #tabs .tabbtns button svg{stroke:#1F3A6B !important;color:#1F3A6B !important}
 html body #tabs .tabbtns button.on svg{stroke:#1F3A6B !important;color:#1F3A6B !important;transform:translateY(-14px) !important}
 html body #tabs .tabbtns button span,html body #tabs .tabbtns button.on span{color:#1F3A6B !important}
 }
 
 /* Handy: kein weißer Strich unten, Form bis über die Ränder gezeichnet, damit keine Pixel fehlen */
-@media (max-width:899px){html body #tabs::after{content:none !important;display:none !important}
+@media (max-width:99999px){html body #tabs::after{content:none !important;display:none !important}
 html body #tabs .barsvg{overflow:visible !important;left:0 !important;top:0 !important;width:100% !important;height:100% !important}
 html body #tabs .barsvg path{shape-rendering:geometricPrecision !important}
 }
 
 /* Reiterleiste: grauere Fläche und sichtbare Umrandung, auch im hellen Layout */
-@media (max-width:899px){html body #tabs .barsvg path{stroke:rgba(40,52,78,.38) !important;stroke-width:1px !important;fill-opacity:1}
+@media (max-width:99999px){html body #tabs .barsvg path{stroke:rgba(40,52,78,.38) !important;stroke-width:1px !important;fill-opacity:1}
 }
 
 /* Reiterleiste: grau mit Umrandung NUR im hellen Layout, im dunklen wie zuvor */
-@media (max-width:899px){html body #tabs .barsvg path{fill:url(#bgGradDark) !important;stroke:none !important;stroke-width:0 !important}
+@media (max-width:99999px){html body #tabs .barsvg path{fill:url(#bgGradDark) !important;stroke:none !important;stroke-width:0 !important}
 html[data-theme="light"] body #tabs .barsvg path{fill:url(#bgGradLight) !important;stroke:rgba(40,52,78,.38) !important;stroke-width:1px !important}
 }
 
 /* Handy-Reiterleiste 3 px breiter nach jeder Seite und 3 px höher */
-@media (max-width:899px){html body nav.tabs.tabs{width:calc(100% - 22px) !important;height:82px !important;bottom:9px !important}
+@media (max-width:99999px){html body nav.tabs.tabs{width:calc(100% - 22px) !important;height:82px !important;bottom:9px !important}
 }
 
 /* Reiterleiste: der Inhalt dahinter wird unscharf, die Leiste hebt sich ab (nur Handy) */
-@media (max-width:899px){html body #tabs .barblur{display:block !important;position:absolute !important;inset:0 !important;z-index:0 !important;pointer-events:none !important;backdrop-filter:blur(16px) saturate(140%) !important;-webkit-backdrop-filter:blur(16px) saturate(140%) !important;background:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important}
+@media (max-width:99999px){html body #tabs .barblur{display:block !important;position:absolute !important;inset:0 !important;z-index:0 !important;pointer-events:none !important;backdrop-filter:blur(16px) saturate(140%) !important;-webkit-backdrop-filter:blur(16px) saturate(140%) !important;background:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important}
 }
-@media (min-width:900px){html body #tabs .barblur{display:none !important}
+@media (min-width:99999px){html body #tabs .barblur{display:none !important}
 }
 
 /* Handy: Kreis und Form gleiten ohne Überschwingen seitlich */
-@media (max-width:899px){html body #tabs .ind{transition:transform .55s cubic-bezier(.2,.8,.2,1),width .4s ease,height .4s ease,opacity .3s ease !important}
+@media (max-width:99999px){html body #tabs .ind{transition:transform .55s cubic-bezier(.2,.8,.2,1),width .4s ease,height .4s ease,opacity .3s ease !important}
 }
 
 /* Knöpfe: Pille in Akzentfarbe hellblau, sekundär neutral */
 button:not(.ghost):not(.on):not(.stamp):not(.danger):not(.xdel):not(.barblur){border-radius:var(--u-r-btn) !important}
 /* Mehr 3D: Taskbar und Symbole mit Tiefe und Schatten */
-@media (max-width:899px){html body #tabs .barsvg{filter:drop-shadow(0 18px 22px rgba(0,0,0,.32)) drop-shadow(0 4px 6px rgba(0,0,0,.18)) !important}
+@media (max-width:99999px){html body #tabs .barsvg{filter:drop-shadow(0 18px 22px rgba(0,0,0,.32)) drop-shadow(0 4px 6px rgba(0,0,0,.18)) !important}
 html body #tabs .tabbtns button svg{filter:drop-shadow(0 3px 3px rgba(0,0,0,.28)) drop-shadow(0 1px 1px rgba(255,255,255,.35)) !important}
 html body #tabs .tabbtns button.on svg{filter:drop-shadow(0 8px 8px rgba(0,0,0,.35)) drop-shadow(0 2px 2px rgba(255,255,255,.45)) !important}
 html body #tabs .ind{box-shadow:0 16px 26px -8px rgba(0,0,0,.42),0 6px 10px -4px rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.75),inset 0 -6px 10px rgba(0,0,0,.12) !important}
 }
-@media (min-width:900px){html body nav.tabs.tabs{box-shadow:0 26px 44px -14px rgba(0,0,0,.5),0 8px 14px -6px rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.2) !important}
+@media (min-width:99999px){html body nav.tabs.tabs{box-shadow:0 26px 44px -14px rgba(0,0,0,.5),0 8px 14px -6px rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.2) !important}
 html body nav.tabs.tabs button svg{filter:drop-shadow(0 3px 4px rgba(0,0,0,.35)) !important}
 }
 
@@ -358,17 +358,17 @@ button:active:not(.barblur){transform:scale(.96) !important}
 @keyframes ripple{from{opacity:.55;transform:scale(.2)}to{opacity:0;transform:scale(1.6)}}
 button:active::after{content:"";position:absolute;left:50%;top:50%;width:140%;aspect-ratio:1;margin:-70% 0 0 -70%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.55),rgba(255,255,255,0) 65%);pointer-events:none;animation:ripple .55s ease-out}
 /* 4. Seitenleiste am PC: größere Symbole, klarer aktiver Reiter */
-@media (min-width:900px){html body nav.tabs.tabs button svg{width:24px !important;height:24px !important;flex:0 0 24px !important}
+@media (min-width:99999px){html body nav.tabs.tabs button svg{width:24px !important;height:24px !important;flex:0 0 24px !important}
 }
 
 html[data-theme="light"] body nav.tabs.tabs button.on svg{stroke:#0B7F95 !important;color:#0B7F95 !important}
 html body nav.tabs.tabs{backdrop-filter:blur(8px) !important;-webkit-backdrop-filter:blur(8px) !important}
 /* Am Computer: inaktive Symbole der Seitenleiste ohne Pillen-Hintergrund; nur der aktive Reiter hat eine Fläche */
-@media (min-width:900px){html body nav.tabs.tabs .tabbtns button:not(.ghost):not(.on):not(.stamp):not(.danger):not(.xdel),html body nav.tabs.tabs .tabbtns button.on:not(.ghost):not(.stamp):not(.danger):not(.xdel){background-image:none !important;background-color:transparent !important;border:1px solid transparent !important;box-shadow:none !important}
+@media (min-width:99999px){html body nav.tabs.tabs .tabbtns button:not(.ghost):not(.on):not(.stamp):not(.danger):not(.xdel),html body nav.tabs.tabs .tabbtns button.on:not(.ghost):not(.stamp):not(.danger):not(.xdel){background-image:none !important;background-color:transparent !important;border:1px solid transparent !important;box-shadow:none !important}
 }
 
 /* Am Computer: aktiver Reiter ohne blauen Hintergrund, nur das Symbol leuchtet */
-@media (min-width:900px){html body nav.tabs.tabs .tabbtns button.on:not(.ghost):not(.stamp):not(.danger):not(.xdel),html body nav.tabs.tabs .tabbtns button.on.on:not(.ghost):not(.stamp):not(.danger):not(.xdel):not(.x){background:transparent !important;background-image:none !important;background-color:transparent !important;box-shadow:none !important;border:1px solid transparent !important;color:#EAF1FF !important}
+@media (min-width:99999px){html body nav.tabs.tabs .tabbtns button.on:not(.ghost):not(.stamp):not(.danger):not(.xdel),html body nav.tabs.tabs .tabbtns button.on.on:not(.ghost):not(.stamp):not(.danger):not(.xdel):not(.x){background:transparent !important;background-image:none !important;background-color:transparent !important;box-shadow:none !important;border:1px solid transparent !important;color:#EAF1FF !important}
 }
 
 html[data-theme="light"] body nav.tabs.tabs .tabbtns button.on:not(.ghost):not(.stamp):not(.danger):not(.xdel){color:#0B7F95 !important}
@@ -594,7 +594,7 @@ html body .kat-menue .kat-chip{border-radius:999px !important;padding:8px 14px !
 .buchstaben{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .buchstabe{width:32px;height:32px;border-radius:999px !important;border:1px solid var(--edge);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:800;cursor:pointer;padding:0;display:grid;place-items:center}
 .buchstabe:active{transform:scale(.94)}
-@media (max-width:899px){
+@media (max-width:99999px){
 /* Reiter gleichmäßig verteilt und zentriert; Kreis bleibt wie vorher */
 html body nav.tabs.tabs#tabs{display:block!important;width:calc(100vw - 22px)!important;max-width:100vw!important;left:50%!important;transform:translateX(-50%)!important}
 html body nav.tabs.tabs#tabs .tabbtns{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;width:100%!important;min-width:100%!important;justify-items:stretch!important;align-items:stretch!important;gap:0!important;padding:0!important;height:100%!important}
@@ -781,7 +781,7 @@ html body .kat-zeile .kat-gruppe{align-self:center !important;margin-bottom:0 !i
 html body .kat-zeile .kat-gruppe .kat-werkzeug,html body .kat-zeile .kat-gruppe .kat-punkt{align-self:center !important;margin-top:0 !important;margin-bottom:0 !important}
 html body .kat-zeile:not(.hat-foto) .ph-icon{align-self:center !important}
 html body .kat-zeile .kat-gruppe .kat-preis{position:relative !important;top:13px !important}
-@media (max-width:899px){html body nav.tabs.tabs#tabs{position:fixed !important;left:0 !important;right:0 !important;top:auto !important;margin:0 auto !important;width:calc(100% - 22px) !important;max-width:calc(100% - 22px) !important;transform:none !important}}
+@media (max-width:99999px){html body nav.tabs.tabs#tabs{position:fixed !important;left:0 !important;right:0 !important;top:auto !important;margin:0 auto !important;width:calc(100% - 22px) !important;max-width:calc(100% - 22px) !important;transform:none !important}}
 html body .kat-zeile .kat-gruppe .kat-werkzeug .kat-btn,html body .kat-zeile .kat-gruppe .kat-punkt,html body button.kat-btn,html body button.mini{width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;max-width:36px !important;max-height:36px !important}
 html body #themeBtn.icon,html body #teilen.icon,html body #zielListe,html body .ziel-icon{width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;max-width:36px !important;max-height:36px !important}
 html body .card button.primary,html body .card button.lk-klein,html body .card button:not(.icon):not(.kat-btn):not(.mini):not(.mini-chip):not(.kat-chip):not(.vorchip):not(.primary):not(.lk-klein){height:44px !important;min-height:44px !important}
@@ -944,12 +944,10 @@ html body .einst-zeile input{flex:1;min-width:120px;max-width:160px}
 
 html body #v-liste a#lkProspekt.lk-prospekt{margin-top:18px!important}
 
-/* Desktop: Inhalt zentriert, Seitenleiste bleibt daneben, Bilder wachsen nicht weiter */
-@media (min-width:900px){html body header{padding-left:max(16px,calc(50% - 510px)) !important;padding-right:max(16px,calc(50% - 510px)) !important}
-section{padding-left:max(112px,calc(50% - 510px)) !important;padding-right:max(16px,calc(50% - 510px)) !important;box-sizing:border-box}}
 
-/* Tablet-Breite: Reiterleiste unten bleibt in fester Größe und zentriert, Inhalt begrenzt */
-@media (min-width:600px) and (max-width:899px){html body nav.tabs.tabs#tabs{left:50% !important;right:auto !important;width:min(560px,calc(100% - 22px)) !important;max-width:min(560px,calc(100% - 22px)) !important;transform:translateX(-50%) !important}
+
+/* Reiterleiste unten, feste Breite, mittig; Inhalt gleich breit */
+@media (min-width:600px){html body nav.tabs.tabs#tabs{position:fixed !important;left:50% !important;right:auto !important;top:auto !important;bottom:calc(10px + env(safe-area-inset-bottom,0px)) !important;width:min(560px,calc(100% - 22px)) !important;max-width:min(560px,calc(100% - 22px)) !important;transform:translateX(-50%) !important;margin:0 !important}
 html body header{padding-left:max(16px,calc(50% - 280px)) !important;padding-right:max(16px,calc(50% - 280px)) !important}
 section{padding-left:max(16px,calc(50% - 280px)) !important;padding-right:max(16px,calc(50% - 280px)) !important;box-sizing:border-box}}
 </style>
