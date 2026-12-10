@@ -1,0 +1,17 @@
+{
+  "name": "Einkaufsreihe",
+  "short_name": "Einkauf",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#E6EDF6",
+  "theme_color": "#E6EDF6",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
