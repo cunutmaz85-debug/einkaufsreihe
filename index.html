@@ -1006,7 +1006,7 @@ section{padding-left:max(16px,calc(50% - 280px)) !important;padding-right:max(16
   <div class="card"><h2>Ausgaben nach Regal</h2><div id="ausgabenRegal"></div></div>
   <div class="muted" id="versionStand" style="text-align:center;font-size:11px;margin:0 0 12px">Version 2026-12-01 · Bon vom 1.12. enthalten</div>
   <div class="card"><h2>Sicherung</h2><div class="muted" style="margin-bottom:8px">Kopiere den Text und bewahre ihn auf. Mit „Wiederherstellen“ spielst du ihn später wieder ein.</div>
-    <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap"><button id="sichernBtn">Sicherung anzeigen</button><button id="wiederBtn">Wiederherstellen</button><button id="alleAuswahlBtn">Ganze Auswahl wiederherstellen</button></div>
+    <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap"><button id="dateiSichern">Als Datei sichern</button><button id="dateiLaden">Aus Datei laden</button><input type="file" id="dateiInput" accept=".json,application/json" hidden><button id="sichernBtn">Sicherung anzeigen</button><button id="wiederBtn">Wiederherstellen</button><button id="alleAuswahlBtn">Ganze Auswahl wiederherstellen</button></div>
     <textarea id="sicherungText" rows="5" style="width:100%;font:inherit;font-size:12px;border:1px solid var(--edge);background:var(--well);color:var(--ink);border-radius:12px;padding:8px" aria-label="Text der Sicherung"></textarea></div>
   <div class="card"><h2>Regelmäßig gekauft</h2><div class="muted">Artikel, die in den letzten acht Wochen mindestens dreimal gekauft wurden.</div><div id="regelmaessig" style="margin-top:8px"></div></div>
 </section>
@@ -1877,6 +1877,34 @@ document.getElementById('alleAuswahlBtn').addEventListener('click', () => {
   let neu = 0;
   alle.forEach(x => { if (!S.katalog.some(k => k.name === x.name)) { S.katalog.push({ id: uid(), name: x.name, regal: x.regal }); neu++; } });
   save(); renderAll(); toast(neu ? neu + ' Artikel wiederhergestellt' : 'Auswahl ist vollständig');
+});
+// ---------- Sicherung als Datei ----------
+function sicherungsDaten() {
+  let fotos = {}; try { fotos = JSON.parse(localStorage.getItem('einkauf.fotos') || '{}'); } catch (e) {}
+  return { version: 150, erstellt: new Date().toISOString(), katalog: S.katalog || [], einkaeufe: S.einkaeufe || [], preise: S.preise || {}, geloescht: S.geloescht || [], fotos: fotos };
+}
+document.getElementById('dateiSichern').addEventListener('click', () => {
+  const datei = new Blob([JSON.stringify(sicherungsDaten())], { type: 'application/json' });
+  const url = URL.createObjectURL(datei);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'einkaufsreihe-sicherung-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Sicherung gespeichert');
+});
+document.getElementById('dateiLaden').addEventListener('click', () => document.getElementById('dateiInput').click());
+document.getElementById('dateiInput').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+  const leser = new FileReader();
+  leser.onload = () => {
+    let d; try { d = JSON.parse(leser.result); } catch (err) { toast('Die Datei ist keine gültige Sicherung'); return; }
+    if (!d || !Array.isArray(d.katalog) || !Array.isArray(d.einkaeufe)) { toast('Die Datei passt nicht zur Sicherung'); return; }
+    if (!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return;
+    S.katalog = d.katalog; S.einkaeufe = d.einkaeufe; S.preise = d.preise || {}; S.geloescht = d.geloescht || [];
+    try { if (d.fotos) localStorage.setItem('einkauf.fotos', JSON.stringify(d.fotos)); } catch (err) {}
+    save(); renderAll(); toast('Aus Datei wiederhergestellt');
+  };
+  leser.readAsText(f);
 });
 document.getElementById('sichernBtn').addEventListener('click', () => {
   const t = document.getElementById('sicherungText');
