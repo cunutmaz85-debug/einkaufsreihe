@@ -2023,8 +2023,8 @@ function moveInd() {
   if (!btn) { ind.style.opacity = 0; return; }
   ind.style.opacity = 1;
   if (ind.dataset.placed !== '1') { ind.dataset.placed = '1'; ind.style.transition = 'none'; requestAnimationFrame(() => { ind.style.transition = ''; }); }
-  if (window.matchMedia('(max-width:899px)').matches) {
-    // Handy: Kreis und Glasleiste bewegen sich gemeinsam zum aktiven Reiter
+  if (true) {
+    // Reiterleiste unten (alle Breiten): Kreis und Glasleiste bewegen sich gemeinsam zum aktiven Reiter
     const cx = btn.offsetLeft + btn.offsetWidth / 2;
     ind.style.width = '60px'; ind.style.height = '60px';
     ind.style.transform = `translate(${cx - 30}px, ${CY - 30}px)`;
