@@ -947,6 +947,11 @@ html body #v-liste a#lkProspekt.lk-prospekt{margin-top:18px!important}
 /* Desktop: Inhalt zentriert, Seitenleiste bleibt daneben, Bilder wachsen nicht weiter */
 @media (min-width:900px){html body header{padding-left:max(16px,calc(50% - 510px)) !important;padding-right:max(16px,calc(50% - 510px)) !important}
 section{padding-left:max(112px,calc(50% - 510px)) !important;padding-right:max(16px,calc(50% - 510px)) !important;box-sizing:border-box}}
+
+/* Tablet-Breite: Reiterleiste unten bleibt in fester Größe und zentriert, Inhalt begrenzt */
+@media (min-width:600px) and (max-width:899px){html body nav.tabs.tabs#tabs{left:50% !important;right:auto !important;width:min(560px,calc(100% - 22px)) !important;max-width:min(560px,calc(100% - 22px)) !important;transform:translateX(-50%) !important}
+html body header{padding-left:max(16px,calc(50% - 280px)) !important;padding-right:max(16px,calc(50% - 280px)) !important}
+section{padding-left:max(16px,calc(50% - 280px)) !important;padding-right:max(16px,calc(50% - 280px)) !important;box-sizing:border-box}}
 </style>
 </head>
 <body>
