@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#E6EDF6">
 
 <style>
-:root{--bg:#E6EDF6;--card:rgba(255,255,255,.74);--ink:#14213D;--muted:#64748B;--acc:#4FA6E3;--edge:rgba(255,255,255,.75);--ok:#1FA971;--bad:#E5484D;--well:#F1F5FB}
+:root{--bg:#E6EDF6;--card:rgba(255,255,255,.74);--ink:#14213D;--muted:#475569;--acc:#4FA6E3;--edge:rgba(255,255,255,.75);--ok:#1FA971;--bad:#E5484D;--well:#F1F5FB}
 :root[data-theme="dark"]{--bg:#16233E;--card:rgba(255,255,255,.085);--ink:#EAF1FF;--muted:#8DA2C6;--acc:#7CC0F0;--edge:rgba(255,255,255,.14);--ok:#3DD6A0;--bad:#FF7A85;--well:rgba(255,255,255,.07)}
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding:16px 16px 150px;-webkit-tap-highlight-color:transparent}
@@ -1503,6 +1503,18 @@ function toastAktion(text, label, fn){
 }
 
 // ---------- Preise ----------
+// Grundpreis aus Mengenangabe im Bon-Namen (z. B. „Gouda 400g“ oder „Milch 1,5l“)
+function grundpreisText(bonName, preis){
+  if (!bonName || preis == null) return '';
+  const m = String(bonName).match(/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b/i);
+  if (!m) return '';
+  const menge = Number(m[1].replace(',', '.')); if (!(menge > 0)) return '';
+  const einheit = m[2].toLowerCase();
+  const basis = einheit === 'g' ? menge / 1000 : einheit === 'ml' ? menge / 1000 : menge;
+  const preisProBasis = preis / basis;
+  const bezug = (einheit === 'g' || einheit === 'kg') ? '/kg' : '/l';
+  return ' <span class="muted">· ' + eur(preisProBasis) + bezug + '</span>';
+}
 function renderPreise(){
   const namen = [...new Set([...Object.keys(S.preise || {}), ...Object.keys(KASSENPREISE)])].sort((x, y) => x.localeCompare(y, 'de'));
   const zeilen = [];
@@ -1525,7 +1537,7 @@ function renderPreise(){
         const vor = gleich.sort((a, b) => (b.datum || '').localeCompare(a.datum || ''))[0];
         const ae = vor && vor.preis > 0 ? (q.preis - vor.preis) / vor.preis * 100 : null;
         const c = ae == null ? '' : ae > 0 ? 'up' : ae < 0 ? 'down' : '';
-        return `<div class="pdl"><span class="pdl-d">${esc(q.datum || '')}</span><span class="pdl-b">${esc(q.bon || '(ohne Bon-Name)')}</span><b class="pdl-p">${eur(q.preis)}</b><span class="pdl-c ${c}">${ae == null ? '–' : pct(ae)}</span></div>`;
+        return `<div class="pdl"><span class="pdl-d">${esc(q.datum || '')}</span><span class="pdl-b">${esc(q.bon || '(ohne Bon-Name)')}</span><b class="pdl-p">${eur(q.preis)}</b>${grundpreisText(q.bon, q.preis)}<span class="pdl-c ${c}">${ae == null ? '–' : pct(ae)}</span></div>`;
       }).join('');
       zeilen.push(`<tr class="pdetail"><td colspan="3"><div class="muted" style="margin:4px 0 6px">${eintraege.length} erkannte Einträge. Veränderung je Bon-Name.</div>${detail}</td></tr>`);
     }
@@ -2455,6 +2467,7 @@ document.getElementById('vorschlag-box').addEventListener('click', e => {
 });
 function bonLoeschen(id){
   const e = (S.einkaeufe || []).find(x => x.id === id); if (!e) return;
+  const vorher = JSON.parse(JSON.stringify({ einkaeufe: S.einkaeufe || [], preise: S.preise || {}, filialPreise: S.filialPreise || {} }));
   e.positionen.forEach(p => {
     if (p.name && S.preise && S.preise[p.name]) {
       const i = S.preise[p.name].findIndex(x => x.datum === e.datum && x.preis === p.preis);
@@ -2466,7 +2479,8 @@ function bonLoeschen(id){
   });
   S.einkaeufe = S.einkaeufe.filter(x => x.id !== id);
   uiBonDel = null; uiEinkauf = null;
-  save(); renderAll(); toast('Bon gelöscht');
+  save(); renderAll();
+  toastAktion('Bon gelöscht', 'Rückgängig', () => { S.einkaeufe = vorher.einkaeufe; S.preise = vorher.preise; S.filialPreise = vorher.filialPreise; save(); renderAll(); toast('Bon wiederhergestellt'); });
 }
 document.getElementById('einkaeufe').addEventListener('change', e => {
   if (e.target.id === 'bonBild') {
