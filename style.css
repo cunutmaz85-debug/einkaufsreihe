@@ -1,0 +1,942 @@
+:root{--bg:#E6EDF6;--card:rgba(255,255,255,.74);--ink:#14213D;--muted:#475569;--acc:#4FA6E3;--edge:rgba(255,255,255,.75);--ok:#1FA971;--bad:#E5484D;--well:#F1F5FB}
+:root[data-theme="dark"]{--bg:#16233E;--card:rgba(255,255,255,.085);--ink:#EAF1FF;--muted:#8DA2C6;--acc:#7CC0F0;--edge:rgba(255,255,255,.14);--ok:#3DD6A0;--bad:#FF7A85;--well:rgba(255,255,255,.07)}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding:16px 16px 150px;-webkit-tap-highlight-color:transparent}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:24px;padding:18px;margin:0 0 14px;box-shadow:0 18px 36px -18px rgba(20,33,61,.35)}
+h2{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.muted{color:var(--muted);font-size:13px}
+button{font:inherit;border:1px solid var(--edge);background:var(--well);color:var(--ink);border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer;transition:transform .15s}
+button:active{transform:scale(.96)}
+button.primary{background:linear-gradient(180deg,#8FCBF5,#4FA6E3);color:#06223A;border:0}
+button.icon{padding:4px 10px;font-size:16px;min-width:34px;border-radius:999px !important}
+input,select{font:inherit;border:1px solid var(--edge);background:var(--well);color:var(--ink);border-radius:14px;padding:9px 12px;width:100%}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--edge)}
+.row:last-child{border-bottom:0}
+.row .name b{display:block;font-size:15px}
+.check{width:26px;height:26px;border-radius:50%;border:2px solid var(--acc);display:grid;place-items:center;cursor:pointer;flex:0 0 auto;background:transparent}
+.check.on{background:var(--acc);color:#fff}
+.done b{text-decoration:line-through;opacity:.5}
+.regal{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin:18px 0 6px;display:flex;justify-content:space-between;align-items:center}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--well)}
+.up{color:var(--bad)}
+.down{color:var(--ok)}
+.bar{height:10px;border-radius:6px;background:var(--well);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 4px;border-bottom:1px solid var(--edge);text-align:left}
+td.r,th.r{text-align:right}
+.hide{display:none !important}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;background:#16233E;color:#fff;padding:9px 14px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+/* ===== Reiterleiste 1:1 wie Objektbuch ===== */
+
+/* Reiter: schwebende Glasleiste unten, oben als Segmente am Computer */
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;width:min(560px,calc(100% - 20px));display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px;background:var(--glass-strong);backdrop-filter:blur(28px) saturate(170%);-webkit-backdrop-filter:blur(28px) saturate(170%);border:1px solid var(--edge);border-radius:26px;box-shadow:var(--shadow)}
+.tabs button{display:flex;flex-direction:column;gap:3px;border:none;background:transparent;color:var(--muted);font-weight:600;font-size:10.5px;line-height:1.1;padding:8px 2px;border-radius:20px;cursor:pointer;box-shadow:none}
+.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.tabs button:active{transform:scale(.94)}
+@media (min-width:760px) {
+
+  .tabs{position:sticky;top:12px;bottom:auto;left:auto;transform:none;width:100%;margin:0 0 16px;grid-template-columns:repeat(5,1fr);padding:5px;border-radius:999px}
+
+  .tabs button{flex-direction:row;justify-content:center;gap:8px;font-size:14px;padding:10px 8px;border-radius:999px}
+
+  .tabs button svg{width:18px;height:18px}
+}
+.tabs{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 24px 48px -16px rgba(30,27,75,.35)}
+.tabs{transform:translateX(-50%) translateZ(0);transition:transform .3s ease}
+.tabs button{transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s ease,color .25s ease,box-shadow .25s ease}
+.tabs button.on{transform:translateY(-3px) translateZ(12px);box-shadow:0 10px 18px -8px color-mix(in srgb,var(--acc) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.4)}
+@media (min-width:760px) {
+.tabs{transform:none}
+.tabs button.on{transform:translateY(-1px)}
+}
+.tabs{border:1px solid rgba(255,255,255,.7) !important}
+:root[data-theme="dark"] .tabs,:root:not([data-theme="light"]) .tabs{border:1px solid rgba(255,255,255,.12) !important}
+.tabs{background:rgba(255,255,255,.35) !important}
+:root[data-theme="dark"] .tabs,:root:not([data-theme="light"]) .tabs{background:rgba(255,255,255,.07) !important}
+.tabs{backdrop-filter:blur(44px) saturate(200%) !important;-webkit-backdrop-filter:blur(44px) saturate(200%) !important}
+:root:not([data-theme="dark"]) .tabs,:root[data-theme="light"] .tabs{border:1px solid rgba(15,18,36,.16) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 1px rgba(15,18,36,.1),0 18px 34px -12px rgba(30,27,75,.42) !important}
+:root[data-theme="dark"] .tabs,:root[data-theme="dark"] .tabs{background:rgba(18,32,60,.9) !important;border:1px solid rgba(150,185,240,.14) !important;border-radius:999px !important;box-shadow:0 18px 40px -14px rgba(3,8,22,.8) !important}
+:root[data-theme="dark"] .tabs button,:root[data-theme="dark"] .tabs button{color:#8DA2C6 !important;border-radius:999px !important}
+:root[data-theme="dark"] .tabs button.on,:root[data-theme="dark"] .tabs button.on{background:rgba(52,210,224,.14) !important;color:#7FEAF5 !important;box-shadow:inset 0 0 0 1px rgba(52,210,224,.55) !important}
+.tabs button .ti svg{width:20px;height:20px}
+@media (min-width:760px) {
+
+  .tabs{padding:6px!important;gap:6px!important}
+
+  .tabs button{padding:10px 14px!important}
+}
+:root[data-theme="light"] .tabs{background:#16233E !important;border:none !important;border-radius:999px !important;box-shadow:0 20px 40px -18px rgba(16,28,56,.55) !important}
+:root[data-theme="light"] .tabs button{color:#9FB0CC !important}
+:root[data-theme="light"] .tabs button .ti svg{stroke:currentColor}
+:root[data-theme="light"] .tabs button.on{background:#1AB8CD !important;color:#06202B !important;box-shadow:0 8px 16px -6px rgba(26,184,205,.8) !important;border-radius:999px !important}
+.tabs{box-shadow:inset 0 2px 0 rgba(255,255,255,.6),inset 0 -6px 10px rgba(0,0,0,.08),0 18px 36px -14px rgba(16,28,56,.5) !important}
+.tabs button.on{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.2)) !important}
+/* Aktiver Reiter: Glas, kaum Farbe */
+.tabs button.on,:root[data-theme="dark"] .tabs button.on{background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.35)) !important;color:#16233E !important;box-shadow:inset 0 2px 0 rgba(255,255,255,.9),0 10px 20px -10px rgba(16,28,56,.45) !important;border:1px solid rgba(255,255,255,.9) !important}
+:root[data-theme="dark"] .tabs button.on{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.06)) !important;color:#F1F5FA !important;border:1px solid rgba(255,255,255,.22) !important;box-shadow:inset 0 2px 0 rgba(255,255,255,.2),0 10px 20px -10px rgba(0,0,0,.6) !important}
+/* Reiterleiste im dunklen Modus: heller und durchsichtiger */
+:root[data-theme="dark"] .tabs{background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.06)) !important;backdrop-filter:blur(26px) saturate(160%) !important;-webkit-backdrop-filter:blur(26px) saturate(160%) !important;border:1px solid rgba(255,255,255,.22) !important}
+.tabs button{justify-content:center;align-items:center;text-align:center}
+.tabs button svg{display:block;margin:0 auto}
+/* ===== Glasige Seitenleiste wie im Video (nur am Computer) ===== */
+@media (min-width:900px){.tabs{position:fixed !important;left:calc(max(112px,50% - 510px) - 96px) !important;top:50% !important;bottom:auto !important;right:auto !important;transform:translateY(-50%) !important;width:72px !important;height:auto !important;display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:6px !important;padding:12px 10px !important;border-radius:32px !important;overflow:hidden;transition:width .38s cubic-bezier(.2,.8,.2,1),box-shadow .38s ease !important;z-index:40}
+.tabs button{flex-direction:row !important;font-size:14px !important;white-space:nowrap;width:100%}
+.tabs button span{transform:translateX(-6px);display:inline-block}
+.tabs:hover button span{transform:none}
+.tabs button.on{box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 10px 22px -10px rgba(16,28,56,.5) !important}
+.wrap{margin-left:max(112px,calc(50% - 510px)) !important;margin-right:auto !important;max-width:1020px !important}
+body{padding-bottom:40px !important}
+.tabs button:hover{transform:translateX(3px)}
+}
+
+/* ===== Symbole immer sichtbar, springen beim Antippen, Ansicht fährt sanft ein ===== */
+.tabs button svg{display:block !important;opacity:1 !important;transition:transform .5s cubic-bezier(.34,1.56,.64,1),filter .35s ease}
+.tabs button:hover svg{transform:scale(1.12)}
+.tabs button:active svg{transition-duration:.12s}
+.tabs button.on svg{filter:drop-shadow(0 3px 6px rgba(16,28,56,.35))}
+@media (prefers-reduced-motion:reduce) {
+#main.enter>section,#main.enter>section>*,.tabs button svg{animation:none!important;transition:none!important}
+}
+/* Seitenleiste: Symbole immer sichtbar, Namen nur beim Aufklappen */
+@media (min-width:99999px){.tabs button{color:var(--ink) !important;opacity:1 !important}
+.tabs button:not(.on){color:var(--muted) !important}
+.tabs button svg{flex:0 0 22px !important;width:22px !important;height:22px !important;min-width:22px !important;stroke:currentColor !important;opacity:1 !important;display:block !important}
+.tabs button span{flex:0 1 auto;transition:max-width .4s cubic-bezier(.2,.8,.2,1),opacity .25s ease,transform .3s ease}
+}
+
+/* PC-Seitenleiste: kein Abschneiden, Symbole wachsen nach rechts, Namen gleiten heraus */
+@media (min-width:99999px){.tabs{border-radius:24px !important;overflow:visible !important;width:76px !important;padding:10px 8px !important;gap:6px !important}
+.tabs:hover{width:208px !important}
+.tabs button{border-radius:16px !important;padding:11px 12px !important;gap:12px !important;justify-content:flex-start !important;overflow:visible !important}
+.tabs button svg{transform-origin:left center}
+.tabs button span{max-width:0;opacity:0;overflow:visible;white-space:nowrap;transition:max-width .45s cubic-bezier(.2,.8,.2,1),opacity .3s ease !important}
+.tabs:hover button span{max-width:130px;opacity:1}
+}
+
+/* PC-Seitenleiste: eckig, schmal, nichts schiebt sich in den Inhalt */
+@media (min-width:99999px){html body nav.tabs.tabs{border-radius:18px !important;width:68px !important;padding:10px 8px !important;overflow:visible !important;gap:8px !important;left:calc(max(112px,50% - 510px) - 96px) !important;transform:translateY(-50%) !important;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.22)) !important}
+html body nav.tabs.tabs:hover{width:68px !important}
+html body nav.tabs.tabs button{gap:0 !important;overflow:visible !important}
+html body nav.tabs.tabs button svg{transform-origin:center !important;transition:transform .45s cubic-bezier(.34,1.56,.64,1) !important}
+html body nav.tabs.tabs button:hover svg{transform:scale(1.25) translateX(3px) !important}
+html body nav.tabs.tabs button span{position:absolute;left:calc(100% + 12px);top:50%;transform:translate(-6px,-50%);max-width:none;opacity:0;pointer-events:none;white-space:nowrap;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;background:rgba(255,255,255,.8);color:#16233E;box-shadow:0 8px 18px -8px rgba(16,28,56,.45);backdrop-filter:blur(10px);transition:opacity .25s ease,transform .3s cubic-bezier(.2,.8,.2,1) !important;z-index:50}
+html body nav.tabs.tabs button:hover span{opacity:1;transform:translate(0,-50%)}
+html body nav.tabs.tabs:hover button span{max-width:none}
+}
+
+/* PC: aktiver Reiter in eigener Farbe hinterlegt */
+@media (min-width:99999px){html body nav.tabs.tabs button.on{background:linear-gradient(180deg,#3E7FB8,#255F93) !important;color:#FFFFFF !important;border:1px solid rgba(255,255,255,.35) !important;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 10px 20px -10px rgba(20,60,110,.7) !important}
+html body nav.tabs.tabs button.on span{color:#16233E !important;background:rgba(255,255,255,.92) !important}
+}
+
+.tabs{backdrop-filter:blur(10px) !important;-webkit-backdrop-filter:blur(10px) !important}
+/* Aktiver Reiter: ruhiges Leuchten statt Hüpfen */
+.tabs button{position:relative}
+.tabs button svg{transition:transform .4s cubic-bezier(.2,.8,.2,1),filter .4s ease,stroke .3s ease !important}
+.tabs button:hover svg{transform:scale(1.08) !important}
+.tabs button:active svg{transform:scale(.94) !important;transition-duration:.12s !important}
+.tabs button.on svg{transform:scale(1.1) !important;filter:drop-shadow(0 0 4px rgba(140,205,225,.9)) drop-shadow(0 0 12px rgba(120,190,215,.55)) !important}
+.tabs button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.9;animation:dotIn .4s ease both}
+@keyframes dotIn{from{opacity:0;transform:scale(.4)}to{opacity:.9;transform:scale(1)}}
+@media (min-width:99999px){
+
+  html body nav.tabs.tabs button.on::after{display:none}
+
+  html body nav.tabs.tabs button.on svg{filter:drop-shadow(0 0 5px rgba(255,255,255,.7))!important}
+}
+/* PC-Seitenleiste: hell und dunkel gleich aussehen (wie der dunkle Stand), Symbole leuchten in beiden */
+@media (min-width:99999px){html body nav.tabs.tabs,html[data-theme="light"] body nav.tabs.tabs,html[data-theme="dark"] body nav.tabs.tabs{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04)) !important;border:1px solid rgba(255,255,255,.22) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.14),0 22px 40px -14px rgba(3,8,22,.7) !important;border-radius:18px !important}
+html body nav.tabs.tabs button svg,html[data-theme="light"] body nav.tabs.tabs button svg{stroke:currentColor !important}
+html body nav.tabs.tabs button.on,html[data-theme="light"] body nav.tabs.tabs button.on{background:linear-gradient(180deg,#3E7FB8,#255F93) !important;color:#FFFFFF !important;border:1px solid rgba(255,255,255,.35) !important;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 10px 20px -10px rgba(20,60,110,.7) !important}
+html body nav.tabs.tabs button.on svg,html[data-theme="light"] body nav.tabs.tabs button.on svg{filter:drop-shadow(0 0 4px rgba(140,205,225,.95)) drop-shadow(0 0 12px rgba(120,190,215,.6)) !important;stroke:#FFFFFF !important}
+}
+
+/* Handy: aktiver Reiter blau hinterleuchtet. PC: türkis hinterleuchtet, hell und dunkel gleich */
+@media (max-width:99999px){.tabs button.on svg,:root[data-theme="light"] .tabs button.on svg,:root[data-theme="dark"] .tabs button.on svg{stroke:#8CC4FF !important;color:#8CC4FF !important;filter:drop-shadow(0 0 5px rgba(59,130,246,.95)) drop-shadow(0 0 14px rgba(59,130,246,.65)) !important}
+.tabs button.on{color:#8CC4FF !important}
+}
+@media (min-width:99999px){html body nav.tabs.tabs button.on svg,html[data-theme="light"] body nav.tabs.tabs button.on svg,html[data-theme="dark"] body nav.tabs.tabs button.on svg{stroke:#7FF5E6 !important;color:#7FF5E6 !important;filter:drop-shadow(0 0 5px rgba(64,224,208,.95)) drop-shadow(0 0 12px rgba(64,224,208,.6)) !important}
+}
+
+/* ===== EINHEITLICH: Reiterleiste gleich in hell und dunkel, am Handy und am PC. Nur das Symbol des aktiven Reiters leuchtet. ===== */
+html body nav.tabs.tabs,html[data-theme="light"] body nav.tabs.tabs,html[data-theme="dark"] body nav.tabs.tabs{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05)) !important;backdrop-filter:blur(10px) !important;-webkit-backdrop-filter:blur(10px) !important;border:1px solid rgba(255,255,255,.22) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.14),0 16px 32px -14px rgba(3,8,22,.6) !important}
+html body nav.tabs.tabs button,html[data-theme="light"] body nav.tabs.tabs button,html[data-theme="dark"] body nav.tabs.tabs button{background:transparent !important;border:1px solid transparent !important;box-shadow:none !important;color:#B7C7DE !important}
+html body nav.tabs.tabs button:hover,html[data-theme="light"] body nav.tabs.tabs button:hover{background:rgba(255,255,255,.07) !important;color:#EAF1FF !important}
+html body nav.tabs.tabs button.on,html[data-theme="light"] body nav.tabs.tabs button.on,html[data-theme="dark"] body nav.tabs.tabs button.on{background:transparent !important;border:1px solid transparent !important;box-shadow:none !important;color:#EAF1FF !important}
+html body nav.tabs.tabs button svg,html[data-theme="light"] body nav.tabs.tabs button svg,html[data-theme="dark"] body nav.tabs.tabs button svg{stroke:currentColor !important;color:inherit !important}
+html body nav.tabs.tabs button.on svg,html[data-theme="light"] body nav.tabs.tabs button.on svg,html[data-theme="dark"] body nav.tabs.tabs button.on svg{stroke:#7FF5E6 !important;color:#7FF5E6 !important;filter:drop-shadow(0 0 5px rgba(64,224,208,.95)) drop-shadow(0 0 12px rgba(64,224,208,.6)) !important}
+html body nav.tabs.tabs button.on::after,html[data-theme="light"] body nav.tabs.tabs button.on::after{display:none !important}
+/* ===== Reiterleiste FINAL: gleiche Form in hell und dunkel, nur Farben angepasst. Keine blauen Hintergründe beim Überfahren. ===== */
+html body nav.tabs.tabs,html[data-theme="light"] body nav.tabs.tabs{background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(240,244,249,.62)) !important;border:1px solid rgba(20,33,61,.12) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),0 16px 30px -14px rgba(20,33,61,.35) !important;border-radius:18px !important;backdrop-filter:blur(10px) !important;-webkit-backdrop-filter:blur(10px) !important}
+html[data-theme="dark"] body nav.tabs.tabs,html:not([data-theme="light"]) body nav.tabs.tabs{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05)) !important;border:1px solid rgba(255,255,255,.22) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.14),0 16px 32px -14px rgba(3,8,22,.6) !important;border-radius:18px !important}
+html body nav.tabs.tabs button,html[data-theme] body nav.tabs.tabs button{border-radius:14px !important;background:transparent !important;background-image:none !important;border:1px solid transparent !important;box-shadow:none !important;transform:none}
+html[data-theme="light"] body nav.tabs.tabs button{color:#3B4A66 !important}
+html[data-theme="dark"] body nav.tabs.tabs button,html:not([data-theme="light"]) body nav.tabs.tabs button{color:#B7C7DE !important}
+html[data-theme="light"] body nav.tabs.tabs button:hover{background:rgba(20,33,61,.07) !important;background-image:none !important;color:#14213D !important}
+html[data-theme="dark"] body nav.tabs.tabs button:hover,html:not([data-theme="light"]) body nav.tabs.tabs button:hover{background:rgba(255,255,255,.08) !important;background-image:none !important;color:#EAF1FF !important}
+html[data-theme="light"] body nav.tabs.tabs button.on{color:#0B7F95 !important}
+html[data-theme="dark"] body nav.tabs.tabs button.on,html:not([data-theme="light"]) body nav.tabs.tabs button.on{color:#EAF1FF !important}
+html body nav.tabs.tabs button.on,html[data-theme] body nav.tabs.tabs button.on{background:transparent !important;background-image:none !important;border:1px solid transparent !important}
+html[data-theme="light"] body nav.tabs.tabs button svg{stroke:currentColor !important}
+html[data-theme="light"] body nav.tabs.tabs button.on svg{stroke:#0B7F95 !important;color:#0B7F95 !important;filter:drop-shadow(0 0 4px rgba(64,224,208,.9)) drop-shadow(0 0 10px rgba(64,224,208,.55)) !important}
+html[data-theme="dark"] body nav.tabs.tabs button.on svg,html:not([data-theme="light"]) body nav.tabs.tabs button.on svg{stroke:#7FF5E6 !important;color:#7FF5E6 !important;filter:drop-shadow(0 0 5px rgba(64,224,208,.95)) drop-shadow(0 0 12px rgba(64,224,208,.6)) !important}
+/* ===== Menü wie im Video: runde Glaskapsel, ein gleitender Glanzkreis zeigt den aktiven Reiter ===== */
+html body nav.tabs.tabs,html[data-theme] body nav.tabs.tabs{border-radius:999px !important;overflow:visible !important}
+html body nav.tabs.tabs .ind{position:absolute;left:0;top:0;border-radius:999px;pointer-events:none;z-index:0;background:radial-gradient(circle at 50% 25%,rgba(255,255,255,.42),rgba(255,255,255,.10) 70%);box-shadow:0 0 18px rgba(64,224,208,.45),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -6px 10px rgba(0,0,0,.12);transition:transform .55s cubic-bezier(.2,.8,.2,1),width .55s cubic-bezier(.2,.8,.2,1),height .55s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+html body nav.tabs.tabs button{position:relative;z-index:1;border-radius:999px !important}
+html body nav.tabs.tabs button.on{border-radius:999px !important}
+@media (max-width:99999px){
+
+  html body nav.tabs.tabs{padding:6px 8px!important;gap:4px!important;border-radius:999px!important}
+
+  html body nav.tabs.tabs button{padding:10px 14px!important;min-width:48px}
+
+  html body nav.tabs.tabs button span{display:none}
+}
+@media (min-width:99999px){
+
+  html body nav.tabs.tabs{border-radius:999px!important;width:68px!important;padding:12px 8px!important}
+
+  html body nav.tabs.tabs button{border-radius:999px!important}
+
+  html body nav.tabs.tabs button span{max-width:0}
+}
+/* ===== Handy-Leiste wie vorgegeben: lange Glasleiste, aktiver Reiter als Kreis über dem Rand, Strich unten ===== */
+@media (max-width:99999px){html body nav.tabs.tabs{height:76px !important;padding:0 14px !important;display:grid !important;grid-template-columns:repeat(5,1fr) !important;align-items:center !important;border-radius:999px !important;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.14)) !important;border:1px solid rgba(255,255,255,.45) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -8px 14px rgba(0,0,0,.10),0 14px 30px -12px rgba(0,0,0,.45) !important;width:calc(100% - 28px) !important;left:50% !important;transform:translateX(-50%) !important;bottom:12px !important}
+html body nav.tabs.tabs::after{content:"";position:absolute;left:50%;bottom:8px;width:120px;height:4px;margin-left:-60px;border-radius:999px;background:rgba(255,255,255,.75);pointer-events:none}
+html body nav.tabs.tabs button{height:50px !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:0 !important;background:transparent !important;border:none !important;box-shadow:none !important}
+html body nav.tabs.tabs button svg{width:26px !important;height:26px !important;stroke:#FFFFFF !important;color:#FFFFFF !important;opacity:.92}
+html body nav.tabs.tabs button.on svg{stroke:#FFFFFF !important;color:#FFFFFF !important;opacity:1}
+html body nav.tabs.tabs button span{display:none !important}
+}
+
+/* Handy: Leiste fährt von unten ein, der Kreis blubbert nach oben, das Symbol springt mit */
+@media (max-width:99999px){html body nav.tabs.tabs{animation:barUp .8s cubic-bezier(.2,.8,.2,1) both}
+html body nav.tabs.tabs .ind{transition:transform .65s cubic-bezier(.34,1.56,.64,1),width .4s ease,height .4s ease,opacity .3s ease !important}
+html body nav.tabs.tabs button{transition:transform .65s cubic-bezier(.34,1.56,.64,1) !important}
+html body nav.tabs.tabs button.on{transform:translateY(-16px) scale(1.08) !important}
+html body nav.tabs.tabs button:not(.on){transform:translateY(0) scale(.92) !important}
+html body nav.tabs.tabs button:not(.on) svg{opacity:.8 !important}
+}
+
+@keyframes barUp{from{transform:translate(-50%,160%)}
+}
+@media (max-width:899px) and (prefers-reduced-motion:reduce){html body nav.tabs.tabs,html body nav.tabs.tabs .ind,html body nav.tabs.tabs button{animation:none !important;transition:none !important}
+}
+
+/* Vorlage: Glasleiste mit Ausbuchtung unter dem aktiven Kreis (Handy) */
+.barsvg{display:none}
+@media (max-width:99999px){
+
+  html body nav.tabs.tabs{background:transparent!important;border:none!important;box-shadow:none!important;overflow:visible!important}
+
+  html body nav.tabs.tabs .barsvg{display:block!important;position:absolute;left:0;top:0;z-index:0;pointer-events:none;overflow:visible;filter:drop-shadow(0 14px 22px rgba(0,0,0,.35))}
+
+  html body nav.tabs.tabs .barsvg path{transition:none}
+
+  html body nav.tabs.tabs::before{content:"";}
+}
+@media (min-width:900px) {
+.barsvg{display:none!important}
+}
+@media (max-width:99999px){
+html body nav.tabs.tabs{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important}
+}
+/* Reiterleiste: Kreis und Form bleiben stehen, nur die Symbole werden neu gezeichnet; keine Rahmen um die Symbole */
+html body nav.tabs.tabs .tabbtns{display:contents}
+html body nav.tabs.tabs button,html body nav.tabs.tabs button:hover,html body nav.tabs.tabs button:focus,html body nav.tabs.tabs button:focus-visible,html body nav.tabs.tabs button:active{background:none !important;background-image:none !important;border:0 !important;box-shadow:none !important;outline:none !important;padding:0 !important;min-width:0 !important;border-radius:0 !important}
+html body nav.tabs.tabs button::before,html body nav.tabs.tabs button::after{content:none !important;display:none !important}
+/* ===== FINAL Handy-Leiste: alte Umrandungen weg, hellblauer Kreis, Symbole mittig in ihren Feldern ===== */
+@media (max-width:99999px){html body nav.tabs.tabs{padding:0 18px !important;height:76px !important;align-items:stretch !important;display:grid !important;grid-template-columns:repeat(5,1fr) !important}
+html body nav.tabs.tabs .tabbtns{display:contents !important}
+html body nav.tabs.tabs .tabbtns button{all:unset !important;box-sizing:border-box !important;display:flex !important;align-items:center !important;justify-content:center !important;height:100% !important;width:100% !important;position:relative !important;z-index:1 !important;cursor:pointer !important;background:none !important;box-shadow:none !important;border:0 !important;outline:none !important;padding:0 !important;transform:none !important}
+html body nav.tabs.tabs .tabbtns button span{display:none !important}
+html body nav.tabs.tabs .tabbtns button svg{display:block !important;width:26px !important;height:26px !important;flex:0 0 26px !important;stroke:rgba(255,255,255,.88) !important;color:rgba(255,255,255,.88) !important;fill:none !important;stroke-width:1.8 !important;opacity:1 !important;filter:none !important;transition:transform .6s cubic-bezier(.34,1.56,.64,1),stroke .3s ease !important;transform:translateY(0) !important}
+html body nav.tabs.tabs .tabbtns button.on{transform:translateY(-22px) !important}
+html body nav.tabs.tabs .tabbtns button.on svg{stroke:#FFFFFF !important;color:#FFFFFF !important;transform:translateY(0) !important}
+html body nav.tabs.tabs .tabbtns button:not(.on) svg{transform:translateY(0) scale(.94) !important}
+html body nav.tabs.tabs .ind{background:linear-gradient(165deg,#BFE5FB 0%,#7CC0F0 55%,#4FA6E3 100%) !important;box-shadow:0 10px 22px -8px rgba(30,110,180,.5),inset 0 1px 0 rgba(255,255,255,.7) !important;border:none !important;border-radius:50% !important;outline:none !important}
+html body nav.tabs.tabs .ind::before,html body nav.tabs.tabs .ind::after{content:none !important;display:none !important}
+html body nav.tabs.tabs .tabbtns button::before,html body nav.tabs.tabs .tabbtns button::after{content:none !important;display:none !important}
+}
+
+/* Nur EINE Leiste: die Glasform kommt allein aus der Zeichnung, der Kasten darum ist weg */
+@media (max-width:99999px){html body nav.tabs.tabs,html[data-theme="light"] body nav.tabs.tabs,html[data-theme="dark"] body nav.tabs.tabs{background:none !important;background-image:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;outline:none !important;overflow:visible !important}
+html body nav.tabs.tabs::before{content:none !important;display:none !important}
+html body nav.tabs.tabs .barsvg{filter:drop-shadow(0 12px 18px rgba(0,0,0,.28)) !important}
+}
+
+/* Handy: alle Kästen und Flächen innerhalb der Leiste entfernen, nur Glasform und Kreis bleiben */
+@media (max-width:99999px){html body #tabs *:not(.ind):not(.barblur):not(svg):not(path):not(linearGradient):not(stop):not(defs){background:none !important;background-image:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;outline:none !important;text-shadow:none !important}
+html body #tabs .tabbtns button{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important}
+html body #tabs .tabbtns button svg{background:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important}
+html body #tabs .barsvg{background:none !important}
+html body #tabs .ind{background:linear-gradient(165deg,#BFE5FB 0%,#7CC0F0 55%,#4FA6E3 100%) !important;border-radius:50% !important}
+}
+
+/* Handy-Leiste: deckender, ohne weiße Striche an den Seiten */
+@media (max-width:99999px){html body #tabs .barsvg path{stroke:none !important;stroke-width:0 !important;fill-opacity:1}
+html body #tabs .barsvg{filter:drop-shadow(0 10px 16px rgba(0,0,0,.22)) !important}
+}
+
+/* Handy-Leiste FINAL: Symbole schwarz, Bezeichnung fest unten, nur das Symbol steigt in den Kreis */
+@media (max-width:99999px){html body #tabs .tabbtns button{display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:flex-start !important;padding-top:12px !important;position:relative !important;height:100% !important;transform:none !important;color:#111 !important}
+html body #tabs .tabbtns button svg{margin:0 !important;transform:translateY(0) !important;opacity:1 !important;flex:0 0 26px !important;transition:transform .6s cubic-bezier(.34,1.56,.64,1),stroke .3s ease !important}
+html body #tabs .tabbtns button.on{transform:none !important}
+html body #tabs .tabbtns button:not(.on) svg{transform:translateY(0) !important}
+html body #tabs .tabbtns button span{display:block !important;position:absolute !important;left:0 !important;right:0 !important;bottom:9px !important;top:auto !important;max-width:none !important;opacity:1 !important;transform:none !important;text-align:center !important;font-size:11px !important;font-weight:700 !important;line-height:1 !important;color:#111 !important;white-space:nowrap !important;background:none !important;padding:0 !important;transition:none !important}
+html body #tabs .tabbtns button.on span{color:#111 !important;font-weight:800 !important}
+}
+
+/* Handy-Leiste: Symbole dunkelblau wie die Themen, inaktive Symbole etwas tiefer in der Mitte */
+@media (max-width:99999px){html body #tabs .tabbtns button{padding-top:22px !important;color:#1F3A6B !important}
+html body #tabs .tabbtns button svg{stroke:#1F3A6B !important;color:#1F3A6B !important}
+html body #tabs .tabbtns button.on svg{stroke:#1F3A6B !important;color:#1F3A6B !important;transform:translateY(-14px) !important}
+html body #tabs .tabbtns button span,html body #tabs .tabbtns button.on span{color:#1F3A6B !important}
+}
+
+/* Handy: kein weißer Strich unten, Form bis über die Ränder gezeichnet, damit keine Pixel fehlen */
+@media (max-width:99999px){html body #tabs::after{content:none !important;display:none !important}
+html body #tabs .barsvg{overflow:visible !important;left:0 !important;top:0 !important;width:100% !important;height:100% !important}
+html body #tabs .barsvg path{shape-rendering:geometricPrecision !important}
+}
+
+/* Reiterleiste: grauere Fläche und sichtbare Umrandung, auch im hellen Layout */
+@media (max-width:99999px){html body #tabs .barsvg path{stroke:rgba(40,52,78,.38) !important;stroke-width:1px !important;fill-opacity:1}
+}
+
+/* Reiterleiste: grau mit Umrandung NUR im hellen Layout, im dunklen wie zuvor */
+@media (max-width:99999px){html body #tabs .barsvg path{fill:url(#bgGradDark) !important;stroke:none !important;stroke-width:0 !important}
+html[data-theme="light"] body #tabs .barsvg path{fill:url(#bgGradLight) !important;stroke:rgba(40,52,78,.38) !important;stroke-width:1px !important}
+}
+
+/* Handy-Reiterleiste 3 px breiter nach jeder Seite und 3 px höher */
+@media (max-width:99999px){html body nav.tabs.tabs{width:calc(100% - 22px) !important;height:82px !important;bottom:9px !important}
+}
+
+/* Reiterleiste: der Inhalt dahinter wird unscharf, die Leiste hebt sich ab (nur Handy) */
+@media (max-width:99999px){html body #tabs .barblur{display:block !important;position:absolute !important;inset:0 !important;z-index:0 !important;pointer-events:none !important;backdrop-filter:blur(16px) saturate(140%) !important;-webkit-backdrop-filter:blur(16px) saturate(140%) !important;background:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important}
+}
+@media (min-width:99999px){html body #tabs .barblur{display:none !important}
+}
+
+/* Handy: Kreis und Form gleiten ohne Überschwingen seitlich */
+@media (max-width:99999px){html body #tabs .ind{transition:transform .55s cubic-bezier(.2,.8,.2,1),width .4s ease,height .4s ease,opacity .3s ease !important}
+}
+
+/* Knöpfe: Pille in Akzentfarbe hellblau, sekundär neutral */
+button:not(.ghost):not(.on):not(.stamp):not(.danger):not(.xdel):not(.barblur){border-radius:var(--u-r-btn) !important}
+/* Mehr 3D: Taskbar und Symbole mit Tiefe und Schatten */
+@media (max-width:99999px){html body #tabs .barsvg{filter:drop-shadow(0 18px 22px rgba(0,0,0,.32)) drop-shadow(0 4px 6px rgba(0,0,0,.18)) !important}
+html body #tabs .tabbtns button svg{filter:drop-shadow(0 3px 3px rgba(0,0,0,.28)) drop-shadow(0 1px 1px rgba(255,255,255,.35)) !important}
+html body #tabs .tabbtns button.on svg{filter:drop-shadow(0 8px 8px rgba(0,0,0,.35)) drop-shadow(0 2px 2px rgba(255,255,255,.45)) !important}
+html body #tabs .ind{box-shadow:0 16px 26px -8px rgba(0,0,0,.42),0 6px 10px -4px rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.75),inset 0 -6px 10px rgba(0,0,0,.12) !important}
+}
+@media (min-width:99999px){html body nav.tabs.tabs{box-shadow:0 26px 44px -14px rgba(0,0,0,.5),0 8px 14px -6px rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.2) !important}
+html body nav.tabs.tabs button svg{filter:drop-shadow(0 3px 4px rgba(0,0,0,.35)) !important}
+}
+
+/* Reiter: kein blauer Blitz beim Antippen, kein Hintergrund bei Fokus oder Druck */
+:root html body #tabs .tabbtns button,:root html body #tabs .tabbtns button:hover,:root html body #tabs .tabbtns button:focus,:root html body #tabs .tabbtns button:focus-visible,:root html body #tabs .tabbtns button:active,:root html body #tabs .tabbtns button.on,:root html body #tabs .tabbtns button.on:active{background:none !important;background-image:none !important;background-color:transparent !important;box-shadow:none !important;border:0 !important;outline:none !important;-webkit-tap-highlight-color:transparent !important}
+html body #tabs,html body #tabs *{-webkit-tap-highlight-color:transparent !important}
+button:active:not(.barblur){transform:scale(.96) !important}
+@keyframes ripple{from{opacity:.55;transform:scale(.2)}to{opacity:0;transform:scale(1.6)}}
+button:active::after{content:"";position:absolute;left:50%;top:50%;width:140%;aspect-ratio:1;margin:-70% 0 0 -70%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.55),rgba(255,255,255,0) 65%);pointer-events:none;animation:ripple .55s ease-out}
+/* 4. Seitenleiste am PC: größere Symbole, klarer aktiver Reiter */
+@media (min-width:99999px){html body nav.tabs.tabs button svg{width:24px !important;height:24px !important;flex:0 0 24px !important}
+}
+
+html[data-theme="light"] body nav.tabs.tabs button.on svg{stroke:#0B7F95 !important;color:#0B7F95 !important}
+html body nav.tabs.tabs{backdrop-filter:blur(8px) !important;-webkit-backdrop-filter:blur(8px) !important}
+/* Am Computer: inaktive Symbole der Seitenleiste ohne Pillen-Hintergrund; nur der aktive Reiter hat eine Fläche */
+@media (min-width:99999px){html body nav.tabs.tabs .tabbtns button:not(.ghost):not(.on):not(.stamp):not(.danger):not(.xdel),html body nav.tabs.tabs .tabbtns button.on:not(.ghost):not(.stamp):not(.danger):not(.xdel){background-image:none !important;background-color:transparent !important;border:1px solid transparent !important;box-shadow:none !important}
+}
+
+/* Am Computer: aktiver Reiter ohne blauen Hintergrund, nur das Symbol leuchtet */
+@media (min-width:99999px){html body nav.tabs.tabs .tabbtns button.on:not(.ghost):not(.stamp):not(.danger):not(.xdel),html body nav.tabs.tabs .tabbtns button.on.on:not(.ghost):not(.stamp):not(.danger):not(.xdel):not(.x){background:transparent !important;background-image:none !important;background-color:transparent !important;box-shadow:none !important;border:1px solid transparent !important;color:#EAF1FF !important}
+}
+
+html[data-theme="light"] body nav.tabs.tabs .tabbtns button.on:not(.ghost):not(.stamp):not(.danger):not(.xdel){color:#0B7F95 !important}
+/* Anzahl und Reihenfolge */
+.steuer{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.steuer .icon{padding:2px 9px !important;font-size:15px !important;min-width:30px}
+/* Dezente Bedienelemente passend zum Design */
+.steuer{display:flex;align-items:center;gap:8px;margin-top:6px}
+.steuer .anz{min-width:22px;text-align:center;font-weight:700;font-size:14px;color:var(--ink)}
+.steuer button.icon{width:28px !important;height:28px !important;min-width:28px !important;padding:0 !important;border-radius:50% !important;border:1px solid var(--edge) !important;background:transparent !important;color:var(--muted) !important;font-size:15px !important;font-weight:500 !important;line-height:1 !important;display:inline-grid !important;place-items:center !important;box-shadow:none !important}
+.steuer button.icon:active{background:var(--well) !important;transform:scale(.92)}
+.row .icon:not(.steuer button){width:28px !important;height:28px !important;min-width:28px !important;padding:0 !important;border-radius:50% !important;border:0 !important;background:transparent !important;color:var(--muted) !important;font-size:18px !important;font-weight:400 !important;display:inline-grid !important;place-items:center !important;box-shadow:none !important}
+.griff{flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;color:var(--muted);opacity:.7;cursor:grab;touch-action:none;border-radius:10px}
+.griff svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.griff:active{background:var(--well);opacity:1}
+.row.zieht{background:var(--card);box-shadow:0 14px 28px -10px rgba(20,33,61,.45);border-radius:14px;position:relative;z-index:5;transition:none}
+/* Zeilen mit Bild links und Bedienung rechts */
+.row{gap:10px !important;padding:9px 0 !important}
+.row .bild{flex:0 0 auto;width:40px;height:40px;display:grid;place-items:center;font-size:28px;line-height:1;border-radius:12px;background:var(--well)}
+.row.done .bild{opacity:.45}
+.row .name{flex:1 1 auto;min-width:0}
+.row .steuer{margin-top:0 !important;flex:0 0 auto}
+.row .griff{margin-left:2px}
+/* Platz schaffen: schmale Bedienung rechts, Namen bleiben lesbar */
+#listen .card{padding:4px 12px !important}
+.row .bild{width:34px !important;height:34px !important;font-size:24px !important;border-radius:10px !important}
+.row{gap:8px !important}
+.row .check{width:24px !important;height:24px !important;flex:0 0 auto}
+.row .name b{font-size:15px !important;white-space:normal;overflow-wrap:break-word;hyphens:auto}
+.row .steuer{gap:4px !important}
+.row .steuer button.icon{width:26px !important;height:26px !important;min-width:26px !important}
+.row .steuer .anz{min-width:18px !important;font-size:14px !important}
+.row .griff{width:26px !important;height:30px !important}
+/* Produktfoto als Hintergrund der Zeile: links hell, rechts sichtbar */
+.row .bild img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.row .bild[data-foto]{cursor:pointer}
+/* Zeilen mit Foto: Bild nur im rechten Drittel, nach links weich ausblendend; Schrift deutlich hervorgehoben */
+.row.hat-foto{position:relative;overflow:hidden}
+.row.hat-foto::before{content:"";position:absolute;top:0;right:0;bottom:0;width:36%;background:var(--foto) center/cover no-repeat;-webkit-mask-image:linear-gradient(to left,#000 30%,rgba(0,0,0,.5) 65%,transparent 100%);mask-image:linear-gradient(to left,#000 30%,rgba(0,0,0,.5) 65%,transparent 100%);pointer-events:none;z-index:0;opacity:.9}
+.row.hat-foto > *{position:relative;z-index:1}
+.row.hat-foto .name .muted{text-shadow:0 0 5px rgba(255,255,255,.9)}
+:root[data-theme="dark"] .row.hat-foto .name b{color:#FFFFFF !important;text-shadow:0 0 8px rgba(10,20,40,.95),0 1px 2px rgba(0,0,0,.9) !important}
+:root[data-theme="dark"] .row.hat-foto .name .muted{text-shadow:0 1px 4px rgba(0,0,0,.9)}
+.row.hat-foto .steuer button.icon{background:rgba(255,255,255,.95) !important;border-color:rgba(20,33,61,.12) !important}
+.row.hat-foto .steuer .anz{background:rgba(255,255,255,.85);border-radius:8px;padding:0 4px}
+:root[data-theme="dark"] .row.hat-foto .steuer button.icon{background:rgba(20,34,60,.95) !important}
+/* Fotos links, halbe Zeile, weich nach rechts ausblendend; Icons bei Fotozeilen weg; Namen als helle Plakette */
+.row.hat-foto .bild{display:none !important}
+.row.hat-foto::before{left:0 !important;right:auto !important;width:52% !important;-webkit-mask-image:linear-gradient(to right,#000 0%,rgba(0,0,0,.75) 45%,transparent 100%) !important;mask-image:linear-gradient(to right,#000 0%,rgba(0,0,0,.75) 45%,transparent 100%) !important;border-radius:14px 0 0 14px !important;opacity:1 !important}
+.row.hat-foto .name{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.row.hat-foto .name b{display:inline-block !important;text-shadow:none !important;font-size:15px !important;font-weight:800 !important;max-width:100%}
+.row.hat-foto .name .muted{background:rgba(255,255,255,.88);padding:1px 7px;border-radius:7px;color:#1B2A44 !important;text-shadow:none !important;font-weight:700 !important}
+:root[data-theme="dark"] .row.hat-foto .name .muted{background:rgba(15,25,46,.88);color:#EAF1FF !important}
+/* Feinschliff: dezenter Auswahlkreis, graue durchsichtige Namensflächen, lesbare Anzahl auf Fotos */
+html body .row .check{width:20px !important;height:20px !important;border-width:1.5px !important;border-color:rgba(79,166,227,.7) !important;background:rgba(255,255,255,.55) !important;box-shadow:0 1px 3px rgba(20,33,61,.18) !important}
+html body .row .check.on{background:rgba(79,166,227,.85) !important;border-color:transparent !important}
+html body .row.hat-foto .check{background:rgba(255,255,255,.8) !important;border-color:rgba(60,110,160,.6) !important}
+html body .row .steuer .anz,html body .row.hat-foto .steuer .anz{text-shadow:none !important}
+html[data-theme="dark"] body .row .steuer .anz,html[data-theme="dark"] body .row.hat-foto .steuer .anz{background:rgba(60,76,108,.55) !important}
+html body .row.hat-foto .steuer button.icon{background:rgba(226,231,238,.7) !important;color:#14213D !important;border-color:rgba(20,33,61,.15) !important}
+html[data-theme="dark"] body .row.hat-foto .steuer button.icon{background:rgba(44,58,86,.7) !important;color:#EAF1FF !important}
+/* Ohne Auswahlpunkt, Namen über Fotos weich ausblendend, runde Bedienelemente */
+.row .check{display:none !important}
+.row.hat-foto .name b{background:linear-gradient(90deg,rgba(226,231,238,.62) 0%,rgba(226,231,238,.35) 60%,rgba(226,231,238,0) 100%) !important;padding:3px 10px !important;border-radius:999px !important;box-shadow:none !important;color:#0F1B33 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+.row.hat-foto .name .muted{background:linear-gradient(90deg,rgba(226,231,238,.55) 0%,rgba(226,231,238,0) 100%) !important;border-radius:999px !important;padding:1px 10px !important}
+/* Bedienelemente rund und sichtbar */
+html body .row .steuer button.icon,html body .row.hat-foto .steuer button.icon{width:28px !important;height:28px !important;min-width:28px !important;border-radius:50% !important;padding:0 !important;background:rgba(255,255,255,.9) !important;border:1px solid rgba(20,33,61,.18) !important;color:#14213D !important;box-shadow:0 2px 6px -3px rgba(20,33,61,.4) !important;font-size:16px !important;font-weight:600 !important}
+html body .row .steuer .anz,html body .row.hat-foto .steuer .anz{background:transparent !important;border-radius:0 !important;color:#14213D !important;font-size:15px !important;font-weight:800 !important;min-width:22px !important;padding:0 !important;text-align:center !important}
+html body .row .griff{color:rgba(20,33,61,.45) !important}
+html body .row .steuer{gap:6px !important;align-items:center !important}
+html body .row .steuer button.icon,html body .row.hat-foto .steuer button.icon{width:24px !important;height:24px !important;min-width:24px !important;max-width:24px !important;border-radius:999px !important;padding:0 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;background:#FFFFFF !important;border:1px solid rgba(20,33,61,.2) !important;color:#14213D !important;box-shadow:0 1px 4px -2px rgba(20,33,61,.4) !important;font-size:15px !important;line-height:1 !important;font-weight:700 !important}
+html[data-theme="dark"] body .row .steuer button.icon,html[data-theme="dark"] body .row.hat-foto .steuer button.icon{background:#2C3A56 !important;border-color:rgba(150,185,240,.35) !important;color:#FFFFFF !important;box-shadow:none !important}
+html body .row .steuer .anz{min-width:20px !important;color:#14213D !important}
+html[data-theme="dark"] body .row.hat-foto .name .muted{background:linear-gradient(90deg,rgba(40,54,82,.3) 0%,rgba(40,54,82,0) 100%) !important}
+html body .row .steuer button.icon,html body .row.hat-foto .steuer button.icon,html body .row .steuer button{width:24px !important;height:24px !important;min-width:24px !important;max-width:24px !important;border-radius:999px !important;padding:0 !important;background:#FFFFFF !important;color:#14213D !important;border:1px solid rgba(20,33,61,.2) !important;box-shadow:0 1px 3px rgba(20,33,61,.25) !important;font-size:14px !important;font-weight:700 !important;line-height:1 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important}
+html[data-theme="dark"] body .row .steuer button,html[data-theme="dark"] body .row.hat-foto .steuer button{border-color:rgba(150,185,240,.35) !important}
+html body .row .steuer .anz{font-size:14px !important}
+/* Bedienknöpfe: rund, auf jeder Zeile, in beiden Layouts (höchste Priorität) */
+html body #listen .card .row .steuer button,html body #listen .card .row.hat-foto .steuer button.icon{border-radius:999px !important;width:24px !important;height:24px !important;min-width:24px !important;background:#FFFFFF !important;color:#14213D !important}
+html[data-theme="dark"] body #listen .card .row .steuer button,html[data-theme="dark"] body #listen .card .row.hat-foto .steuer button.icon{background:#2C3A56 !important;color:#FFFFFF !important;border-color:rgba(150,185,240,.35) !important}
+/* Name unten in der Zeile, ohne Hintergrund, mit feinem Schatten für gute Lesbarkeit */
+html body .row.hat-foto .name{align-self:flex-end !important;padding-bottom:3px !important;gap:1px !important}
+html body .row.hat-foto .name b{background:none !important;padding:0 !important;border-radius:0 !important;box-shadow:none !important;color:#0F1B33 !important;text-shadow:0 0 3px rgba(255,255,255,.95),0 1px 2px rgba(255,255,255,.8) !important;font-weight:800 !important}
+html body .row.hat-foto .name .muted{padding:0 !important;border-radius:0 !important;color:#1B2A44 !important}
+html[data-theme="dark"] body .row.hat-foto .name b{color:#FFFFFF !important;text-shadow:0 0 4px rgba(10,20,40,.9),0 1px 2px rgba(0,0,0,.8) !important}
+html[data-theme="dark"] body .row.hat-foto .name .muted{color:#EAF1FF !important;text-shadow:0 0 4px rgba(10,20,40,.9) !important}
+/* Auswahl-Zeilen */
+.auswahl-zeile{display:flex;justify-content:space-between;align-items:center;padding:11px 2px;border-bottom:1px solid var(--edge);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.auswahl-zeile:last-child{border-bottom:0}
+.auswahl-name{font-size:15px;font-weight:600}
+.auswahl-punkt{width:24px;height:24px;border-radius:999px;display:grid;place-items:center;font-size:14px;font-weight:700;background:var(--well);color:var(--muted)}
+.auswahl-zeile.an .auswahl-punkt{background:var(--acc);color:#fff}
+.auswahl-zeile.an .auswahl-name{color:var(--muted);text-decoration:line-through;opacity:.7}
+/* Name unten, etwas weiter rechts; Anzahl und Knöpfe im dunklen Layout hell */
+html body .row.hat-foto .name{margin-left:14px !important}
+html[data-theme="dark"] body .row .steuer .anz,html[data-theme="dark"] body .row.hat-foto .steuer .anz{color:#FFFFFF !important}
+html[data-theme="dark"] body .row .steuer button,html[data-theme="dark"] body .row.hat-foto .steuer button{background:#2C3A56 !important;color:#FFFFFF !important}
+/* Startseite leer; Auswahl mit Fotos wie in der Liste */
+.kat-zeile{align-items:flex-end !important;padding:9px 0 !important;min-height:56px}
+.kat-zeile .name{margin-left:14px !important;padding-bottom:2px}
+.kat-zeile .kat-punkt{margin-left:auto;align-self:center;width:26px;height:26px;border-radius:999px;display:grid;place-items:center;font-size:15px;font-weight:700;background:#FFFFFF;color:#14213D;border:1px solid rgba(20,33,61,.2);box-shadow:0 1px 3px rgba(20,33,61,.22)}
+.kat-zeile.gewaehlt .kat-punkt{background:#4FA6E3;color:#fff;border-color:transparent}
+.kat-zeile.gewaehlt .name b{text-decoration:line-through;opacity:.6}
+:root[data-theme="dark"] .kat-zeile .kat-punkt{background:#2C3A56;color:#FFFFFF;border-color:rgba(150,185,240,.35)}
+/* Schrift: nur ein feiner Schatten je Buchstabe, kein dunkler Balken */
+html body .row.hat-foto .name b,html body .kat-zeile.hat-foto .name b{text-shadow:0 0 2px rgba(255,255,255,.85) !important;background:none !important;box-shadow:none !important;padding:0 !important;border-radius:0 !important}
+html body .row.hat-foto .name .muted{background:none !important}
+/* Foto-Zeilen: Inhalt unten, Schrift unten rechts vom Rand */
+html body .row.hat-foto,html body .kat-zeile.hat-foto{align-items:flex-end !important}
+html body .row.hat-foto .name,html body .kat-zeile.hat-foto .name{align-self:flex-end !important;margin-left:14px !important}
+/* Ohne Knopf; Schrift tiefer und Schatten schwächer */
+html body .row.hat-foto .name,html body .kat-zeile.hat-foto .name{transform:translateY(7px) !important;padding-bottom:0 !important}
+html body .row.hat-foto .name .muted{text-shadow:0 0 2px rgba(255,255,255,.35) !important}
+/* Bearbeiten/Löschen in der Auswahl; Bildränder weich, ohne harte Kanten */
+.kat-werkzeug{display:flex;gap:6px;margin-left:auto;margin-right:8px;align-self:center}
+.kat-btn{width:26px !important;height:26px !important;min-width:26px !important;border-radius:999px !important;border:1px solid rgba(20,33,61,.18);background:#FFFFFF;color:#14213D;font-size:13px;line-height:1;padding:0;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 2px rgba(20,33,61,.15)}
+:root[data-theme="dark"] .kat-btn{background:#2C3A56;color:#FFFFFF;border-color:rgba(150,185,240,.35)}
+.kat-zeile{position:relative}
+.kat-zeile.hat-foto .kat-werkzeug{position:relative;z-index:2}
+/* Bildrand: oben und unten etwas Abstand, links und rechts weich ausblendend */
+.row.hat-foto::before,.kat-zeile.hat-foto::before{top:3px !important;bottom:3px !important;border-radius:12px !important;-webkit-mask-image:linear-gradient(to right,transparent 0%,#000 14%,rgba(0,0,0,.75) 45%,transparent 100%),linear-gradient(to bottom,transparent 0%,#000 12%,#000 88%,transparent 100%) !important;-webkit-mask-composite:source-in !important;mask-image:linear-gradient(to right,transparent 0%,#000 14%,rgba(0,0,0,.75) 45%,transparent 100%),linear-gradient(to bottom,transparent 0%,#000 12%,#000 88%,transparent 100%) !important;mask-composite:intersect !important;left:2px !important}
+html body .kat-werkzeug .kat-btn{border-radius:999px !important;width:26px !important;height:26px !important;min-width:26px !important;padding:0 !important;background:#FFFFFF !important;color:#14213D !important;border:1px solid rgba(20,33,61,.18) !important}
+html[data-theme="dark"] body .kat-werkzeug .kat-btn{background:#2C3A56 !important;color:#FFFFFF !important}
+/* Bearbeiten direkt in der Zeile */
+.kat-form{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--edge)}
+.kat-form input,.kat-form select{font:inherit;border:1px solid var(--edge);background:var(--well);color:var(--ink);border-radius:12px;padding:8px 10px;width:100%}
+.kat-form-btns{display:flex;gap:8px}
+.kat-btn.wide{width:auto !important;min-width:0 !important;padding:0 12px !important;height:30px !important;font-size:13px !important;font-weight:700}
+.kat-btn.warn{background:#E5484D !important;color:#fff !important;width:auto !important;padding:0 8px !important;font-size:12px !important}
+/* Preis im Korb antippen, ohne Systemdialog */
+.preis-tag{margin-left:8px;border:1px dashed rgba(20,33,61,.3);background:transparent;color:var(--muted);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;cursor:pointer;width:auto !important;height:auto !important;min-width:0 !important}
+.preis-eingabe{margin-left:8px;width:86px;font:inherit;font-size:13px;border:1px solid var(--acc);background:var(--well);color:var(--ink);border-radius:999px;padding:4px 10px}
+/* Letzter Preis direkt beim Artikel */
+.kat-preis{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;color:var(--muted);background:rgba(120,135,160,.14);border-radius:999px;padding:1px 8px;vertical-align:middle}
+/* Preise kleiner; Beschriftung unten und deutlich lesbar auf Fotos */
+.kat-preis{font-size:10px !important;padding:0 6px !important;margin-left:6px !important;background:rgba(235,240,246,.85) !important;color:#2B3A55 !important;line-height:1.5 !important}
+html body .row.hat-foto .name,html body .kat-zeile.hat-foto .name{transform:translateY(12px) !important;padding-bottom:0 !important}
+html body .row.hat-foto .name b,html body .kat-zeile.hat-foto .name b{color:#0F1B33 !important;text-shadow:0 0 3px rgba(255,255,255,.9),0 0 6px rgba(255,255,255,.6) !important;font-weight:800 !important}
+html body .row.hat-foto .name .muted,html body .kat-zeile.hat-foto .name .muted{color:#1B2A44 !important;text-shadow:0 0 3px rgba(255,255,255,.9) !important}
+html[data-theme="dark"] body .row.hat-foto .name b,html[data-theme="dark"] body .kat-zeile.hat-foto .name b{color:#FFFFFF !important;text-shadow:0 0 3px rgba(0,0,0,.7),0 1px 2px rgba(0,0,0,.6) !important}
+/* Layout: Preise rechts neben den Knöpfen, Beschriftungen auf gleicher Höhe, Bilder breiter mit 2 px Abstand */
+.row,.kat-zeile{align-items:flex-end !important;min-height:60px !important}
+.row .name,.kat-zeile .name{margin-left:0 !important}
+.row.hat-foto .name,.kat-zeile.hat-foto .name{margin-left:14px !important}
+.row .steuer,.row .griff,.kat-werkzeug,.kat-punkt,.kat-rechts{align-self:center !important}
+.kat-rechts{margin-left:auto !important;margin-right:4px !important;padding:0 8px !important;font-size:11px !important;flex:0 0 auto}
+.row.hat-foto::before,.kat-zeile.hat-foto::before{top:1px !important;bottom:1px !important;width:74% !important;left:0 !important;right:auto !important;border-radius:0 !important}
+.row.hat-foto,.kat-zeile.hat-foto{padding-top:10px !important;padding-bottom:10px !important;overflow:hidden}
+.row,.kat-zeile{min-height:64px !important}
+/* Feste Preisspalte, damit die Bedienung in allen Zeilen gleich steht */
+.kat-leer{width:64px !important;min-width:64px !important;padding:0 !important;background:none !important;display:inline-block !important}
+.kat-rechts{width:64px;min-width:64px;text-align:center;box-sizing:border-box}
+/* Beschriftung überall gleich hoch: mit und ohne Bild */
+.row,.kat-zeile{padding-top:10px !important;padding-bottom:10px !important}
+.row .name,.kat-zeile .name{padding-bottom:0 !important;padding-top:0 !important;transform:none !important;align-self:flex-end !important;line-height:1.25 !important}
+.row.hat-foto .name,.kat-zeile.hat-foto .name{padding-bottom:0 !important;transform:none !important}
+html body .row.hat-foto .name,html body .kat-zeile.hat-foto .name,html body .row .name,html body .kat-zeile .name{transform:none !important;padding-bottom:0 !important}
+/* Alle Zeilen gleich hoch, Beschriftung auf identischer Höhe */
+html body .row,html body .kat-zeile{box-sizing:border-box !important;height:66px !important;min-height:66px !important;max-height:66px !important;align-items:flex-end !important;padding-top:0 !important;padding-bottom:12px !important}
+html body .row .name,html body .kat-zeile .name{padding-bottom:0 !important}
+html body .row .steuer,html body .row .griff,html body .kat-werkzeug,html body .kat-punkt,html body .kat-rechts{align-self:center !important;margin-bottom:12px !important}
+/* Bedienung ganz rechts und mittig; Preis auf Höhe der Bezeichnung */
+html body .row .steuer{margin-left:auto !important;align-self:center !important;margin-bottom:0 !important}
+html body .row .griff{align-self:center !important;margin-bottom:0 !important;margin-left:4px !important}
+html body .kat-werkzeug,html body .kat-punkt{align-self:center !important;margin-bottom:0 !important}
+html body .kat-zeile .kat-werkzeug{margin-left:auto !important}
+html body .row .kat-rechts,html body .kat-zeile .kat-rechts{line-height:1.25 !important}
+/* ===== ENDGÜLTIGE REGELN (überschreiben ältere Schichten) ===== */
+html body .row .name b,html body .kat-zeile .name b,
+html[data-theme] body .row .name b,html[data-theme] body .kat-zeile .name b{background:none !important;background-image:none !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;padding:0 !important;border-radius:0 !important;display:inline !important}
+html body .row .name b,html body .kat-zeile .name b{color:#0F1B33 !important;font-size:15px !important;font-weight:800 !important;line-height:1.25 !important;text-shadow:0 0 3px rgba(255,255,255,.85) !important}
+html[data-theme="dark"] body .row .name b,html[data-theme="dark"] body .kat-zeile .name b{color:#FFFFFF !important;text-shadow:0 0 3px rgba(0,0,0,.75) !important}
+html body .row .name .muted,html body .kat-zeile .name .muted{background:none !important;padding:0 !important;color:#1B2A44 !important;text-shadow:0 0 3px rgba(255,255,255,.85) !important}
+html[data-theme="dark"] body .row .name .muted{color:#EAF1FF !important;text-shadow:0 0 3px rgba(0,0,0,.75) !important}
+html body .row .name,html body .kat-zeile .name{align-self:flex-end !important;transform:none !important;padding:0 !important;margin-left:14px !important;display:flex !important;flex-direction:column !important;align-items:flex-start !important;gap:2px !important}
+html body .row:not(.hat-foto) .name,html body .kat-zeile:not(.hat-foto) .name{margin-left:0 !important}
+html body .row,html body .kat-zeile{align-items:flex-end !important;height:66px !important;min-height:66px !important;max-height:66px !important;box-sizing:border-box !important;padding-top:0 !important;padding-bottom:12px !important;overflow:hidden !important}
+html body .row .steuer,html body .row .griff,html body .kat-werkzeug,html body .kat-punkt{align-self:center !important;margin-bottom:0 !important}
+html body .row .kat-rechts,html body .kat-zeile .kat-rechts{align-self:flex-end !important;margin-bottom:0 !important}
+html body .row:not(.hat-foto):not(.done) .name,html body .kat-zeile:not(.hat-foto) .name{margin-left:14px !important}
+html[data-theme] body .row.hat-foto .name b,html[data-theme] body .kat-zeile.hat-foto .name b,html[data-theme="dark"] body .row.hat-foto .name b,html[data-theme="dark"] body .kat-zeile.hat-foto .name b,html[data-theme="light"] body .row.hat-foto .name b{background:none !important;background-image:none !important;box-shadow:none !important;padding:0 !important}
+html[data-theme="dark"] body .row .griff{color:#A9BCD9 !important;opacity:1 !important}
+html[data-theme="dark"] body .row .steuer .anz{color:#FFFFFF !important}
+/* Links vom Bild kein Verlauf: Bild startet kantenscharf, nur rechts blendet es aus */
+html body .row.hat-foto::before,html body .kat-zeile.hat-foto::before{-webkit-mask-image:linear-gradient(to right,#000 0%,#000 55%,transparent 100%) !important;mask-image:linear-gradient(to right,#000 0%,#000 55%,transparent 100%) !important;-webkit-mask-composite:source-over !important;mask-composite:add !important;top:1px !important;bottom:1px !important;left:0 !important;right:auto !important;width:74% !important}
+/* Bildecken leicht abrunden */
+html body .row.hat-foto::before,html body .kat-zeile.hat-foto::before{border-radius:12px 0 0 12px !important}
+/* Fotos leicht vergrößert: Ränder der Nachbarkacheln verschwinden */
+html body .row.hat-foto::before,html body .kat-zeile.hat-foto::before{background-size:135% auto !important;background-position:center !important;transform:none !important}
+/* Fotos klarer zeigen: links voll sichtbar, Zoom gering, Ausblendung erst weit rechts */
+html body .row.hat-foto::before,html body .kat-zeile.hat-foto::before{background-size:115% auto !important;background-position:center left !important;-webkit-mask-image:linear-gradient(to right,#000 0%,#000 68%,rgba(0,0,0,.35) 88%,transparent 100%) !important;mask-image:linear-gradient(to right,#000 0%,#000 68%,rgba(0,0,0,.35) 88%,transparent 100%) !important;width:82% !important}
+/* Abgehakt: schlicht, ohne Durchstreichung, nur gedämpft */
+html body .row.done .name b,html body .kat-zeile.gewaehlt .name b{text-decoration:none !important;opacity:.55 !important}
+/* Vorschläge als ruhige Chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:-2px 0 10px}
+.chip{border:1px solid var(--edge);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 1px 2px rgba(20,33,61,.08);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+/* Ruhiger Fokus und runder Mikrofonknopf */
+input:focus,select:focus,textarea:focus{outline:none !important;box-shadow:0 0 0 3px rgba(79,166,227,.35) !important;border-color:rgba(79,166,227,.6) !important}
+/* Chips im Stil der Karten und Bedienknöpfe */
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--edge);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px 8px 10px;font:inherit;font-size:14px;font-weight:700;letter-spacing:-.01em;box-shadow:0 10px 20px -14px rgba(20,33,61,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.chip::before{content:"+";display:inline-grid;place-items:center;width:20px;height:20px;border-radius:999px;background:linear-gradient(180deg,#8FCBF5,#4FA6E3);color:#06223A;font-size:14px;font-weight:800;line-height:1}
+.chip:hover{box-shadow:0 14px 26px -14px rgba(20,33,61,.5)}
+.chip:active{transform:scale(.97)}
+.chips{gap:8px}
+/* Aktuelles Angebot in der Auswahl */
+.angebot-tag{display:inline-flex;align-items:center;margin-right:6px;padding:3px 9px;border-radius:999px;background:linear-gradient(180deg,#FFD46B,#F5A524);color:#3A2300;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 4px 10px -6px rgba(245,165,36,.7)}
+/* Angebot-Plakette: nimmt nur ihren Platz, der Name bleibt lesbar */
+.angebot-tag{flex:0 0 auto !important;margin-left:auto}
+html body .kat-zeile .name{flex:1 1 0 !important;min-width:110px !important}
+html body .kat-zeile .kat-rechts{flex:0 0 auto !important}
+html body .kat-zeile .kat-werkzeug{flex:0 0 auto !important}
+/* Kategorienmenü in der Auswahl */
+.kat-menue{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin:0 -2px;scrollbar-width:none}
+.kat-menue::-webkit-scrollbar{display:none}
+.kat-chip{flex:0 0 auto;border:1px solid var(--edge);background:var(--card);color:var(--ink);border-radius:999px !important;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 16px -12px rgba(20,33,61,.4)}
+.kat-chip:active{transform:scale(.97)}
+#auswahlSuche{font:inherit;width:100%;border:1px solid var(--edge);background:var(--well);color:var(--ink);border-radius:14px;padding:10px 12px}
+/* Alle Kategorien sichtbar, umbrechend, oval */
+.kat-menue{display:flex !important;flex-wrap:wrap !important;gap:8px !important;overflow:visible !important;padding:0 0 12px !important;margin:0 !important}
+html body .kat-menue .kat-chip{border-radius:999px !important;padding:8px 14px !important;font-size:13px !important;line-height:1.1 !important;white-space:nowrap}
+/* Register: Kategorie wählen, Buchstaben antippen */
+.kat-chip.an{background:linear-gradient(180deg,#8FCBF5,#4FA6E3) !important;color:#06223A !important;border-color:transparent !important}
+.buchstaben{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.buchstabe{width:32px;height:32px;border-radius:999px !important;border:1px solid var(--edge);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:800;cursor:pointer;padding:0;display:grid;place-items:center}
+.buchstabe:active{transform:scale(.94)}
+@media (max-width:99999px){
+/* Reiter gleichmäßig verteilt und zentriert; Kreis bleibt wie vorher */
+html body nav.tabs.tabs#tabs{display:block!important;width:calc(100vw - 22px)!important;max-width:100vw!important;left:50%!important;transform:translateX(-50%)!important}
+html body nav.tabs.tabs#tabs .tabbtns{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;width:100%!important;min-width:100%!important;justify-items:stretch!important;align-items:stretch!important;gap:0!important;padding:0!important;height:100%!important}
+html body nav.tabs.tabs#tabs .tabbtns button{justify-self:stretch!important;margin:0!important;position:relative!important;min-width:0!important;width:auto!important}
+}
+/* Ziel-Icons: Liste (Auswahl) und Einkaufskorb (Liste) */
+.ziel-zeile{display:flex;justify-content:flex-end;margin:0 0 10px}
+.ziel-icon{position:relative;width:52px;height:52px;border-radius:999px;border:1px solid var(--edge);background:var(--card);color:var(--acc);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 10px 20px -14px rgba(20,33,61,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ziel-icon:active{transform:scale(.96)}
+.ziel-zahl{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--acc);color:#06223A;font-size:11px;font-weight:800;display:grid;place-items:center;box-sizing:border-box}
+/* Kopfzeile immer oben, mit den beiden Icons neben dem Titel */
+html body header{position:sticky !important;top:0 !important;z-index:60 !important;display:flex !important;justify-content:space-between !important;align-items:center !important;gap:10px !important;margin:-16px -16px 14px !important;padding:14px 16px 10px !important;background:rgba(230,237,246,.86) !important;backdrop-filter:blur(18px) saturate(180%) !important;-webkit-backdrop-filter:blur(18px) saturate(180%) !important}
+:root:not([data-theme="light"]) html body header,html[data-theme="dark"] body header{background:rgba(22,35,62,.86) !important}
+html body header .kopf-icons{display:flex !important;align-items:center !important;gap:8px !important}
+html body header .ziel-icon{width:44px !important;height:44px !important;border-radius:999px !important;padding:0 !important;background:var(--card) !important;border:1px solid var(--edge) !important}
+html body header .ziel-zeile{display:none !important}
+/* Details zu einem Einkauf */
+.einkauf-detail{margin:-2px 0 12px;padding:8px 12px;border-radius:16px;background:rgba(255,255,255,.55);border:1px solid var(--edge)}
+.einkauf-pos{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid var(--edge);font-size:14px}
+.einkauf-pos:last-of-type{border-bottom:none}
+.einkauf-karte{margin:0 0 10px}
+.ein{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--edge);background:var(--well);color:var(--ink);font:inherit;font-size:14px;margin:6px 0}
+.mini{width:34px;height:34px;border-radius:999px !important;padding:0;border:1px solid var(--edge);background:var(--well);color:var(--ink);font:inherit;cursor:pointer;flex:none;margin-left:6px}
+.mini-chip{border:1px solid var(--edge);background:var(--well);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;margin:3px 4px 3px 0}
+.vorschlag{display:flex;flex-wrap:wrap;margin:4px 0}
+.posedit{padding:4px 0 10px}
+.epos{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--edge);background:transparent !important;box-shadow:none !important;border-radius:0 !important;color:var(--ink) !important;font-size:15px}
+.epos:last-child{border-bottom:0}
+.epos .ename{flex:1;min-width:0;overflow-wrap:anywhere}
+.epos-summe{font-weight:700}
+.einkauf-zeile .ename b{display:block;font-size:15px}
+.einkauf-zeile .ename .muted{display:block;font-size:13px}
+.einkauf-summe{display:flex;justify-content:space-between;padding:10px 2px 2px;font-weight:700;font-size:14px}
+/* Bewegung: sanftes Einblenden beim Öffnen eines Reiters */
+@keyframes einblenden{from{opacity:0;transform:translateY(8px)}
+to{opacity:1;transform:none}
+}
+section:not(.hide){animation:einblenden .32s ease-out both}
+@media (prefers-reduced-motion: reduce){section:not(.hide){animation:none}}
+@media (prefers-color-scheme: dark){html:not([data-theme="light"]) body header .ziel-icon{background:rgba(40,56,86,.92)!important;color:#7FD4F0!important}}
+html[data-theme="dark"] body header .ziel-icon{background:rgba(40,56,86,.92) !important;color:#7FD4F0 !important}
+/* Startbildschirm */
+#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(56px,env(safe-area-inset-top)) 28px max(40px,env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 0%,#F4F8FD 0%,#E3ECF7 55%,#D3E2F4 100%);transition:opacity .5s ease,visibility .5s ease;box-sizing:border-box;text-align:center}
+:root:not([data-theme="light"]) #splash,html[data-theme="dark"] #splash{background:radial-gradient(120% 80% at 50% 0%,#24375C 0%,#16233E 55%,#0E1830 100%)}
+#splash.weg{opacity:0;visibility:hidden;pointer-events:none}
+.ss-inhalt{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:auto;margin-bottom:auto;animation:ssEin .8s cubic-bezier(.2,.8,.2,1) both}
+.ss-logo svg{width:112px;height:112px;display:block;filter:drop-shadow(0 18px 28px rgba(20,33,61,.28))}
+.ss-titel{margin:10px 0 0;font-size:34px;font-weight:800;letter-spacing:-.03em;color:#0F1B33;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.ss-unter{margin:0;max-width:260px;font-size:15px;line-height:1.45;color:#4A5B78;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.ss-fortschritt{width:180px;height:4px;border-radius:999px;background:rgba(20,33,61,.12);overflow:hidden;margin-top:26px}
+.ss-fortschritt span{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#78BEF0,#2670BE);transition:width 1.4s cubic-bezier(.4,0,.2,1)}
+.ss-status{margin:10px 0 0;font-size:13px;color:#6B7A93;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:18px}
+.ss-fuss{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8594AD;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+:root:not([data-theme="light"]) .ss-titel,html[data-theme="dark"] .ss-titel{color:#F2F6FC}
+:root:not([data-theme="light"]) .ss-unter,html[data-theme="dark"] .ss-unter{color:#B7C6DE}
+:root:not([data-theme="light"]) .ss-status,html[data-theme="dark"] .ss-status{color:#9FB0CB}
+:root:not([data-theme="light"]) .ss-fuss,html[data-theme="dark"] .ss-fuss{color:#7F92B2}
+:root:not([data-theme="light"]) .ss-fortschritt,html[data-theme="dark"] .ss-fortschritt{background:rgba(255,255,255,.14)}
+@keyframes ssEin{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.ss-inhalt{animation:none}.ss-fortschritt span{transition:none}}
+/* Startknopf */
+.ss-knopf{margin-top:18px;min-width:220px;height:52px;border:none;border-radius:999px;background:linear-gradient(180deg,#78BEF0,#2670BE);color:#fff;font:700 16px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.01em;box-shadow:0 14px 26px -12px rgba(38,112,190,.7);cursor:pointer;transition:opacity .3s ease,transform .15s ease}
+.ss-knopf:active{transform:scale(.97)}
+.ss-knopf:disabled{opacity:0;pointer-events:none}
+.ss-knopf.da{opacity:1;pointer-events:auto}
+/* Startkarte zentriert */
+#startSlot .card{text-align:center !important}
+#startSlot h2{text-align:center !important;width:100%}
+/* Listen-Bereich: kompakt */
+.liste-kompakt{padding:12px 14px !important;display:grid;gap:8px}
+.lk-zeile{display:flex;gap:8px;align-items:center}
+.lk-zeile select,.lk-zeile input{flex:1;min-width:0;font:inherit;font-size:14px;padding:9px 10px;border-radius:12px;border:1px solid var(--edge);background:var(--well);color:var(--ink)}
+.lk-info{font-size:13px;color:var(--ink)}
+.lk-klein{flex:0 0 auto;padding:9px 12px !important;font-size:13px !important;border-radius:12px !important}
+.lk-gefahr{flex:1;color:#B33A3A !important}
+/* Auf der Liste: grüner Haken */
+.kat-zeile.gewaehlt .kat-punkt{background:#2EAD62 !important;color:#fff !important;border-color:transparent !important;box-shadow:0 4px 10px -4px rgba(46,173,98,.7) !important}
+/* Vorauswahl-Chips */
+html body .vorchip{border-radius:999px !important;height:auto !important;min-height:0 !important;box-shadow:none !important;line-height:1.1 !important;margin:0 !important;width:auto !important}
+.vorwahl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.vorchip{border:1px solid var(--edge);background:var(--card);color:var(--muted,#6B7A93);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:line-through;opacity:.6}
+.vorchip.an{text-decoration:none;opacity:1;background:linear-gradient(180deg,#8FCBF5,#4FA6E3);color:#06223A;border-color:transparent}
+/* Listen-Karte: zugeklappt zeigt nur den aktiven Namen */
+.liste-kompakt.zu > *:not(.lk-kopf){display:none !important}
+.liste-kompakt .lk-kopf{display:flex !important;justify-content:space-between;align-items:center;gap:10px}
+.liste-kompakt.zu{padding:14px 16px !important}
+/* Abgehakt im Korb: grüner Haken */
+.check.on{background:#2EAD62 !important;border-color:#2EAD62 !important;color:#fff !important;box-shadow:0 4px 10px -4px rgba(46,173,98,.7) !important}
+/* Korb: grüner Haken je abgehakter Zeile */
+.korb-haken{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:999px;background:#2EAD62;color:#fff;font-size:14px;font-weight:800;flex:0 0 auto;box-shadow:0 4px 10px -4px rgba(46,173,98,.7);margin-right:2px}
+/* Korb: gleiche Anordnung wie in der Liste – Name mittig, rechts: Preis, ×, grüner Haken */
+.row.done{position:relative !important;min-height:66px !important}
+.row.done .name{padding-right:150px !important;margin-left:0 !important;padding-left:0 !important}
+.row.done .preis-tag{position:absolute !important;right:92px !important;top:50% !important;transform:translateY(-50%) !important;margin:0 !important}
+html body .row.done button.icon[data-act="weg"]{position:absolute !important;right:14px !important;top:50% !important;transform:translateY(-50%) !important;margin:0 !important;width:24px !important;height:24px !important;min-width:24px !important;border-radius:999px !important;background:var(--card) !important;border:1px solid var(--edge) !important;padding:0 !important;display:grid !important;place-items:center !important;box-shadow:0 4px 10px -6px rgba(20,33,61,.45) !important;font-size:16px !important;line-height:1 !important;color:var(--ink) !important;z-index:2}
+.row.done .korb-haken{position:absolute !important;right:46px !important;top:50% !important;transform:translateY(-50%) !important;margin:0 !important;width:24px !important;height:24px !important;min-width:24px !important;font-size:12px !important;z-index:2}
+/* Knöpfe: heller Rahmen, überall gleich */
+html body #listen .steuer button.icon,html body .kat-werkzeug button,html body .kat-zeile .kat-punkt:not(.gewaehlt .kat-punkt){border-color:#D3DEEE !important}
+html[data-theme="dark"] body #listen .steuer button.icon,html[data-theme="dark"] body .kat-werkzeug button,html[data-theme="dark"] body .kat-zeile .kat-punkt{border-color:rgba(205,225,250,.6) !important}
+@media (prefers-color-scheme: dark){html:not([data-theme="light"]) body #listen .steuer button.icon,html:not([data-theme="light"]) body .kat-werkzeug button,html:not([data-theme="light"]) body .kat-zeile .kat-punkt{border-color:rgba(205,225,250,.6)!important}}
+/* Alle Knöpfe: gleich heller Rahmen (hell und dunkel) */
+html body button:not(.primary):not(.korb-haken):not(.gewaehlt .kat-punkt){border-color:#D3DEEE !important}
+html[data-theme="dark"] body button:not(.primary):not(.korb-haken):not(.gewaehlt .kat-punkt){border-color:rgba(205,225,250,.6) !important}
+@media (prefers-color-scheme: dark){html:not([data-theme="light"]) body button:not(.primary):not(.korb-haken):not(.gewaehlt .kat-punkt){border-color:rgba(205,225,250,.6)!important}}
+/* Liste: Knöpfe in den Zeilen (− + Griff) mit gleich hellem Rahmen */
+html body #listen .card .row button{border-color:#D3DEEE !important}
+html[data-theme="dark"] body #listen .card .row button{border-color:rgba(205,225,250,.6) !important}
+@media (prefers-color-scheme: dark){html:not([data-theme="light"]) body #listen .card .row button{border-color:rgba(205,225,250,.6)!important}}
+/* Zeilenfoto auf 50 % Zoom */
+html body .row.hat-foto::before{background-size:cover !important;background-position:center center !important;background-repeat:no-repeat !important}
+/* Platzhalter-Icon, wenn kein Foto da ist */
+.ph-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:34px;line-height:1;opacity:.9;pointer-events:none;z-index:1}
+.row:not(.hat-foto){position:relative}
+.row:not(.hat-foto) .name{padding-left:58px !important;margin-left:0 !important}
+.row:not(.hat-foto){background:linear-gradient(90deg,#E9F0FA,#F5F8FC) !important;border-radius:20px}
+.ph-icon{left:14px !important;font-size:30px !important;width:36px;text-align:center}
+/* Platzhalter: gleiche Größe und Farbe wie die Fotofläche, Icon mittig */
+html body .row:not(.hat-foto){position:relative !important;height:66px !important;min-height:66px !important;background:none !important;border-radius:0 !important;padding-top:0 !important;padding-bottom:0 !important;overflow:hidden}
+html body .row:not(.hat-foto)::before{content:"" !important;position:absolute !important;left:0 !important;top:1px !important;width:82% !important;height:64px !important;border-radius:14px !important;background:#E4EBF5 !important;z-index:0;pointer-events:none}
+html[data-theme="dark"] body .row:not(.hat-foto)::before,html:not([data-theme="light"]) body .row:not(.hat-foto)::before{background:#34456A !important}
+html body .row:not(.hat-foto) .ph-icon{position:absolute !important;left:0 !important;top:1px !important;width:82% !important;height:64px !important;display:flex !important;align-items:center !important;justify-content:center !important;transform:none !important;font-size:30px !important;line-height:1 !important;opacity:1 !important;z-index:1 !important;margin:0 !important;pointer-events:none}
+html body .row:not(.hat-foto) .name{padding-left:14px !important;margin-left:0 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;max-width:58% !important;z-index:2}
+html body .row:not(.hat-foto) > *:not(::before){position:relative;z-index:2}
+html body .row:not(.hat-foto) > *:not(.ph-icon){z-index:3}
+/* Einheitliches Zeilen-Layout für Auswahl und Korb (gleiche Höhe, Position, Abstände) */
+html body .kat-zeile{position:relative !important;height:66px !important;min-height:66px !important;max-height:66px !important;box-sizing:border-box !important;padding:0 !important;overflow:hidden !important}
+html body .kat-zeile .name{position:absolute !important;left:0 !important;padding-left:14px !important;top:37px !important;margin:0 !important;padding:0 !important;max-width:118px !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;z-index:2 !important;line-height:1.2 !important}
+html body .kat-zeile .kat-preis{position:absolute !important;margin:0 !important;z-index:2 !important}
+html body .kat-zeile .kat-werkzeug{margin:0 !important;z-index:3 !important}
+html body .kat-zeile .kat-punkt{margin:0 !important;width:28px !important;height:28px !important}
+html body .kat-zeile:not(.hat-foto)::before{content:"" !important;position:absolute !important;left:0 !important;top:1px !important;width:82% !important;height:64px !important;border-radius:14px !important;z-index:0 !important}
+html[data-theme="dark"] body .kat-zeile:not(.hat-foto)::before,@media (prefers-color-scheme: dark){html:not([data-theme="light"]) body .kat-zeile:not(.hat-foto)::before{background:#34456A !important}
+}
+html body .kat-zeile:not(.hat-foto) .ph-icon{position:absolute !important;left:0 !important;top:1px !important;width:82% !important;height:64px !important;display:flex !important;align-items:center !important;justify-content:center !important;font-size:30px !important;line-height:1 !important;margin:0 !important;transform:none !important;z-index:1 !important;pointer-events:none !important}
+html body .kat-zeile.hat-foto{background-position:left center}
+/* Endgültige Angleichung: Beschriftung, Preis und Icon */
+html body .kat-zeile:not(.hat-foto) .name{margin-left:14px !important;padding-left:0 !important}
+html body .kat-zeile .kat-preis{left:126px !important;top:40px !important;transform:none !important}
+html body .kat-zeile:not(.hat-foto) .ph-icon{align-items:center !important}
+/* Liste: gleiche Beschriftung, Preis und Icon wie in der Auswahl */
+html body #listen .row{position:relative !important;height:66px !important;min-height:66px !important;max-height:66px !important;box-sizing:border-box !important;overflow:hidden !important}
+html body #listen .row .name{position:absolute !important;left:0 !important;top:37px !important;margin:0 0 0 14px !important;padding:0 !important;max-width:118px !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;line-height:1.2 !important;z-index:2 !important}
+html body #listen .row .kat-preis{position:absolute !important;left:126px !important;top:40px !important;transform:none !important;margin:0 !important;z-index:2 !important}
+html body #listen .row:not(.hat-foto)::before{content:"" !important;position:absolute !important;left:0 !important;top:1px !important;width:82% !important;height:64px !important;border-radius:14px !important;background:#E4EBF5 !important;z-index:0 !important}
+html[data-theme="dark"] body #listen .row:not(.hat-foto)::before,html:not([data-theme="light"]) body #listen .row:not(.hat-foto)::before{background:#34456A !important}
+html body #listen .row:not(.hat-foto) .ph-icon{position:absolute !important;left:0 !important;top:1px !important;width:82% !important;height:44px !important;display:flex !important;align-items:center !important;justify-content:center !important;font-size:26px !important;line-height:1 !important;margin:0 !important;transform:none !important;z-index:1 !important;pointer-events:none !important}
+html body #listen .row .name b,html body .kat-zeile .name b{white-space:nowrap !important;display:block !important;overflow:hidden !important;text-overflow:ellipsis !important;max-width:100% !important;word-break:normal !important}
+/* Layout 3: Icon links mittig hinter dem Namen, Tile bis ganz rechts, rechte Knöpfe einheitlich */
+html body .kat-zeile.hat-foto::before,html body .kat-zeile:not(.hat-foto)::before{width:100% !important;left:0 !important}
+html body .kat-zeile:not(.hat-foto) .ph-icon{left:14px !important;top:50% !important;transform:translateY(-50%) !important;width:auto !important;height:auto !important;justify-content:flex-start !important;font-size:26px !important;line-height:1 !important}
+html body .kat-zeile .kat-werkzeug{right:56px !important;display:flex !important;gap:8px !important;align-items:center !important}
+html body .kat-zeile .kat-werkzeug button,html body .kat-zeile .kat-punkt{box-sizing:border-box !important;width:34px !important;height:34px !important;min-width:34px !important;min-height:34px !important;max-width:34px !important;max-height:34px !important;padding:0 !important;margin:0 !important;border-radius:999px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;font-size:15px !important;line-height:1 !important;background:var(--card) !important;border:1px solid #D3DEEE !important;box-shadow:0 4px 10px -6px rgba(20,33,61,.45) !important;color:var(--ink) !important}
+html[data-theme="dark"] body .kat-zeile .kat-werkzeug button,html:not([data-theme="light"]) body .kat-zeile .kat-werkzeug button{border-color:rgba(205,225,250,.6) !important}
+html body .kat-zeile .kat-punkt{right:14px !important;top:50% !important;transform:translateY(-50%) !important;position:absolute !important;z-index:3 !important}
+html body .kat-zeile .kat-werkzeug{top:50% !important;transform:translateY(-50%) !important;position:absolute !important}
+html body .kat-zeile .kat-werkzeug button{transform:none !important}
+/* Rückgängig: Foto wie vorher (82 % Breite), der Hintergrund reicht bis nach rechts */
+html body .kat-zeile.hat-foto::before,html body .kat-zeile:not(.hat-foto)::before{width:82% !important;left:0 !important}
+html body .kat-zeile::after{content:"";position:absolute;top:1px;left:82%;right:0;height:64px;border-radius:0 14px 14px 0;background:#EEF2F8;z-index:0;pointer-events:none}
+html[data-theme="dark"] body .kat-zeile::after{background:#34456A}
+@media (prefers-color-scheme: dark){html:not([data-theme="light"]) body .kat-zeile::after{background:#34456A}}
+html body .kat-zeile:not(.hat-foto)::before{background:#E4EBF5 !important}
+html[data-theme="dark"] body .kat-zeile:not(.hat-foto)::before,html:not([data-theme="light"]) body .kat-zeile:not(.hat-foto)::before{background:#34456A !important}
+/* Auswahl wie Einkaufsliste: Foto/Tile 82 % mit Ausblend-Verlauf, kein Extra-Hintergrund */
+html body .kat-zeile::after{content:none !important;display:none !important}
+html body .kat-zeile.hat-foto::before,html body .kat-zeile:not(.hat-foto)::before{width:82% !important;left:0 !important;border-radius:12px 0 0 12px !important;-webkit-mask-image:linear-gradient(to right,#000 68%,rgba(0,0,0,.35) 88%,rgba(0,0,0,0) 100%) !important;mask-image:linear-gradient(to right,#000 68%,rgba(0,0,0,.35) 88%,rgba(0,0,0,0) 100%) !important;height:63px !important;top:1px !important}
+button.mini,button.icon{border-radius:999px !important}
+html body button.mini:not(.ghost):not(.on):not(.stamp):not(.danger):not(.xdel):not(.barblur),html body .epos button.mini:not(.ghost):not(.on):not(.stamp):not(.danger):not(.xdel):not(.barblur),html body button.icon:not(.ghost):not(.on):not(.stamp):not(.danger):not(.xdel):not(.barblur){border-radius:999px !important;border-top-left-radius:999px !important;border-top-right-radius:999px !important;border-bottom-left-radius:999px !important;border-bottom-right-radius:999px !important}
+html body #teilen{width:40px !important;height:40px !important;min-width:40px !important;max-width:40px !important;padding:0 !important;border-radius:999px !important}
+html body .ziel-icon,html body button.ziel-icon,html body #zielListe,html body #zielAuswahl,html body #zielPreise,html body #zielUeber{border-radius:999px !important}
+html body nav.tabs button{border-radius:999px !important}
+html body .ziel-icon,html body #zielListe{width:40px !important;height:40px !important;min-width:40px !important;min-height:40px !important;max-width:40px !important;max-height:40px !important}
+:root{--u-r-btn:999px}
+html body .kat-zeile .kat-gruppe{margin-left:auto !important;display:flex;align-items:center;gap:6px;flex:0 0 auto}
+html body .kat-zeile .kat-gruppe .kat-rechts{margin:0 !important}
+html body .kat-zeile .kat-gruppe .kat-punkt{margin-left:0 !important}
+html body .kat-zeile .kat-gruppe .kat-werkzeug,html body .kat-zeile .kat-gruppe .kat-punkt{position:static !important;top:auto !important;bottom:auto !important;left:auto !important;right:auto !important;transform:none !important;margin:0 !important;inset:auto !important}
+html body .kat-zeile .kat-gruppe{position:relative;z-index:3}
+html body .kat-zeile .kat-gruppe .kat-preis{position:relative;z-index:3;background:rgba(255,255,255,.92) !important;color:#14213D !important;border-radius:999px !important;padding:2px 9px !important;font-size:12px !important}
+html body .kat-zeile .kat-gruppe .kat-preis,html body .kat-zeile .kat-gruppe .kat-rechts{position:static !important;top:auto !important;bottom:auto !important;left:auto !important;right:auto !important;transform:none !important;margin:0 !important;inset:auto !important;align-self:center !important}
+html body .card button.primary,html body .card button.lk-klein,html body .card button:not(.icon):not(.kat-btn):not(.mini):not(.mini-chip):not(.kat-chip):not(.vorchip):not(.primary):not(.lk-klein){padding:0 16px !important;font-size:14px !important;line-height:1 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important}
+html body button.mini-chip{padding:0 14px !important;font-size:13px !important;line-height:1 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important}
+html body .kat-zeile .kat-gruppe{align-self:center !important;margin-bottom:0 !important;margin-top:0 !important;height:auto !important}
+html body .kat-zeile .kat-gruppe .kat-werkzeug,html body .kat-zeile .kat-gruppe .kat-punkt{align-self:center !important;margin-top:0 !important;margin-bottom:0 !important}
+html body .kat-zeile:not(.hat-foto) .ph-icon{align-self:center !important}
+html body .kat-zeile .kat-gruppe .kat-preis{position:relative !important;top:13px !important}
+@media (max-width:99999px){html body nav.tabs.tabs#tabs{position:fixed !important;left:0 !important;right:0 !important;top:auto !important;margin:0 auto !important;width:calc(100% - 22px) !important;max-width:calc(100% - 22px) !important;transform:none !important}}
+html body .kat-zeile .kat-gruppe .kat-werkzeug .kat-btn,html body .kat-zeile .kat-gruppe .kat-punkt,html body button.kat-btn,html body button.mini{width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;max-width:36px !important;max-height:36px !important}
+html body #themeBtn.icon,html body #teilen.icon,html body #zielListe,html body .ziel-icon{width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;max-width:36px !important;max-height:36px !important}
+html body .card button.primary,html body .card button.lk-klein,html body .card button:not(.icon):not(.kat-btn):not(.mini):not(.mini-chip):not(.kat-chip):not(.vorchip):not(.primary):not(.lk-klein){height:44px !important;min-height:44px !important}
+html body button.mini-chip{height:44px !important;min-height:44px !important}
+html body button.kat-chip{height:44px !important;min-height:44px !important;padding-top:0 !important;padding-bottom:0 !important}
+html body button.kat-btn,html body button.mini,html body button.icon,html body .kat-zeile .kat-gruppe .kat-werkzeug .kat-btn{display:inline-flex !important;align-items:center !important;justify-content:center !important;padding:0 !important;line-height:1 !important;font-size:18px !important;text-align:center !important}
+html body button.kat-btn,html body button.icon{padding-bottom:0 !important}
+html body .kat-zeile .kat-gruppe .kat-punkt,html body button.icon[data-act="plus"]{padding-bottom:4px !important;transform:none !important}
+html body button .sym{width:20px !important;height:20px !important;display:block !important;margin:auto !important;fill:none !important;stroke:currentColor !important;stroke-width:2.2 !important;stroke-linecap:round !important}
+html body button.kat-btn,html body button.icon{font-size:0 !important;line-height:0 !important;padding:0 !important}
+html body .kat-punkt .sym,html body .check .sym{width:20px !important;height:20px !important;display:block !important;margin:auto !important;fill:none !important;stroke:currentColor !important;stroke-width:2.2 !important;stroke-linecap:round !important;stroke-linejoin:round !important}
+html body .kat-zeile .kat-gruppe .kat-punkt{padding:0 !important;display:flex !important;align-items:center !important;justify-content:center !important}
+html body .ss-fuss{color:#A9BCD8 !important;font-weight:500 !important}
+html body .epos .ename .enl{display:flex !important;align-items:baseline;gap:6px;min-width:0;white-space:nowrap}
+html body .epos .ename .entx{overflow:hidden;text-overflow:ellipsis;min-width:0}
+html body .epos .ename .enl .muted{flex:none;font-size:13px}
+html body .epos .ename .bonline{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+html body .kat-form button{width:auto !important;min-width:0 !important;max-width:none !important;height:44px !important;min-height:44px !important;padding:0 18px !important;border-radius:999px !important;font-size:14px !important;line-height:1 !important;white-space:nowrap !important}
+html body .kat-form .kat-foto-zeile{display:block}
+html body button.kat-btn,html body button.icon,html body button.mini,html body #themeBtn.icon,html body #teilen.icon,html body #zielListe,html body .ziel-icon,html body .kat-zeile .kat-gruppe .kat-punkt{width:36px !important;height:36px !important;min-width:36px !important;max-width:36px !important;min-height:36px !important;max-height:36px !important}
+html body button.kat-btn,html body button.icon,html body button.mini,html body #zielListe{position:relative !important}
+html body button.kat-btn::after,html body button.icon::after,html body button.mini::after,html body #zielListe::after{content:"";position:absolute;left:-4px;right:-4px;top:-4px;bottom:-4px}
+html body button .sym,html body .kat-punkt .sym{width:16px !important;height:16px !important}
+html body .kat-form button.kat-btn,html body .kat-form button.mini,html body .kat-form button{width:auto !important;min-width:0 !important;max-width:none !important;height:44px !important;min-height:44px !important;max-height:44px !important;padding:0 18px !important;border-radius:999px !important;font-size:14px !important;line-height:1 !important;white-space:nowrap !important;position:static !important}
+html body .kat-form button::after{content:none !important}
+html body button#teilen.nur-liste-aus{display:none !important}
+html body details.bonfoto summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+html body details.bonfoto summary::-webkit-details-marker{display:none}
+html body details.bonfoto[open] summary{opacity:.8}
+html body .epos .vorsch-chip{height:32px !important;min-height:32px !important;padding:0 12px !important;font-size:13px !important;line-height:1 !important}
+html body .epos .enl{white-space:normal !important}
+html body .epos .vorsch-wrap{display:flex;flex-wrap:wrap;gap:6px}
+
+html body #preisliste tr.sub td{color:var(--muted);font-size:13px;padding-top:4px;padding-bottom:4px}
+html body #preisliste tr.sub td:first-child{padding-left:18px}
+
+html body #preisliste tr.prow{cursor:pointer}
+html body #preisliste tr.pdetail td{padding:6px 0 10px}
+html body #preisliste tr.pdetail .epos{padding:6px 0}
+
+html body #preisliste .pdl{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:baseline;font-size:14px;padding:6px 0;border-bottom:1px solid var(--edge)}
+html body #preisliste .pdl-d{color:var(--muted);font-size:12px;white-space:nowrap}
+html body #preisliste .pdl-b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #preisliste .pdl-p{text-align:right;white-space:nowrap}
+html body #preisliste .pdl-c{text-align:right;min-width:56px;white-space:nowrap}
+
+html body #listenKarte{display:none!important}
+html body .laden-karte{padding:0!important;position:relative;overflow:hidden;border-radius:24px}
+html body .laden-bild{display:block;width:100%;height:120px;object-fit:cover;border-radius:0}
+html body .laden-fuss{position:absolute;right:12px;bottom:12px;margin:0}
+html body details.laden-gruppe{margin:0 0 12px}
+html body .laden-kopf{cursor:pointer;font-weight:700;padding:10px 4px;list-style:none}
+html body .laden-kopf::-webkit-details-marker{display:none}
+
+html body .laden-fuss button{background:rgba(255,255,255,.18)!important;border:1.5px solid rgba(255,255,255,.9)!important;color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:999px!important;padding:8px 16px!important;font-size:14px!important;font-weight:700!important;box-shadow:none!important;height:auto!important;min-height:0!important}
+
+html body .laden-label{display:inline-block;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.9);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45);font-weight:700;font-size:14px}
+
+html body #v-liste .laden-karte{margin:0 0 8px!important;border-radius:18px!important}
+html body #v-liste .laden-bild{height:84px!important;border-radius:0!important}
+html body #v-liste .laden-fuss{right:10px!important;bottom:10px!important}
+html body #v-liste .laden-fuss button,html body #v-liste .laden-label{padding:5px 12px!important;font-size:13px!important}
+html body #v-liste .icon,html body #v-liste .kat-btn{width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important;min-height:32px!important;max-height:32px!important}
+html body #v-liste .sym{width:14px!important;height:14px!important}
+
+html body .laden-bild{object-position:50% 18%!important}
+
+html body #v-liste .laden-karte{display:flex!important;align-items:center;height:84px;padding:0!important}
+html body #v-liste .laden-bild{width:84px!important;height:84px!important;flex:none;object-fit:cover;object-position:50% 50%!important;border-radius:0!important}
+html body #v-liste .laden-fuss{position:static!important;margin:0 12px 0 auto!important;display:flex;justify-content:flex-end}
+html body #v-liste .laden-fuss button{padding:6px 12px!important}
+
+html body #v-liste .laden-fuss button{background:rgba(255,255,255,.55)!important;border:1.5px solid rgba(20,33,61,.8)!important;color:#14213D!important;text-shadow:none!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+
+html body #v-liste .laden-bild{-webkit-mask-image:linear-gradient(to right,#000 40%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(to right,#000 40%,rgba(0,0,0,0) 100%)}
+
+html body #v-liste .laden-bild{width:100%!important;height:84px!important;object-fit:cover;object-position:0% 50%!important;-webkit-mask-image:linear-gradient(to right,#000 72%,rgba(0,0,0,0) 100%)!important;mask-image:linear-gradient(to right,#000 72%,rgba(0,0,0,0) 100%)!important;position:absolute;left:0;top:0}
+html body #v-liste .laden-karte{position:relative}
+html body #v-liste .laden-fuss{position:relative!important;z-index:2}
+
+html body #v-liste .laden-fuss{align-self:center!important;height:auto!important;align-items:center!important;display:flex!important}
+
+html body #v-liste .laden-bild{width:100%!important;height:84px!important;object-fit:cover!important;object-position:0% 50%!important;position:absolute!important;left:0!important;top:0!important;-webkit-mask-image:linear-gradient(to right,#000 55%,rgba(0,0,0,0) 100%)!important;mask-image:linear-gradient(to right,#000 55%,rgba(0,0,0,0) 100%)!important}
+html body #v-liste .laden-fuss{position:relative!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;margin:0 12px 0 auto!important;z-index:2}
+
+html body #v-liste .lk-buehne{position:relative;height:250px;margin-top:6px;perspective:900px;overflow:visible}
+html body #v-liste .lk-spur{position:absolute;left:50%;top:0;width:0;height:200px}
+html body #v-liste .lk-karte{position:absolute;left:-105px;top:0;width:210px;height:200px;border-radius:24px;overflow:hidden;background:var(--card);box-shadow:0 14px 30px rgba(20,33,61,.22);transition:transform .45s ease,opacity .45s ease;cursor:pointer}
+html body #v-liste .lk-bild{display:block;width:100%;height:100%;object-fit:cover;object-position:0% 50%}
+html body #v-liste .lk-knopf{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center}
+html body #v-liste .lk-knopf button{padding:6px 12px!important;font-size:13px!important;height:auto!important;min-height:0!important;background:rgba(255,255,255,.7)!important;border:1.5px solid rgba(20,33,61,.8)!important;color:#14213D!important;text-shadow:none!important;border-radius:999px!important;white-space:nowrap}
+html body #v-liste .lk-pfeile{position:absolute;left:0;right:0;bottom:-6px;display:flex;justify-content:center;gap:18px}
+html body #v-liste .lk-pfeil{width:44px;height:44px;border-radius:50%;border:0;background:#14213D;color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+
+html body #v-liste .lk-buehne{position:relative;height:110px;margin:6px -16px 0;touch-action:pan-y;overflow:hidden;perspective:800px;user-select:none}
+html body #v-liste .lk-spur{position:absolute;left:50%;top:0;width:0;height:100px}
+html body #v-liste .lk-karte{position:absolute;left:-44px;top:6px;width:88px;height:88px;border-radius:22px;overflow:hidden;background:var(--card);box-shadow:0 10px 22px rgba(20,33,61,.22);transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .5s ease;cursor:pointer}
+html body #v-liste .lk-bild{display:block;width:100%;height:100%;object-fit:contain;padding:4px;box-sizing:border-box;background:#fff}
+html body #v-liste .lk-pfeile{position:relative;display:flex;justify-content:center;gap:18px;margin-top:4px}
+html body #v-liste .lk-pfeil{width:40px;height:40px;border-radius:50%;border:0;background:#14213D;color:#fff;font-size:24px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+html body #abschluss-box{margin-top:30px!important}
+
+html body #v-liste .lk-buehne{position:relative;height:150px;margin:6px -16px 0;touch-action:pan-y;overflow:hidden;perspective:800px;user-select:none;cursor:grab;background:none!important}
+html body #v-liste .lk-spur{position:absolute;left:50%;top:0;width:0;height:140px}
+html body #v-liste .lk-karte{position:absolute;left:-46px;top:8px;width:92px;height:124px;border-radius:22px;overflow:hidden;background:none;box-shadow:0 10px 22px rgba(20,33,61,.22);will-change:transform,opacity}
+html body #v-liste .lk-bild{display:block;width:100%;height:100%;object-fit:cover;background:none;border:0}
+html body #v-liste .lk-pfeile{position:relative;display:flex;justify-content:center;gap:18px;margin-top:6px}
+html body #v-liste .lk-pfeil{width:40px;height:40px;border-radius:50%;border:0;background:#14213D;color:#fff;font-size:24px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+
+html body #v-liste .lk-buehne{height:182px!important;margin-top:4px!important}
+html body #v-liste .lk-spur{height:170px!important}
+html body #v-liste .lk-karte{left:-56px!important;top:6px!important;width:112px!important;height:150px!important;border-radius:26px!important;border:1px solid rgba(20,33,61,.16)!important;box-sizing:border-box}
+html body #v-liste .lk-pfeile{margin-top:4px!important}
+html body #v-liste .lk-pfeil{width:44px!important;height:44px!important;font-size:26px!important}
+
+html body #v-liste .lk-kopf{display:flex;justify-content:flex-end;margin:0 0 4px}
+html body #v-liste .lk-kopf .icon{width:36px!important;height:36px!important;min-width:36px!important;max-width:36px!important;min-height:36px!important;max-height:36px!important}
+html body #v-liste .lk-karte{border:1px solid rgba(20,33,61,.18)!important;border-radius:26px!important;background:var(--card)!important;overflow:hidden!important;box-shadow:0 10px 22px rgba(20,33,61,.18)!important;-webkit-mask-image:-webkit-radial-gradient(white,black)}
+html body #v-liste .lk-bild{border-radius:24px!important}
+html body #v-liste .lk-pfeil{width:36px!important;height:36px!important;border-radius:50%!important;background:rgba(255,255,255,.7)!important;border:1px solid rgba(20,33,61,.2)!important;color:#14213D!important;font-size:0!important;padding:0!important;display:flex;align-items:center;justify-content:center}
+html body #v-liste .lk-pfeil .sym{width:16px!important;height:16px!important;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html body #v-liste .laden-liste .laden-karte{margin:0 0 10px!important;padding:0!important;position:relative;overflow:hidden;border-radius:22px!important;height:112px}
+html body #v-liste .laden-liste .laden-bild{height:112px!important;width:100%!important;object-fit:cover!important;position:absolute;left:0;top:0;-webkit-mask-image:linear-gradient(to right,#000 55%,rgba(0,0,0,0) 100%)!important;mask-image:linear-gradient(to right,#000 55%,rgba(0,0,0,0) 100%)!important}
+html body #v-liste .laden-liste .laden-fuss{position:absolute!important;right:12px;top:50%;transform:translateY(-50%);margin:0!important}
+
+html body #startSlot{height:auto!important;min-height:0!important;overflow:visible!important}
+html body #v-liste .lk-pfeile{margin-bottom:8px!important}
+
+@keyframes lkDruck{0%{transform:scale(1)}40%{transform:scale(.9)}100%{transform:scale(1)}}
+html body #v-liste .lk-karte.lk-gedrueckt .lk-bild{animation:lkDruck .26s ease-out}
+html body #v-liste .lk-karte{border:2px solid rgba(255,255,255,.95)!important;box-shadow:0 0 0 1px rgba(20,33,61,.35),0 10px 22px rgba(20,33,61,.22)!important}
+html body #v-liste .laden-liste .laden-fuss{position:absolute!important;right:12px!important;left:auto!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;margin:0!important;z-index:2}
+
+html body #v-liste .lk-karte{border:2px solid #d9e3f0!important;background:transparent!important;border-radius:26px!important;box-shadow:0 10px 22px rgba(20,33,61,.16)!important;-webkit-mask-image:none!important;mask-image:none!important;isolation:isolate;transform-style:flat;backface-visibility:hidden}
+html body #v-liste .lk-bild{border-radius:24px!important;transform:translateZ(0)}
+html body #v-liste .laden-liste .laden-fuss{top:auto!important;bottom:12px!important;transform:none!important}
+
+html body #v-liste .lk-karte{border:0!important;border-radius:16px!important;padding:0!important;box-shadow:0 0 0 2px #b3c3d9,0 10px 22px rgba(20,33,61,.16)!important;background:none!important}
+html body #v-liste .lk-bild{border-radius:16px!important;display:block;width:100%;height:100%;margin:0;padding:0;border:0}
+
+html[data-theme="dark"] body #v-liste .lk-karte,html:not([data-theme="light"]) body #v-liste .lk-karte{box-shadow:0 0 0 2px #3d5a8a,0 10px 22px rgba(0,0,0,.35)!important}
+
+html body #v-liste .lk-spur{top:14px!important;height:150px!important}
+html body #v-liste .lk-buehne{height:186px!important;overflow:hidden}
+html[data-theme="dark"] body #v-liste .lk-karte,html:not([data-theme="light"]) body #v-liste .lk-karte{box-shadow:0 0 0 1px #4a6694,0 10px 22px rgba(0,0,0,.35)!important}
+
+html body #v-liste .laden-liste{display:flex;flex-direction:column;gap:6px}
+html body #v-liste .laden-liste .laden-karte{height:66px!important;margin:0!important;border-radius:16px!important}
+html body #v-liste .laden-liste .laden-bild{height:66px!important;border-radius:16px!important}
+html body #v-liste .laden-liste .laden-fuss{right:10px!important}
+html body #v-liste .laden-liste .laden-fuss button{padding:5px 12px!important;font-size:13px!important;min-height:0!important;height:auto!important}
+
+html body #v-liste .lk-prospekt{display:inline-block;margin:8px auto 0;padding:8px 16px;border-radius:999px;border:1.5px solid rgba(20,33,61,.8);background:rgba(255,255,255,.6);color:#14213D;font-weight:700;font-size:14px;text-decoration:none;text-align:center}
+html body #v-liste .lk-prospekt[hidden]{display:none}
+html body #v-liste .lk-buehne ~ .lk-pfeile + .lk-prospekt{display:block;width:max-content;margin-left:auto;margin-right:auto}
+
+html body .einst-karte{margin:0 0 10px}
+html body .einst-zeile{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+html body .einst-zeile input{flex:1;min-width:120px;max-width:160px}
+
+html body #v-liste a#lkProspekt.lk-prospekt{margin-top:18px!important}
+
+
+
+/* Reiterleiste unten, feste Breite, mittig; Inhalt gleich breit */
+@media (min-width:600px){html body nav.tabs.tabs#tabs{position:fixed !important;left:50% !important;right:auto !important;top:auto !important;bottom:calc(10px + env(safe-area-inset-bottom,0px)) !important;width:min(560px,calc(100% - 22px)) !important;max-width:min(560px,calc(100% - 22px)) !important;transform:translateX(-50%) !important;margin:0 !important}
+html body header{padding-left:max(16px,calc(50% - 280px)) !important;padding-right:max(16px,calc(50% - 280px)) !important}
+section{padding-left:max(16px,calc(50% - 280px)) !important;padding-right:max(16px,calc(50% - 280px)) !important;box-sizing:border-box}}
