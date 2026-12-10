@@ -1,0 +1,7 @@
+# The repository currently holds no application code or package.json,
+# so there is nothing to compile. Netlify publishes the repository root
+# as a static site. Once a framework or bundler is added, set `command`
+# and point `publish` at its output folder (for example "dist").
+[build]
+  command = ""
+  publish = "."
