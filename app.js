@@ -607,43 +607,32 @@ function grundpreisText(bonName, preis){
   return ' <span class="muted">· ' + eur(preisProBasis) + bezug + '</span>';
 }
 function renderPreise(){
-  const namen = [...new Set([...Object.keys(S.preise || {}), ...Object.keys(KASSENPREISE)])].sort((x, y) => x.localeCompare(y, 'de'));
-  const zeilen = [];
-  namen.forEach(n => {
-    const p = (S.preise || {})[n] && S.preise[n].length ? S.preise[n] : [{ datum: KASSEN_DATUM, preis: KASSENPREISE[n] }];
+  // v169: eine Zeile je Artikel; Sorten (z. B. "Apfel (Gala)") laufen unter "Apfel", ohne Unterzeilen
+  const roh = [...new Set([...Object.keys(S.preise || {}), ...Object.keys(KASSENPREISE)])];
+  const gruppe = {};
+  roh.forEach(n => {
+    const p = (S.preise || {})[n] && S.preise[n].length ? S.preise[n] : (KASSENPREISE[n] != null ? [{ datum: KASSEN_DATUM, preis: KASSENPREISE[n] }] : []);
     if (!p.length || p[0].preis == null) return;
-    const gruppen = {};
-    p.forEach(q => { if (!q.bon) return; (gruppen[q.bon] = gruppen[q.bon] || []).push(q); });
-    const keys = Object.keys(gruppen);
-    const varianten = keys.length > 1 || (keys.length === 1 && keys[0] !== n);
+    const name = umName(n); const t = sorteTeile(name); const basis = t ? t.basis : name;
+    if ((S.preise || {})[name] && S.preise[name].length && name !== n) return;
+    const sorte = t ? t.sorte : '';
+    gruppe[basis] = (gruppe[basis] || []).concat(p.map(q => Object.assign({}, q, { sorte })));
+  });
+  const zeilen = [];
+  Object.keys(gruppe).sort((x, y) => x.localeCompare(y, 'de')).forEach(n => {
+    const p = gruppe[n].slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || ''));
     const last = p[p.length - 1]; const prev = p.length > 1 ? p[p.length - 2] : null;
-    const aend = !varianten && prev && prev.preis > 0 ? (last.preis - prev.preis) / prev.preis * 100 : null;
+    const aend = prev && prev.preis > 0 ? (last.preis - prev.preis) / prev.preis * 100 : null;
     const cls = aend == null ? '' : aend > 0 ? 'up' : aend < 0 ? 'down' : '';
-    const letzterSicher = varianten ? p.slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || '')).pop() : last;
-    zeilen.push(`<tr class="prow" data-preis-art="${esc(n)}"><td><b>${esc(n)}</b></td><td class="r"><b>${eur(letzterSicher.preis)}</b></td><td class="r ${cls}">${aend == null ? '–' : pct(aend)}</td></tr>`);
+    zeilen.push(`<tr class="prow" data-preis-art="${esc(n)}"><td><b>${esc(n)}</b></td><td class="r"><b>${eur(last.preis)}</b></td><td class="r ${cls}">${aend == null ? '–' : pct(aend)}</td></tr>`);
     if (uiPreisAuf === n) {
-      const eintraege = p.slice().sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
-      const detail = eintraege.map(q => {
-        const gleich = p.filter(x => (x.bon || '') === (q.bon || '') && (x.datum || '') < (q.datum || ''));
-        const vor = gleich.sort((a, b) => (b.datum || '').localeCompare(a.datum || ''))[0];
-        const ae = vor && vor.preis > 0 ? (q.preis - vor.preis) / vor.preis * 100 : null;
-        const c = ae == null ? '' : ae > 0 ? 'up' : ae < 0 ? 'down' : '';
-        return `<div class="pdl"><span class="pdl-d">${esc(q.datum || '')}</span><span class="pdl-b">${esc(q.bon || '(ohne Bon-Name)')}</span><b class="pdl-p">${eur(q.preis)}</b>${grundpreisText(q.bon, q.preis)}<span class="pdl-c ${c}">${ae == null ? '–' : pct(ae)}</span></div>`;
-      }).join('');
-      zeilen.push(`<tr class="pdetail"><td colspan="3"><div class="muted" style="margin:4px 0 6px">${eintraege.length} erkannte Einträge. Veränderung je Bon-Name.</div>${detail}</td></tr>`);
-    }
-    if (varianten) {
-      keys.forEach(k => {
-        const g = gruppen[k].slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || ''));
-        const l = g[g.length - 1]; const v = g.length > 1 ? g[g.length - 2] : null;
-        const ae = v && v.preis > 0 ? (l.preis - v.preis) / v.preis * 100 : null;
-        const c = ae == null ? '' : ae > 0 ? 'up' : ae < 0 ? 'down' : '';
-        zeilen.push(`<tr class="sub"><td>↳ ${esc(k)}</td><td class="r">${eur(l.preis)}</td><td class="r ${c}">${ae == null ? '–' : pct(ae)}</td></tr>`);
-      });
+      const eintraege = p.slice().reverse();
+      const detail = eintraege.map(q => `<div class="pdl"><span class="pdl-d">${esc(q.datum || '')}</span><b class="pdl-p">${eur(q.preis)}</b></div>`).join('');
+      zeilen.push(`<tr class="pdetail"><td colspan="3"><div class="muted" style="margin:4px 0 6px">Preisverlauf</div>${detail}</td></tr>`);
     }
   });
   document.getElementById('preisliste').innerHTML = zeilen.length
-    ? `<table><tr><th>Artikel / Bon-Bezeichnung</th><th class="r">Letzter Preis</th><th class="r">Veränderung</th></tr>${zeilen.join('')}</table>`
+    ? `<table><tr><th>Artikel</th><th class="r">Letzter Preis</th><th class="r">Veränderung</th></tr>${zeilen.join('')}</table>`
     : '<div class="muted">Noch keine Preise. Beim Abhaken eintragen.</div>';
 }
 
@@ -915,7 +904,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v168';
+const APP_VERSION = 'v169';
 function renderAll(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });

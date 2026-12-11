@@ -17,3 +17,7 @@
 - **Sorte auf der Liste ändern:** Artikel mit Sorten zeigen auf der Einkaufsliste ein kleines Feld (z. B. „Gala ▾“). Antippen öffnet die Sorten-Auswahl, die gewählte Sorte ersetzt die alte.
 - **Sorten-Auswahl kleiner und sortiert:** „Egal“ steht vorn, dann alle Sorten alphabetisch, „+ Andere“ am Ende. Knöpfe und Symbole sind kleiner.
 - **Vorschau statt Pull Request:** Nach jeder Version bekommt der Nutzer den Link zur Claude-Vorschau. Ein Pull Request wird nur auf ausdrücklichen Wunsch erstellt.
+
+## 11.12.2026 (v169)
+
+- **Preise je Artikel:** Eine Zeile je Artikel (z. B. „Apfel“ mit letztem Preis), ohne Unterzeilen für Sorten oder Bon-Bezeichnungen. Preise aller Sorten laufen unter dem Artikel zusammen. Beim Antippen erscheint nur der Preisverlauf mit Datum und Preis.
