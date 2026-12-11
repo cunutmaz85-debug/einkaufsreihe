@@ -169,6 +169,11 @@ with sync_playwright() as p:
     r = pg.evaluate("b => [FOTO({name:'Limette'}) === b, !(S.eigeneFotos || {}).hasOwnProperty('Limetten')]", BILD)
     pruefe("Eigenes Foto wandert beim Umbenennen mit", r == [True, True], str(r))
 
+    # --- v173: Neuer Nutzer ohne fremde Einkäufe, mit Katalog, Startpreisen und Vorauswahl ---
+    pg.evaluate("() => localStorage.clear()"); pg.reload(); pg.wait_for_timeout(3000)
+    r = pg.evaluate("() => [S.einkaeufe.length, S.katalog.length > 200, letzterPreisVon('Bananen') > 0, vorwahlKandidaten().length >= 8, JSON.stringify(S.einkaeufe).includes('bon2026')]")
+    pruefe("Neuer Nutzer: keine Einkäufe, voller Katalog, Startpreise, Vorauswahl", r == [0, True, True, True, False], str(r))
+
     b.close()
 
 print(f"\n{sum(ergebnis)} von {len(ergebnis)} Prüfungen bestanden")

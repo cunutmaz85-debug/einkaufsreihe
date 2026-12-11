@@ -90,3 +90,6 @@ behoben werden. Die Fehlerquelle liegt in der Übergabe, nicht im Anzeigen.
 - Alle Tests liefen im Browser auf Linux, nicht auf einem Telefon.
 - Messungen mit synthetischen Daten. Echte Datenmengen sind noch nicht getestet.
 - Die Synonymliste und die Regal-Zuordnung wurden nur stichprobenartig geprüft.
+
+## v173
+- Neue Nutzer starten ohne fremde Einkäufe/Bons. Katalog, Startpreise pro Artikel und Start-Vorauswahl bleiben (bis 2 eigene Einkäufe).

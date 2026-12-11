@@ -223,6 +223,8 @@ function loadRoh(){
   const n = leer(); n.katalog = katalogAus(startArtikel()); n.artikel = []; n.preise = {};
   EXTRA_KATALOG_R4.concat(EXTRA_KATALOG_R5).forEach(x => { if (!n.katalog.some(k => k.name === x.name)) n.katalog.push({ id: uid(), name: x.name, regal: x.regal }); });
   Object.entries(KASSENPREISE).forEach(([k, p]) => { n.preise[k] = [{ datum: KASSEN_DATUM, preis: p }]; });
+  // Neue Nutzer: keine fremden Einkäufe/Bons, nur Katalog, Startpreise und Start-Vorauswahl
+  n.importiert = BONS_2026.map(b => b.id).concat(['bon2026-12-08']); n.migriert = ['phantom0412', 'laden2026'];
   return n;
 }
 // Gemeinsame Liste: optional über die Datenbank der Veröffentlichung (sonst nur auf diesem Gerät)
@@ -295,8 +297,12 @@ function toast(t){ const el = document.getElementById('toast'); el.textContent =
 
 // ---------- Liste ----------
 function regalIndex(name){ const i = S.regale.indexOf(name); return i < 0 ? 999 : i; }
+// Start-Vorauswahl für neue Nutzer, bis sie 2 eigene Einkäufe haben
+const START_VORWAHL = ['Milch frisch 1,5% 2x','Bananen','Gurke','Milch frisch 3,5%','Zitronen','Kiwi','Paprika','Tomaten','Kartoffeln','Mozzarella','Avocado','Joghurt'];
 function vorwahlKandidaten(){
-  const a = [...vorschlaege(), ...lieblinge()];
+  const auf = new Set(S.artikel.map(x => x.name));
+  const start = (S.einkaeufe || []).length < 2 ? START_VORWAHL.filter(n => !auf.has(n) && S.katalog.some(k => k.name === n)) : [];
+  const a = [...vorschlaege(), ...lieblinge(), ...start];
   return [...new Set(a)].slice(0, 12);
 }
 let uiVorwahlOffen = false;
@@ -936,7 +942,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v172';
+const APP_VERSION = 'v173';
 // Bildschirm bleibt an, solange ein Einkauf läuft und Artikel offen sind (falls der Browser es kann)
 let wachSperre = null;
 async function wachHalten(){

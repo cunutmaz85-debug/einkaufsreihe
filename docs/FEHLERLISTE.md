@@ -83,3 +83,6 @@ Status: **bestätigt** = im Code und/oder im Test nachgewiesen. **offen** = nur 
 - Verhalten am Handy (Touch, Speichergrenzen, Dunkelmodus).
 - Gemeinsame Liste (inaktiv).
 - Große Datenmengen (500 Bons, Handyfotos).
+
+## v173
+- Neue Nutzer starten ohne fremde Einkäufe/Bons. Katalog, Startpreise pro Artikel und Start-Vorauswahl bleiben (bis 2 eigene Einkäufe).
