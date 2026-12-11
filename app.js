@@ -400,9 +400,10 @@ function ladenKartenHtml(){
   const modus = S.ladenModus === 'liste' ? 'liste' : 'karussell';
   // v173 (B8/D24/U-H6): Überschrift mit Aussage, dazu ein Segment-Schalter „Karten | Liste“ statt des unklaren Symbols
   const seg = (m, text, label) => `<button type="button" class="lk-seg${modus === m ? ' an' : ''}" data-laden-modus="${m}" aria-pressed="${modus === m}" aria-label="${label}">${LADEN_MODUS_ICON[m]}<span>${text}</span></button>`;
-  const kopf = `<div class="lk-start"><h2 class="lk-titel">Wo kaufst du heute ein?</h2><div class="muted lk-hinweis">${modus === 'liste' ? 'Tippe bei deinem Laden auf „Einkauf starten“.' : 'Tippe auf den Laden in der Mitte.'}</div><div class="lk-modus" role="group" aria-label="Ansicht der Läden">${seg('karussell', 'Karten', 'Läden als Karten')}${seg('liste', 'Liste', 'Läden als Liste')}</div></div>`;
+  const kopf = `<div class="lk-start"><h2 class="lk-titel">Wo kaufst du heute ein?</h2><div class="muted lk-hinweis">${modus === 'liste' ? 'Tippe auf deinen Laden.' : 'Tippe auf den Laden in der Mitte.'}</div><div class="lk-modus" role="group" aria-label="Ansicht der Läden">${seg('karussell', 'Karten', 'Läden als Karten')}${seg('liste', 'Liste', 'Läden als Liste')}</div></div>`;
   if (modus === 'liste') {
-    const karten = LADEN_REIHE.map(name => `<div class="card laden-karte"><img class="laden-bild" src="${LADEN_BILDER_BREIT[name]}" alt="" decoding="async"><div class="laden-fuss"><button class="primary" data-laden="${name}">${name} Einkauf starten</button></div></div>`).join('');
+    // v175: Die ganze Karte ist der Knopf (kein eigener „Einkauf starten“-Knopf mehr), rechts unten nur ein kleiner Hinweistext
+    const karten = LADEN_REIHE.map(name => `<div class="card laden-karte" data-laden="${name}" role="button" tabindex="0" aria-label="${name} – Einkauf starten"><img class="laden-bild" src="${LADEN_BILDER_BREIT[name]}" alt="" decoding="async"><span class="laden-start" aria-hidden="true">Einkauf starten ›</span></div>`).join('');
     return kopf + `<div class="laden-liste">${karten}</div>`;
   }
   if (uiLadenIdx === null) uiLadenIdx = haeufigsterLaden();
@@ -693,6 +694,8 @@ function fotoAusListe(n){
 }
 // v174: neue, scharfe Fotos – Vorrang direkt nach den eigenen Fotos; Sorten ohne eigenes Bild erben sie über FOTO()
 const FOTO_174 = {"Mais (Dose)": "images/7013b87238a7.jpg", "Mayonnaise": "images/a3d61d22940c.jpg", "Mehl": "images/917af6e856fe.jpg", "Nudeln": "images/0fdcb4f47d28.jpg", "Zucker": "images/7580e4f54df4.jpg", "Backmischung": "images/e4440648b57b.jpg", "Waschmittel": "images/3002a93ec8d8.jpg", "Butterkäse": "images/eabae26a498b.jpg", "Rinder-Minutensteaks": "images/de311ecd0374.jpg"};
+// v175: Rohschinken, Räucherlachs, Schinkenwürfel und ein neutraler Kochschinken (auch für den Grundartikel Schinken) – gleiche Vorrangstufe wie FOTO_174
+Object.assign(FOTO_174, {"Schinken (roh)": "images/c8fa8f4e2722.jpg", "Lachs (Räucherlachs)": "images/98c6cc03fe63.jpg", "Schinken (Würfel)": "images/28783f869d6c.jpg", "Schinken (gekocht)": "images/1176f973106b.jpg", "Schinken": "images/1176f973106b.jpg"});
 function fotoRoh(a, ohneRegel){ if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, a.name)) return S.eigeneFotos[a.name] || null; { const ef = fotoAusListe(a.name); if (ef) return ef; } if (Object.prototype.hasOwnProperty.call(FOTO_174, a.name)) return FOTO_174[a.name]; if (Object.prototype.hasOwnProperty.call(NEU_FOTOS, a.name)) return NEU_FOTOS[a.name]; if (Object.prototype.hasOwnProperty.call(FOTO_FIX, a.name)) return FOTO_FIX[a.name]; return NEU_FOTOS[a.name] || EINGEBETTET[a.name] || KACHELN_R3[a.name] || KACHELN[a.name] || (ohneRegel ? null : kachelFuer(a.name)) || KI_BILDER[a.name] || null; }
 let FOTOS = {};
 try { FOTOS = JSON.parse(localStorage.getItem('einkauf.fotos') || '{}'); } catch (e) { FOTOS = {}; }
@@ -1925,6 +1928,8 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && uiEinstOffen) { uiEinstOffen = false; renderEinst(); const b = document.getElementById('einstBtn'); if (b) b.focus(); return; }
   if (e.key === 'Enter' && e.target && e.target.id === 'plzFeld') { e.preventDefault(); const b = document.querySelector('[data-plz-save]'); if (b) b.click(); return; }
+  // v175: Ladenkarten der Listenansicht (role=button) mit Enter/Leertaste auslösen; Kindelemente mit eigener Aktion behalten ihre Taste
+  if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('laden-karte') && e.target.dataset.laden) { e.preventDefault(); e.target.click(); return; }
   // v173 (B7): Ladenkarten (role=button) mit Enter/Leertaste auslösen
   if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('lk-karte')) { e.preventDefault(); const i = Number(e.target.dataset.lkI); if (LADEN_REIHE[i]) { S.laden = LADEN_REIHE[i]; S.ladenAuto = false; uiVorwahlOffen = true; S.ui.tab = 'check'; save(); renderAll(); } } // v173 (B7): Enter/Leertaste wählt genau den Laden, den die Karte nennt
 });
@@ -2443,7 +2448,7 @@ document.addEventListener('click', e => {
     save(); renderAll(); return;
   }
   if (e.target.closest('#listenVerw')) { uiVerwOffen = !uiVerwOffen; renderAll(); return; }
-  const lb = e.target.closest('[data-laden]'); if (lb) { S.laden = lb.dataset.laden; S.ladenAuto = false; uiVorwahlOffen = true; S.ui.tab = 'check'; save(); renderAll(); return; }
+  const lb = e.target.closest('[data-laden]'); if (lb && !e.target.closest('a, [data-prospekt]')) { S.laden = lb.dataset.laden; S.ladenAuto = false; uiVorwahlOffen = true; S.ui.tab = 'check'; save(); renderAll(); return; }
   if (e.target.closest('#vorwahlAbbrechen')) { S.laden = null; uiVorwahlOffen = false; S.vorwahlAus = []; S.ui.tab = 'liste'; save(); renderAll(); toast('Vorauswahl geschlossen'); return; }
   if (e.target.closest('#ladenWechsel')) { uiLadenWechsel = !uiLadenWechsel; renderAll(); return; }
   const ln = e.target.closest('[data-laden-neu]'); if (ln) { const alt = S.laden; S.laden = ln.dataset.ladenNeu; uiLadenWechsel = false; save(); renderAll(); if (alt !== S.laden) toast('Laden geändert: ' + S.laden); return; }
