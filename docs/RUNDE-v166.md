@@ -1,0 +1,52 @@
+# Agenten-Runde 1 → v166 (11.12.2026)
+
+Neun Rollen haben v165 geprüft. Umgesetzt wurde nur, was ohne Rückfrage geht (siehe CLAUDE.md).
+Alles andere steht in `docs/OFFENE-FRAGEN.md`.
+
+## Umgesetzt in v166
+
+**Preise (Wunsch der Inhaberin/des Inhabers)**
+- Preis in der Auswahl ändert sich durch Bons erst, wenn **zwei Bons hintereinander denselben neuen Preis** zeigen.
+  Ein einzelner abweichender Bon wird in „Preise“ als „wird beim 2. gleichen Bon übernommen“ angezeigt.
+- Selbst eingetragene Preise gelten sofort; eine Korrektur am selben Tag ersetzt den Eintrag statt einen neuen anzuhängen.
+- „Preise“ zeigt den Auswahlpreis und die bestätigte Veränderung in Prozent.
+- Ohne Bon: Abschluss summiert die Auswahlpreise und speichert den Einkauf (gekennzeichnet als „aus der Liste“).
+
+**Bon-Import**
+- MwSt-Tabelle, Zahlungs-, Gegeben- und Rückgeld-Zeilen werden nicht mehr als Artikel gelesen; nach der Summe wird nichts mehr übernommen.
+- Mengenzeilen („2 x 0,89“) und Gewichtszeilen („1,026 kg x 1,99 EUR/kg“) zählen nicht doppelt.
+- „Gesamtbetrag“ wird als Summe erkannt. Weitere Rabattwörter (Nachlass, Coupon).
+- Datum: zweistelliges Jahr, Datum mit Uhrzeit bevorzugt, ungültige und zukünftige Daten verworfen (Hinweis in der Vorschau).
+- Vorschau zeigt Bon-Summe, erkannte Summe, Pfand und warnt bei Abweichung. Pfand wird am Einkauf gespeichert.
+
+**Übersicht und Budget**
+- Wochen, Zwei-Wochen-Blöcke, „Nach Laden“ und Kartenkopf nutzen den bezahlten Betrag wie das Budget.
+- Zwei-Wochen-Blöcke beginnen montags. Einkäufe ohne Datum lassen die Übersicht nicht mehr abstürzen.
+- Grundpreis rechnet Mengenfaktor („6x0,33l“).
+
+**Sicherheit und Daten**
+- Import prüft Artikel (Anzahl/Preis nur als Zahl); zwei HTML-Einschleusungen geschlossen.
+- PLZ ging bei jedem Neuladen verloren – behoben. GPS nur noch grob (ca. 1 km).
+- Gespeicherte Daten werden beim Start bereinigt (App startet auch mit kaputten Einträgen).
+- Zu großes Bon-Foto wird zurückgenommen, statt alle weiteren Speicherungen zu blockieren.
+- CSP `form-action 'none'`, Prospekt-Links mit `noreferrer`.
+
+**Sortiment**
+- Regal-Erkennung: Säfte, Eistee, Punsch → Getränke; Fleischsalat → Käse & Aufschnitt; Tomatenmark, Passata, Dosen → Trockenware;
+  Tofu → Milchprodukte; Weintrauben → Obst; Pilze, Spinat → Gemüse; TK nur als ganzes Wort.
+
+**Design**
+- „Wie das Gerät“ im Dunkelmodus funktioniert jetzt vollständig (vorher Mischzustand).
+- Bessere Kontraste: Prozentwerte, Preispfeile, durchgestrichene Korb-Namen, Laden-Etikett, gedämpfter Text dunkel.
+- Hinweis-Meldungen werden vom Screenreader angesagt.
+
+**Tests**: `tests/smoke.py` von 9 auf 22 Prüfungen erweitert, alle bestanden.
+
+## Für die nächste Runde vorgemerkt (ohne Rückfrage machbar)
+- Preisfeld für Katalog-Artikel im Korb (Hinweis „zuerst Preis eintragen“ läuft ins Leere).
+- Import: importierte Fotos sofort im Speicher übernehmen; Wiederherstellen ersetzt alle Felder.
+- Bon-Zuordnung: längster passender Name gewinnt (H-Milch, Hackfleisch, Sahne, Mehl), Synonym-Gruppen.
+- 54 Artikel ohne Bild, Bild nach Umbenennung verloren.
+- Gelöschte umbenannte Startartikel kehren zurück (Rollen 1 und 4 widersprechen sich, nachprüfen).
+- Design: abgeschnittene Mengenangabe, Name auf dunklem Foto, Hinweis bei leerer Liste, aria-Labels.
+- Hinweis „lokal, ohne Konto“ in der App.

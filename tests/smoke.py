@@ -57,6 +57,46 @@ with sync_playwright() as p:
     pg.wait_for_timeout(200)
     pruefe("Dunkelmodus ohne Fehler", not fehler)
 
+    # --- v166: Bon-Import ---
+    LIDL = "LIDL\nBio Bananen 1,53 A\n0,512 kg x 2,99 EUR/kg\nJoghurt Natur 0,79 x 2 1,58 A\nButter 2,29 A\nPreisvorteil -0,30\nWasser 6x1,5l 1,74 B\nPfand 1,50 EM 1,50 B\nPfandrückgabe -0,75 B\nzu zahlen 7,59\nKarte 7,59\nMWST% MWST + Netto = Brutto\nA 7 % 0,40 5,69 6,09\n11.12.26 18:03 0815"
+    r = pg.evaluate("t => bonParsen(t)", LIDL)
+    summe_pos = round(sum(x["preis"] for x in r["positionen"]), 2)
+    pruefe("Bon: keine MwSt- und Zahlungszeilen als Artikel", len(r["positionen"]) == 4, str([x["bon"] for x in r["positionen"]]))
+    pruefe("Bon: Summe = Positionen + Pfand", abs(r["summe"] - summe_pos - r["pfand"]) < 0.01, f'{r["summe"]} / {summe_pos} / {r["pfand"]}')
+    pruefe("Bon: Datum mit zweistelligem Jahr", r["datum"] == "2026-12-11", r["datum"])
+    ALDI = "ALDI\nSpeisequark 1,78 A\n  2 x 0,89\nGegeben 5,00\nTomaten\n1,026 kg x 1,99 EUR/kg 2,04 A\nSumme 3,82\nRückgeld 1,18"
+    r = pg.evaluate("t => bonParsen(t)", ALDI)
+    pruefe("Bon: Mengen- und Gewichtszeilen nicht doppelt", [x["bon"] for x in r["positionen"]] == ["Speisequark", "Tomaten"], str(r["positionen"]))
+    r = pg.evaluate("t => bonParsen(t)", "Coupon gültig bis 31.12.2026\nWare 1,00 A\nSUMME 1,00\n09.12.2026 12:01")
+    pruefe("Bon: Datum mit Uhrzeit statt Coupon-Datum", r["datum"] == "2026-12-09", r["datum"])
+    r = pg.evaluate("t => bonParsen(t)", "Ware 1,00 A\n99.99.2026")
+    pruefe("Bon: ungültiges Datum wird nicht übernommen", r["datumErkannt"] is False, r["datum"])
+
+    # --- v166: Preis in der Auswahl erst nach zwei gleichen Bons ---
+    r = pg.evaluate("""() => { S.preise['Prüfartikel'] = [{datum:'2026-11-01', preis:1, bon:'P'}, {datum:'2026-11-08', preis:1.2, bon:'P'}];
+      const eins = letzterPreisVon('Prüfartikel'); S.preise['Prüfartikel'].push({datum:'2026-11-15', preis:1.2, bon:'P'});
+      const zwei = letzterPreisVon('Prüfartikel'); const pf = preisPfeil('Prüfartikel'); delete S.preise['Prüfartikel']; return [eins, zwei, pf]; }""")
+    pruefe("Preis: ein abweichender Bon ändert die Auswahl nicht", r[0] == 1, str(r[0]))
+    pruefe("Preis: zwei gleiche Bons ändern die Auswahl", r[1] == 1.2 and "20 %" in r[2], str(r))
+
+    # --- v166: Grundpreis mit Mengenfaktor ---
+    gp = pg.evaluate("() => grundpreisText('Cola 6x0,33l', 1.98)")
+    pruefe("Grundpreis mit Faktor (6x0,33l)", "1,00" in gp and "/l" in gp, gp.strip())
+
+    # --- v166: Regal-Erkennung ---
+    regale = pg.evaluate("() => ['Zitronensaft','Weintrauben hell','Fleischsalat','Tomatenmark','Eistee Pfirsich','Tofu natur','TK Spinat','Champignons braun'].map(erkenneRegal)")
+    pruefe("Regal-Erkennung typischer Fehlfälle", regale == ['Getränke', 'Obst', 'Käse & Aufschnitt', 'Trockenware', 'Getränke', 'Milchprodukte', 'Tiefkühl', 'Gemüse'], str(regale))
+
+    # --- v166: Sicherheit und Standort ---
+    inj = pg.evaluate("""() => { const d = sicherungBereinigen({ katalog: [], einkaeufe: [], artikel: [{ id: 'x', name: 'A', anzahl: '<img id=inj1>', letzterPreis: '"><img id=inj2>' }] });
+      return [d.artikel[0].anzahl, d.artikel[0].letzterPreis]; }""")
+    pruefe("Import: Anzahl und Preis nur als Zahl", inj == [1, None], str(inj))
+    pg.evaluate("() => { S.standort = { plz: '79211' }; save(); }")
+    pg.reload(); pg.wait_for_timeout(3000)
+    plz = pg.evaluate("() => S.standort && S.standort.plz")
+    pruefe("PLZ bleibt nach Neuladen erhalten", plz == "79211", str(plz))
+    pruefe("Keine Seitenfehler in den neuen Prüfungen", not fehler, "; ".join(fehler[:2]))
+
     b.close()
 
 print(f"\n{sum(ergebnis)} von {len(ergebnis)} Prüfungen bestanden")

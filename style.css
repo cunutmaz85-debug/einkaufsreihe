@@ -914,3 +914,12 @@ section{padding-left:max(16px,calc(50% - 280px)) !important;padding-right:max(16
 /* G1: Variablen, die vorher nirgends definiert waren */
 :root{--u-r-btn:999px;--glass-strong:rgba(255,255,255,.14);--shadow:0 8px 24px rgba(20,33,61,.18);--acc-text:#1A6496}
 :root[data-theme="dark"]{--shadow:0 8px 24px rgba(0,0,0,.4);--acc-text:#7CC0F0}
+
+/* v166: Lesbarkeit (Prüfrunde Design) */
+html[data-theme="light"]{--ok:#147A52;--bad:#C0262D}
+html[data-theme="dark"]{--muted:#A9BCD9}
+html body .pfeil{font-size:12px}
+html[data-theme="light"] body .pfeil.up{color:#C2412D}
+html[data-theme="light"] body .pfeil.down{color:#18794E}
+html body .row.done .name b{opacity:1!important;text-decoration:line-through!important;text-decoration-thickness:2px!important}
+html body .laden-label{background:rgba(15,25,46,.72)!important;border-color:rgba(255,255,255,.6)!important}

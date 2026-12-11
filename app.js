@@ -18,9 +18,9 @@ function protoName(n){ return PROTO_NAMEN.includes(String(n || '').trim().toLowe
 // Feldprüfung: nur bekannte Felder mit passendem Typ werden übernommen
 const FELD_ARRAY = ['artikel','katalog','einkaeufe','listen','regale','geloescht','vorwahlAus','filialen'];
 const FELD_OBJ = ['preise','filialPreise','eigeneFotos','angebote','zuordnung','reiheProLaden','synGelernt','ui','lieblingeZu'];
-const FELD_STR = ['listenId','listenName','standort','ladenModus'];
+const FELD_STR = ['listenId','listenName','ladenModus'];
 const FELD_BOOL = ['aktiv','wiederherV1'];
-const FELD_ANY = ['laden','budget','reiheAktuell','migriert','importiert'];
+const FELD_ANY = ['laden','budget','reiheAktuell','migriert','importiert','standort'];
 function typSauber(d){ if (!d || typeof d !== 'object' || Array.isArray(d)) return {}; Object.keys(d).forEach(k => { const v = d[k]; let ok = false; if (FELD_ARRAY.includes(k)) ok = Array.isArray(v); else if (FELD_OBJ.includes(k)) ok = !!v && typeof v === 'object' && !Array.isArray(v); else if (FELD_STR.includes(k)) ok = typeof v === 'string'; else if (FELD_BOOL.includes(k)) ok = typeof v === 'boolean'; else if (FELD_ANY.includes(k)) ok = v === null || ['string','number','object'].includes(typeof v); if (!ok) delete d[k]; }); return d; }
 function leer(){ return { regale: STD_REGALE.slice(), artikel: [], listenId: 'l1', listenName: 'Einkauf', listen: [], angebote: {}, katalog: [], geloescht: [], wiederherV1: true, aktiv: false, einkaeufe: [], preise: {}, ui: { tab: 'liste' } }; }
 
@@ -64,7 +64,7 @@ function bonsEinpflegen(d){
   return d;
 }
 function katalogAus(liste){ const seen = new Map(); liste.forEach(a => { if (!seen.has(a.name)) seen.set(a.name, { id: uid(), name: a.name, regal: a.regal || erkenneRegal(a.name) }); }); return [...seen.values()]; }
-const OBST_RE = /^(apfel|äpfel|banane|bananen|orange|orangen|trauben|erdbeere|erdbeeren|heidelbeeren|himbeeren|kirschen|birne|pfirsich|mango|ananas|zitrone|zitronen|zitrone bio|limette|kiwi|kiwi gold|melone|mandarine|mandarinen|wassermelone|pflaumen|grapefruit|avocado|feigen|aprikose|brombeeren|johannisbeeren|nektarine)/i;
+const OBST_RE = /^(apfel|äpfel|banane|bananen|orange|orangen|trauben|weintrauben|erdbeere|erdbeeren|heidelbeeren|himbeeren|kirschen|birne|pfirsich|mango|ananas|zitrone|zitronen|zitrone bio|limette|kiwi|kiwi gold|melone|mandarine|mandarinen|wassermelone|pflaumen|grapefruit|avocado|feigen|aprikose|brombeeren|johannisbeeren|nektarine)/i;
 function regalFuer(name, regal){
   if (regal && regal !== 'Obst & Gemüse') return regal;
   return OBST_RE.test(String(name || '').trim()) ? 'Obst' : 'Gemüse';
@@ -178,8 +178,8 @@ function loadRoh(){
   try {
     const r = localStorage.getItem(KEY);
     if (r) {
-      const d = Object.assign(leer(), typSauber(JSON.parse(r)));
-      sicherungBereinigen(d);
+      let d = Object.assign(leer(), typSauber(JSON.parse(r)));
+      d = sicherungBereinigen(d);
       // Einmalige Wiederherstellung: frühere Löschungen werden zurückgesetzt, Startartikel kehren zurück
       if (!d.wiederherV1) { d.geloescht = []; d.wiederherV1 = true; if (!d.katalog || !d.katalog.length) d.katalog = []; }
       if (!d.katalog || !d.katalog.length) { d.katalog = katalogAus(d.artikel && d.artikel.length ? d.artikel : startArtikel()); d.artikel = []; }
@@ -201,7 +201,7 @@ function loadRoh(){
 // Gemeinsame Liste: optional über die Datenbank der Veröffentlichung (sonst nur auf diesem Gerät)
 let dbRef = null, zuletzt = '', schreibt = false, wartet = false;
 function speicherWarnungZeigen(an){ const w = document.getElementById('speicherWarnung'); if (w) w.style.display = an ? 'block' : 'none'; }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); speicherWarnungZeigen(false); } catch(e){ speicherWarnungZeigen(true); toast('Speichern fehlgeschlagen, der Speicher ist voll. Bitte jetzt eine Sicherung machen.'); } sendeAn(); }
+function save(){ let ok = true; try { localStorage.setItem(KEY, JSON.stringify(S)); speicherWarnungZeigen(false); } catch(e){ ok = false; speicherWarnungZeigen(true); toast('Speichern fehlgeschlagen, der Speicher ist voll. Bitte jetzt eine Sicherung machen.'); } sendeAn(); return ok; }
 function gemeinsam(){ const { ui, ...rest } = S; return rest; }
 async function sendeAn(){
   if (!dbRef) return;
@@ -235,6 +235,13 @@ async function verbinde(){
 }
 // Stichworte, damit ein Artikel automatisch im richtigen Regal landet
 const STICHWORTE = [
+  [/saft|schorle|nektar|smoothie|eistee|icetea|punsch/i, 'Getränke'],
+  [/fleischsalat|wurstsalat/i, 'Käse & Aufschnitt'],
+  [/tomatenmark|passiert|passata|apfelmus|konserve|\bdose\b/i, 'Trockenware'],
+  [/chips|flips/i, 'Trockenware'],
+  [/tofu|tempeh/i, 'Milchprodukte'],
+  [/\btk\b|\btk-|tiefkühl/i, 'Tiefkühl'],
+  [/trauben|champignon|pilz|spinat/i, 'Obst & Gemüse'],
   [/apfel|äpfel|banane|tomate|gurke|salat|kartoffel|zwiebel|möhre|paprika|obst|gemüse|beere|orange|zitrone|kraut|lauch/i, 'Obst & Gemüse'],
   [/brot|brötchen|semmel|croissant|kuchen|toast|baguette|laugen|backware/i, 'Brot & Backwaren'],
   [/mehl|nudel|pasta|reis|linsen|bohne|zucker|salz|öl|essig|konserve|dose|müsli|haferflocke|honig|soße|sauce|gewürz|backpulver/i, 'Trockenware'],
@@ -242,8 +249,8 @@ const STICHWORTE = [
   [/milch|joghurt|quark|butter|sahne|schmand|skyr|pudding|kefir|margarine/i, 'Milchprodukte'],
   [/käse|aufschnitt|wurst|schinken|salami|mozzarella|gouda/i, 'Käse & Aufschnitt'],
   [/fleisch|hähnchen|huhn|hack|steak|schnitzel|fisch|lachs|garnele|bratwurst|pute|speck/i, 'Fleisch & Fisch'],
-  [/tiefkühl|tk|pizza|eis|pommes|spinat|erbsen/i, 'Tiefkühl'],
-  [/wasser|saft|cola|bier|wein|limo|kaffee|tee|sprudel|getränk/i, 'Getränke'],
+  [/pizza|\beis\b|eiscreme|pommes|fischstäbchen/i, 'Tiefkühl'],
+  [/wasser|cola|bier|\bwein|limo|kaffee|\btee\b|tee$|sprudel|getränk/i, 'Getränke'],
   [/shampoo|seife|spül|waschmittel|zahnpasta|papier|tücher|klopapier|müllbeutel|deo|creme/i, 'Drogerie & Haushalt']
 ];
 function erkenneRegal(name){ const hit = STICHWORTE.find(([re]) => re.test(name)); const r = hit ? hit[1] : 'Trockenware'; return r === 'Obst & Gemüse' ? regalFuer(name, null) : r; }
@@ -297,7 +304,7 @@ function ladenKartenHtml(){
   if (uiLadenIdx === null) uiLadenIdx = haeufigsterLaden();
   if (lkPos === null) lkPos = uiLadenIdx;
   const karten = LADEN_REIHE.map((name, i) => `<div class="lk-karte" data-lk-i="${i}"><img class="lk-bild" src="${LADEN_BILDER[name]}" alt="${name}"></div>`).join('');
-  return umschalter + `<div class="lk-buehne" id="lkBuehne"><div class="lk-spur">${karten}</div></div><div class="lk-pfeile"><button class="lk-pfeil" data-lk-dir="-1" aria-label="Zurück">${LADEN_PFEIL.links}</button><button class="lk-pfeil" data-lk-dir="1" aria-label="Weiter">${LADEN_PFEIL.rechts}</button></div><a id="lkProspekt" class="lk-prospekt" target="_blank" rel="noopener" hidden></a>`;
+  return umschalter + `<div class="lk-buehne" id="lkBuehne"><div class="lk-spur">${karten}</div></div><div class="lk-pfeile"><button class="lk-pfeil" data-lk-dir="-1" aria-label="Zurück">${LADEN_PFEIL.links}</button><button class="lk-pfeil" data-lk-dir="1" aria-label="Weiter">${LADEN_PFEIL.rechts}</button></div><a id="lkProspekt" class="lk-prospekt" target="_blank" rel="noopener noreferrer" hidden></a>`;
 }
 // Position der Kacheln laufend berechnen (Ringlauf: am Rand unsichtbar, dann auf der anderen Seite)
 let lkLetzt = null, lkTempo = 0;
@@ -371,19 +378,32 @@ function renderListe(){
   const dl = document.getElementById('vorschlaege'); if (dl) dl.innerHTML = namen.map(n => `<option value="${esc(n)}">`).join('');
 }
 let uiEdit = null, uiDel = null, uiFotoNeu = null;
-function preisPfeil(name){
-  const alle = ((S.preise || {})[name] || []).slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || ''));
-  if (alle.length < 2) return '';
-  const letzter = alle[alle.length - 1];
-  const v = alle.filter(x => (x.bon || '') === (letzter.bon || ''));
-  if (v.length < 2) return '';
-  const neu = Number(v[v.length - 1].preis), alt = Number(v[v.length - 2].preis);
-  if (!neu || !alt) return '';
-  const pr = (neu - alt) / alt * 100;
-  if (Math.abs(pr) < 5) return '';
-  return pr > 0 ? ` <span class="pfeil up" aria-label="teurer geworden">▲ ${Math.round(pr)} %</span>` : ` <span class="pfeil down" aria-label="günstiger geworden">▼ ${Math.round(-pr)} %</span>`;
+// Preis in der Auswahl: Ein Bon ändert ihn erst, wenn zwei Bons hintereinander denselben neuen Preis zeigen.
+// Selbst eingetragene Preise gelten sofort. Ohne Bon wird mit diesem Preis abgeschlossen.
+function auswahlPreisInfo(name){
+  const roh = ((S.preise || {})[name] || []).filter(q => q && q.preis != null && !isNaN(Number(q.preis)));
+  const eintraege = roh.length ? roh.slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || ''))
+    : (Object.prototype.hasOwnProperty.call(KASSENPREISE, name) ? [{ datum: KASSEN_DATUM, preis: KASSENPREISE[name], bon: name }] : []);
+  let preis = null, datum = null, aenderung = null, letzterBon = null;
+  const gleich = (x, y) => Math.abs(Number(x) - Number(y)) < 0.005;
+  const setze = (neu, d) => { if (preis != null && !gleich(preis, neu) && preis > 0) aenderung = { von: preis, nach: Number(neu), datum: d, prozent: (neu - preis) / preis * 100 }; preis = Number(neu); datum = d; };
+  eintraege.forEach(q => {
+    if (q.bon) {
+      if (preis == null) setze(q.preis, q.datum);
+      else if (letzterBon && gleich(letzterBon.preis, q.preis) && !gleich(preis, q.preis)) setze(q.preis, q.datum);
+      letzterBon = q;
+    } else { setze(q.preis, q.datum); letzterBon = null; }
+  });
+  const wartet = letzterBon && preis != null && !gleich(letzterBon.preis, preis) ? { preis: Number(letzterBon.preis), datum: letzterBon.datum } : null;
+  return { preis, datum, aenderung, wartet };
 }
-function letzterPreisVon(name){ const v = ((S.preise || {})[name] || []).slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || '')); if (v.length) return v[v.length - 1].preis; return Object.prototype.hasOwnProperty.call(KASSENPREISE, name) ? KASSENPREISE[name] : null; }
+function preisPfeil(name){
+  const a = auswahlPreisInfo(name).aenderung;
+  if (!a || Math.abs(a.prozent) < 1) return '';
+  const pr = Math.round(Math.abs(a.prozent));
+  return a.prozent > 0 ? ` <span class="pfeil up" aria-label="teurer geworden">▲ ${pr} %</span>` : ` <span class="pfeil down" aria-label="günstiger geworden">▼ ${pr} %</span>`;
+}
+function letzterPreisVon(name){ return auswahlPreisInfo(name).preis; }
 const PH_ICON = {'Obst':'🍎','Gemüse':'🥕','Brot & Backwaren':'🥖','Trockenware':'🥫','Eier':'🥚','Milchprodukte':'🥛','Käse & Aufschnitt':'🧀','Fleisch & Fisch':'🍗','Tiefkühl':'❄️','Getränke':'🥤','Drogerie & Haushalt':'🧴'};
 function phIcon(regal){ return `<span class="ph-icon" aria-hidden="true">${PH_ICON[regal] || '🛒'}</span>`; }
 function katRowHtml(k, gewaehlt){
@@ -475,11 +495,11 @@ function rowHtml(a, mitSteuerung){
   const check = `<div class="check ${a.erledigt ? 'on' : ''}" data-act="haken" data-id="${esc(a.id)}">${a.erledigt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : ''}</div>`;
   const offen = mitSteuerung && !a.erledigt;
   const rechts = offen
-    ? `<div class="steuer"><button class="icon" data-act="minus" data-id="${esc(a.id)}" aria-label="weniger"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><span class="anz">${n}</span><button class="icon" data-act="plus" data-id="${esc(a.id)}" aria-label="mehr"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div><span class="griff" data-griff="${esc(a.id)}" aria-label="verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`
+    ? `<div class="steuer"><button class="icon" data-act="minus" data-id="${esc(a.id)}" aria-label="weniger"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><span class="anz">${Number(n) || 1}</span><button class="icon" data-act="plus" data-id="${esc(a.id)}" aria-label="mehr"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div><span class="griff" data-griff="${esc(a.id)}" aria-label="verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`
     : `<button class="icon" style="border-radius:999px!important" data-act="weg" data-id="${esc(a.id)}" title="Entfernen"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>`;
   const hint = FOTO(a) ? ` style="--foto:url(${esc(FOTO(a))})"` : '';
   const fotoKlasse = FOTO(a) ? ' hat-foto' : '';
-  const preisTeil = a.erledigt ? (uiPreis === a.id ? `<input class="preis-eingabe" data-preis-input="${esc(a.id)}" type="text" inputmode="decimal" placeholder="0,00" value="${a.letzterPreis != null ? String(a.letzterPreis).replace('.', ',') : ''}" aria-label="Preis in Euro">` : `<button class="preis-tag" data-act="preis" data-id="${esc(a.id)}">${a.letzterPreis != null ? eur(a.letzterPreis) + preisPfeil(a.name) : '+ Preis'}</button>`) : '';
+  const preisTeil = a.erledigt ? (uiPreis === a.id ? `<input class="preis-eingabe" data-preis-input="${esc(a.id)}" type="text" inputmode="decimal" placeholder="0,00" value="${a.letzterPreis != null && !isNaN(Number(a.letzterPreis)) ? esc(String(Number(a.letzterPreis)).replace('.', ',')) : ''}" aria-label="Preis in Euro">` : `<button class="preis-tag" data-act="preis" data-id="${esc(a.id)}">${a.letzterPreis != null ? eur(a.letzterPreis) + preisPfeil(a.name) : '+ Preis'}</button>`) : '';
   return `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}"${hint} data-row="${esc(a.id)}">${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${a.erledigt ? '<span class="korb-haken" aria-hidden="true">✓</span>' : ''}${bild}<div class="name"><b>${esc(a.name)}</b>${preisTeil}${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${!a.erledigt && letzterPreisVon(a.name) != null ? `<span class="kat-preis kat-rechts">${eur(letzterPreisVon(a.name))}</span>` : '<span class="kat-rechts kat-leer"></span>'}${rechts}</div>`;
 }
 function anzahlAendern(id, d){
@@ -513,10 +533,11 @@ function toastAktion(text, label, fn){
 // Grundpreis aus Mengenangabe im Bon-Namen (z. B. „Gouda 400g“ oder „Milch 1,5l“)
 function grundpreisText(bonName, preis){
   if (!bonName || preis == null) return '';
-  const m = String(bonName).match(/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b/i);
+  const m = String(bonName).match(/(?:(\d+)\s*x\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b/i);
   if (!m) return '';
-  const menge = Number(m[1].replace(',', '.')); if (!(menge > 0)) return '';
-  const einheit = m[2].toLowerCase();
+  const faktor = m[1] ? Number(m[1]) : 1;
+  const menge = Number(m[2].replace(',', '.')) * (faktor > 0 ? faktor : 1); if (!(menge > 0)) return '';
+  const einheit = m[3].toLowerCase();
   const basis = einheit === 'g' ? menge / 1000 : einheit === 'ml' ? menge / 1000 : menge;
   const preisProBasis = preis / basis;
   const bezug = (einheit === 'g' || einheit === 'kg') ? '/kg' : '/l';
@@ -532,11 +553,10 @@ function renderPreise(){
     p.forEach(q => { if (!q.bon) return; (gruppen[q.bon] = gruppen[q.bon] || []).push(q); });
     const keys = Object.keys(gruppen);
     const varianten = keys.length > 1 || (keys.length === 1 && keys[0] !== n);
-    const last = p[p.length - 1]; const prev = p.length > 1 ? p[p.length - 2] : null;
-    const aend = !varianten && prev && prev.preis > 0 ? (last.preis - prev.preis) / prev.preis * 100 : null;
+    const info = auswahlPreisInfo(n);
+    const aend = info.aenderung ? info.aenderung.prozent : null;
     const cls = aend == null ? '' : aend > 0 ? 'up' : aend < 0 ? 'down' : '';
-    const letzterSicher = varianten ? p.slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || '')).pop() : last;
-    zeilen.push(`<tr class="prow" data-preis-art="${esc(n)}"><td><b>${esc(n)}</b></td><td class="r"><b>${eur(letzterSicher.preis)}</b></td><td class="r ${cls}">${aend == null ? '–' : pct(aend)}</td></tr>`);
+    zeilen.push(`<tr class="prow" data-preis-art="${esc(n)}"><td><b>${esc(n)}</b>${info.wartet ? `<div class="muted" style="font-size:12px">Neuer Bon-Preis ${eur(info.wartet.preis)}, wird beim 2. gleichen Bon übernommen</div>` : ''}</td><td class="r"><b>${eur(info.preis)}</b></td><td class="r ${cls}">${aend == null ? '–' : pct(aend)}</td></tr>`);
     if (uiPreisAuf === n) {
       const eintraege = p.slice().sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
       const detail = eintraege.map(q => {
@@ -546,7 +566,8 @@ function renderPreise(){
         const c = ae == null ? '' : ae > 0 ? 'up' : ae < 0 ? 'down' : '';
         return `<div class="pdl"><span class="pdl-d">${esc(q.datum || '')}</span><span class="pdl-b">${esc(q.bon || '(ohne Bon-Name)')}</span><b class="pdl-p">${eur(q.preis)}</b>${grundpreisText(q.bon, q.preis)}<span class="pdl-c ${c}">${ae == null ? '–' : pct(ae)}</span></div>`;
       }).join('');
-      zeilen.push(`<tr class="pdetail"><td colspan="3"><div class="muted" style="margin:4px 0 6px">${eintraege.length} erkannte Einträge. Veränderung je Bon-Name.</div>${detail}</td></tr>`);
+      const ae = info.aenderung ? `Preis in der Auswahl: ${eur(info.preis)} seit ${esc(info.datum || '')} (vorher ${eur(info.aenderung.von)}, ${pct(info.aenderung.prozent)}).` : `Preis in der Auswahl: ${eur(info.preis)}.`;
+      zeilen.push(`<tr class="pdetail"><td colspan="3"><div class="muted" style="margin:4px 0 6px">${ae} Ein Bon ändert diesen Preis erst, wenn zwei Bons hintereinander denselben neuen Preis zeigen.</div><div class="muted" style="margin:4px 0 6px">${eintraege.length} erkannte Einträge. Veränderung je Bon-Name.</div>${detail}</td></tr>`);
     }
     if (varianten) {
       keys.forEach(k => {
@@ -604,33 +625,35 @@ function renderUeber(){
           const sortiert = e.positionen.map((p, idx) => ({ p, idx })).sort((x, y) => (regalVon(x.p.name).localeCompare(regalVon(y.p.name), 'de')) || x.p.name.localeCompare(y.p.name, 'de'));
           detail = sortiert.map(({ p, idx }) => posZeile(e, p, idx, true)).join('')
             + `<div class="epos epos-summe"><span class="ename"><b>Einkaufswert (ohne Rabatt und Pfand)</b></span><b>${eur(einkaufSumme(e))}</b></div>`
-            + (e.summe != null ? `<div class="epos"><span class="ename"><b>Rechnungssumme (bezahlt)</b></span><b>${eur(e.summe)}</b></div>` + (Math.abs(e.summe - einkaufSumme(e)) > 0.005 ? `<div class="muted" style="margin:4px 0 8px">${e.summe < einkaufSumme(e) ? 'Rabatte und Pfand' : 'Nicht übernommen'}: ${eur(Math.abs(e.summe - einkaufSumme(e)))}</div>` : '') : '')
+            + (e.summe != null ? `<div class="epos"><span class="ename"><b>Rechnungssumme (bezahlt)</b></span><b>${eur(e.summe)}</b></div>` + (Math.abs(e.summe - einkaufSumme(e)) > 0.005 ? `<div class="muted" style="margin:4px 0 8px">${e.pfand ? 'Pfand ' + eur(e.pfand) + ' · ' : ''}${Math.abs(e.summe - einkaufSumme(e) - (Number(e.pfand) || 0)) > 0.005 ? ((e.summe - (Number(e.pfand) || 0)) < einkaufSumme(e) ? 'Rabatte' : 'Nicht übernommen') + ': ' + eur(Math.abs(e.summe - einkaufSumme(e) - (Number(e.pfand) || 0))) : 'Rest stimmt'}</div>` : '') : '')
             + `<div style="margin:10px 0">${e.bonFoto ? `<details class="bonfoto"><summary class="mini-chip">Original-Bon anzeigen</summary><img src="${esc(e.bonFoto)}" alt="Original-Bon" style="width:100%;border-radius:12px;display:block;margin-top:8px"></details>` : ''}<label class="kat-foto-zeile">${e.bonFoto ? 'Bon-Foto ändern' : 'Bon-Foto hinzufügen'} <input type="file" id="bonBild" accept="image/*" data-einkauf="${esc(e.id)}"></label></div>`
             + `<div style="margin-top:8px"><button class="mini-chip" data-bon-act="loeschen" data-id="${esc(e.id)}">${uiBonDel === e.id ? 'Sicher löschen?' : 'Bon löschen'}</button></div>`;
         }
-        return `<div class="card einkauf-karte" style="padding:4px 16px"><div class="epos einkauf-zeile" data-einkauf="${esc(e.id)}" style="cursor:pointer;border-bottom:0"><span class="ename"><b>${esc(e.datum)}</b><span class="muted">${e.positionen.length} Artikel · ${offenDetail ? 'zuklappen' : 'antippen für Details'}</span></span><b>${eur(einkaufSumme(e))}</b></div>${detail}</div>`;
+        return `<div class="card einkauf-karte" style="padding:4px 16px"><div class="epos einkauf-zeile" data-einkauf="${esc(e.id)}" style="cursor:pointer;border-bottom:0"><span class="ename"><b>${esc(e.datum)}</b><span class="muted">${e.positionen.length} Artikel · ${offenDetail ? 'zuklappen' : 'antippen für Details'}</span></span><b>${eur(ausgabeSumme(e))}</b></div>${detail}</div>`;
   };
   const gruppen = {}; eins.forEach(e => { const g = e.laden || 'Ohne Laden'; (gruppen[g] = gruppen[g] || []).push(e); });
   const listeHtml = eins.length ? Object.keys(gruppen).map(g => `<details class="laden-gruppe"><summary class="laden-kopf">${esc(g)} · ${gruppen[g].length} ${gruppen[g].length === 1 ? 'Einkauf' : 'Einkäufe'}</summary>${gruppen[g].map(karteFuer).join('')}</details>`).join('') : '<div class="muted">Noch keine abgeschlossenen Einkäufe.</div>';
   document.getElementById('einkaeufe').innerHTML = offenHtml + manuellHtml + listeHtml;
   const bf = document.getElementById('bonFiliale'); if (bf) { const alt = bf.value; bf.innerHTML = filialenListe().map(f => `<option${f === alt ? ' selected' : ''}>${esc(f)}</option>`).join(''); }
   const wochen = {};
-  S.einkaeufe.forEach(e => { const k = wochenSchluessel(e.datum); wochen[k] = (wochen[k] || 0) + einkaufSumme(e); });
+  const datiert = S.einkaeufe.filter(e => e.datum && /^\d{4}-\d{2}-\d{2}$/.test(e.datum));
+  datiert.forEach(e => { const k = wochenSchluessel(e.datum); wochen[k] = (wochen[k] || 0) + ausgabeSumme(e); });
   const keys = Object.keys(wochen).sort().slice(-8);
   const max = Math.max(1, ...keys.map(k => wochen[k]));
   const zwei = {};
-  S.einkaeufe.forEach(e => { const d = new Date(e.datum + 'T00:00:00'); const tage = Math.floor(d / 86400000); const k = Math.floor(tage / 14); zwei[k] = (zwei[k] || 0) + einkaufSumme(e); });
+  const zweiBasis = new Date(2024, 0, 1); // ein Montag
+  datiert.forEach(e => { const tage = Math.round((wochenStart(e.datum) - zweiBasis) / 86400000); const k = Math.floor(tage / 14); zwei[k] = (zwei[k] || 0) + ausgabeSumme(e); });
   const zkeys = Object.keys(zwei).sort((a, b) => a - b).slice(-6);
   const zmax = Math.max(1, ...zkeys.map(k => zwei[k]));
   document.getElementById('zweiwochen').innerHTML = zkeys.length
-    ? zkeys.map(k => { const von = new Date(Number(k) * 14 * 86400000); const bis = new Date(von.getTime() + 13 * 86400000); const f = x => x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }); return `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${f(von)} – ${f(bis)}</span><b>${eur(zwei[k])}</b></div><div class="bar"><i style="width:${(zwei[k] / zmax * 100).toFixed(0)}%"></i></div></div>`; }).join('')
+    ? zkeys.map(k => { const von = new Date(2024, 0, 1 + Number(k) * 14); const bis = new Date(2024, 0, 1 + Number(k) * 14 + 13); const f = x => x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }); return `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${f(von)} – ${f(bis)}</span><b>${eur(zwei[k])}</b></div><div class="bar"><i style="width:${(zwei[k] / zmax * 100).toFixed(0)}%"></i></div></div>`; }).join('')
     : '<div class="muted">Noch keine Werte.</div>';
   document.getElementById('wochen').innerHTML = keys.length
     ? keys.map(k => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(k)}</span><b>${eur(wochen[k])}</b></div><div class="bar"><i style="width:${(wochen[k] / max * 100).toFixed(0)}%"></i></div></div>`).join('')
     : '<div class="muted">Noch keine Wochenwerte.</div>';
   const acht = new Date(); acht.setDate(acht.getDate() - 56);
   const zaehl = {};
-  S.einkaeufe.filter(e => new Date(e.datum + 'T00:00:00') >= acht).forEach(e => e.positionen.forEach(p => { zaehl[p.name] = (zaehl[p.name] || 0) + 1; }));
+  datiert.filter(e => new Date(e.datum + 'T00:00:00') >= acht).forEach(e => e.positionen.forEach(p => { zaehl[p.name] = (zaehl[p.name] || 0) + 1; }));
   const reg = Object.entries(zaehl).filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]);
   document.getElementById('regelmaessig').innerHTML = reg.length
     ? reg.map(([n, c]) => `<div class="epos"><span class="ename">${esc(n)}</span><b>${c}× in 8 Wochen</b></div>`).join('')
@@ -647,7 +670,7 @@ function abschliessen(){
   if (ohnePreis.length && !confirm((ohnePreis.length === 1 ? '1 Artikel ohne Preis wird' : ohnePreis.length + ' Artikel ohne Preis werden') + ' mit 0 € gespeichert.\n\nOK = trotzdem speichern.\nAbbrechen = zuerst Preis eintragen.')) { uiPreis = ohnePreis[0].id; renderAll(); toast('Bitte Preis eintragen'); return; }
   const stueck = a => { const vv = letzterPreisVon(a.name); const v = vv != null ? vv : a.letzterPreis; return v != null && !isNaN(Number(v)) ? Number(v) : 0; };
   const positionen = erledigt.map(a => ({ name: a.name, anzahl: a.anzahl || 1, stueckPreis: stueck(a), preis: stueck(a) * (a.anzahl || 1) }));
-  S.einkaeufe.push({ id: uid(), datum: heute(), positionen, laden: S.laden || null });
+  S.einkaeufe.push({ id: uid(), quelle: 'liste', datum: heute(), positionen, laden: S.laden || null });
   S.laden = null; uiVorwahlOffen = false; S.vorwahlAus = [];
   if ((S.reiheAktuell || []).length >= 2) { const k = laden || 'Allgemein'; S.reiheProLaden = S.reiheProLaden || {}; S.reiheProLaden[k] = (S.reiheProLaden[k] || []).concat([S.reiheAktuell]).slice(-12); }
   S.reiheAktuell = [];
@@ -728,7 +751,7 @@ document.getElementById('listen').addEventListener('change', e => {
   const wert = Number(String(inp.value).replace(',', '.'));
   uiPreis = null;
   if (!isNaN(wert) && wert >= 0 && inp.value.trim() !== '') {
-    S.preise[a.name] = (S.preise[a.name] || []).concat([{ datum: heute(), preis: wert }]);
+    S.preise[a.name] = (S.preise[a.name] || []).filter(q => !(q.datum === heute() && !q.bon)).concat([{ datum: heute(), preis: wert }]);
     a.letzterPreis = wert;
   }
   save(); renderAll();
@@ -806,7 +829,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v165';
+const APP_VERSION = 'v166';
 function renderAll(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
@@ -926,6 +949,24 @@ function sicherungBereinigen(d){
   if (d.preise && typeof d.preise !== 'object') d.preise = {};
   if (d.preise) { d.preise = sauber(d.preise); Object.keys(d.preise).forEach(k => { if (!Array.isArray(d.preise[k])) { delete d.preise[k]; return; } d.preise[k] = d.preise[k].filter(x => x && typeof x === 'object').map(x => { const q = sauber(x); q.preis = Number(q.preis) || 0; return q; }); }); }
   if (d.geloescht && !Array.isArray(d.geloescht)) d.geloescht = [];
+  if (Array.isArray(d.artikel)) d.artikel = d.artikel.filter(a => a && typeof a === 'object' && typeof a.name === 'string').map(a => {
+    const x = sauber(a);
+    x.id = typeof x.id === 'string' || typeof x.id === 'number' ? String(x.id) : Math.random().toString(36).slice(2, 9);
+    x.anzahl = Math.max(1, Math.round(Number(x.anzahl) || 1));
+    x.letzterPreis = x.letzterPreis == null || isNaN(Number(x.letzterPreis)) ? null : Number(x.letzterPreis);
+    x.erledigt = x.erledigt === true;
+    if (typeof x.menge !== 'string') x.menge = '';
+    if (typeof x.regal !== 'string') x.regal = '';
+    return x;
+  });
+  if (d.standort != null) {
+    const st = d.standort; const neu = {};
+    if (st && typeof st === 'object') {
+      if (typeof st.plz === 'string' && /^\d{5}$/.test(st.plz)) neu.plz = st.plz;
+      if (st.gps && typeof st.gps === 'object' && isFinite(st.gps.lat) && isFinite(st.gps.lon)) neu.gps = { lat: Math.round(Number(st.gps.lat) * 100) / 100, lon: Math.round(Number(st.gps.lon) * 100) / 100 };
+    }
+    d.standort = Object.keys(neu).length ? neu : null;
+  }
   if (d.fotos && typeof d.fotos === 'object') { d.fotos = Object.keys(d.fotos).filter(k => istBild(d.fotos[k])).reduce((r, k) => { r[k] = d.fotos[k]; return r; }, {}); }
   if (d.eigeneFotos && typeof d.eigeneFotos === 'object') { d.eigeneFotos = Object.keys(d.eigeneFotos).filter(k => !['__proto__', 'constructor', 'prototype'].includes(k) && istBild(d.eigeneFotos[k])).reduce((r, k) => { r[k] = d.eigeneFotos[k]; return r; }, {}); }
   return d;
@@ -1118,7 +1159,7 @@ function renderAusgaben(){
   zeitEink.forEach(e => e.positionen.forEach(p => { const r = regalVon(p.name); reg[r] = (reg[r] || 0) + (Number(p.preis) || 0); }));
   const keys = Object.keys(reg).sort((a, b) => reg[b] - reg[a]);
   const max = Math.max(1, ...keys.map(k => reg[k]));
-  const laeden = {}; zeitEink.forEach(e => { const l = e.laden || 'Ohne Laden'; laeden[l] = (laeden[l] || 0) + einkaufSumme(e); });
+  const laeden = {}; zeitEink.forEach(e => { const l = e.laden || 'Ohne Laden'; laeden[l] = (laeden[l] || 0) + ausgabeSumme(e); });
   const lKeys = Object.keys(laeden).sort((a, b) => laeden[b] - laeden[a]);
   const lMax = Math.max(1, ...lKeys.map(k => laeden[k]));
   const ladenHtml = lKeys.length ? '<div class="muted" style="margin-bottom:6px">Nach Laden</div>' + lKeys.map(k => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(k)}</span><b>${eur(laeden[k])}</b></div><div class="bar"><i style="width:${(laeden[k] / lMax * 100).toFixed(0)}%"></i></div></div>`).join('') + '<div class="muted" style="margin:8px 0 6px">Nach Regal</div>' : '';
@@ -1182,31 +1223,64 @@ document.getElementById('angebotBtn').addEventListener('click', () => {
 // ---------- Vorschläge als Chips (höchstens 5) ----------
 // ---------- Kassenbon einfügen ----------
 let bonErgebnis = null;
+function bonDatum(text){
+  // Alle Datumsangaben sammeln; bevorzugt das Datum mit Uhrzeit, sonst das letzte. Keine ungültigen oder zukünftigen Daten.
+  const morgen = new Date(); morgen.setDate(morgen.getDate() + 1); morgen.setHours(23, 59, 59, 0);
+  const kand = [];
+  const re = /(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})(?!\d)(\s+\d{1,2}:\d{2})?/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const t = Number(m[1]), mo = Number(m[2]); let j = Number(m[3]); if (m[3].length === 2) j += 2000;
+    const d = new Date(j, mo - 1, t);
+    if (d.getFullYear() !== j || d.getMonth() !== mo - 1 || d.getDate() !== t) continue;
+    if (d > morgen) continue;
+    kand.push({ iso: j + '-' + String(mo).padStart(2, '0') + '-' + String(t).padStart(2, '0'), zeit: !!m[4] });
+  }
+  if (!kand.length) return null;
+  const mitZeit = kand.filter(k => k.zeit);
+  return (mitZeit.length ? mitZeit[mitZeit.length - 1] : kand[kand.length - 1]).iso;
+}
 function bonParsen(text){
   const zeilen = text.split(/\r?\n/).map(z => z.replace(/\s+$/, ''));
-  let datum = heute();
-  const dm = text.match(/(\d{2})\.(\d{2})\.(\d{4})/);
-  if (dm) datum = dm[3] + '-' + dm[2] + '-' + dm[1];
+  const erkannt = bonDatum(text);
+  const datum = erkannt || heute();
   const positionen = [];
-  let summe = null;
+  let summe = null, pfand = 0, nachSumme = false, ohnePreis = '';
+  const zahl = s => Number(String(s).replace(',', '.'));
+  const runde = v => Math.round(v * 100) / 100;
   for (let i = 0; i < zeilen.length; i++) {
     const z = zeilen[i].trim();
-    const sm = z.match(/^(zu zahlen|summe|gesamt|betrag)\b/i);
-    if (sm) { const betr = z.match(/\d+,\d{2}/g) || []; if (betr.length === 1 && (/^(zu zahlen|betrag)/i.test(z) || summe == null)) summe = Number(betr[betr.length - 1].replace(',', '.')); continue; }
+    if (!z) continue;
+    if (/^(mwst|steuer|ust)\b/i.test(z)) { nachSumme = nachSumme || summe != null; continue; }
+    const sm = z.match(/^(zu zahlen|summe|gesamt\w*|betrag)\b/i);
+    if (sm) { if (!nachSumme) { const betr = z.match(/-?\d+,\d{2}/g) || []; if (betr.length === 1 && (/^(zu zahlen|betrag)/i.test(z) || summe == null)) summe = zahl(betr[0]); if (summe != null) nachSumme = true; } continue; }
+    if (nachSumme) continue; // Zahlung, Rückgeld, MwSt-Tabelle
+    // MwSt-Zeilen wie "A 7 % 0,40 5,69 6,09" oder "B= 7,0% 4,74 0,33 5,07"
+    if (/^[A-G]\s*=?\s*\d+([,.]\d+)?\s*%/.test(z)) continue;
+    // Menge in eigener Zeile: "2 x 0,89" oder "2 Stk x 0,79" (optional mit Gesamtpreis)
+    const mz = z.match(/^(\d+)\s*(?:stk\.?)?\s*x\s*(\d+,\d{2})(?:\s+(-?\d+,\d{2}))?\s*[AB]?$/i);
+    if (mz) { const vor = positionen[positionen.length - 1]; if (vor && mz[3] && Math.abs(vor.preis - zahl(mz[2])) < 0.005) vor.preis = zahl(mz[3]); continue; }
+    // Gewichtszeile: "1,026 kg x 1,99 EUR/kg [2,04]"
+    const gz = z.match(/^(\d+[,.]\d+)\s*kg\s*x\s*\d+[,.]\d{2}\s*(?:eur|€)?\s*\/\s*kg(?:\s+(-?\d+,\d{2}))?\s*[AB]?$/i);
+    if (gz) {
+      if (gz[2]) { const vor = positionen[positionen.length - 1]; const preis = zahl(gz[2]); if (ohnePreis) { positionen.push({ bon: ohnePreis, preis }); ohnePreis = ''; } else if (!vor || Math.abs(vor.preis - preis) >= 0.005) positionen.push({ bon: 'Gewichtsware', preis }); }
+      continue;
+    }
     // Menge x Einzelpreis: "Name 2,39 x 2 4,78 A" -> Name, 4,78
     const mq = z.match(/^(.+?)\s+\d+,\d{2}\s*x\s*\d+\s+(-?\d+,\d{2})\s*[AB]?$/i);
     const m = mq || z.match(/^(.+?)\s+(-?\d+,\d{2})\s*[AB]?$/);
-    if (!m) continue;
+    if (!m) { if (/[a-zäöü]{3}/i.test(z) && !/\d{2}:\d{2}/.test(z)) ohnePreis = z; continue; }
+    ohnePreis = '';
     const name = m[1].trim().replace(/^\d+\s*x\s*\d+,\d{2}\s+/i, '');
-    if (/^(zu zahlen|karte|summe|mwst|netto|brutto|pfandrückgabe|gesamt|bar|eur)\b/i.test(name)) continue;
-    const preis = Number(m[2].replace(',', '.'));
-    if (/rabatt|preisvorteil|lidl plus/i.test(name) && preis < 0) { if (positionen.length) { const vor = positionen[positionen.length - 1]; vor.preis = Math.round((vor.preis + preis) * 100) / 100; } continue; }
-    if (/pfand|rabatt|preisvorteil|lidl plus/i.test(name)) continue;
-    if (/^[A-G]\s*\d+[,.]\d+\s*%?$/.test(name)) continue;
-    if (isNaN(preis) || preis <= 0) continue;
+    if (/^(zu zahlen|karte|kartenzahlung|summe|mwst|netto|brutto|gesamt\w*|bar|eur|gegeben|geg\.|rückgeld|wechselgeld|girocard|ec[- ]?cash|visa|mastercard)\b/i.test(name)) continue;
+    const preis = zahl(m[2]);
+    if (isNaN(preis)) continue;
+    if (/pfandrückgabe|leergut|pfand/i.test(name)) { pfand = runde(pfand + preis); continue; }
+    if (/rabatt|preisvorteil|lidl plus|nachlass|coupon|ersparnis/i.test(name)) { if (preis < 0 && positionen.length) { const vor = positionen[positionen.length - 1]; vor.preis = runde(vor.preis + preis); } continue; }
+    if (preis <= 0) continue;
     positionen.push({ bon: name, preis });
   }
-  return { datum, positionen, summe };
+  return { datum, datumErkannt: !!erkannt, positionen, summe, pfand };
 }
 function bonZuordnen(positionen){
   const norm = x => x.toLowerCase().replace(/[^a-zäöüß0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -1223,11 +1297,19 @@ function bonZuordnen(positionen){
 function bonZeigen(erg){
   const el = document.getElementById('bonVorschau');
   if (!erg || !erg.positionen.length) { el.innerHTML = '<div class="muted">Keine Positionen erkannt. Bitte den Text prüfen.</div>'; return; }
-  el.innerHTML = `<div class="muted" style="margin:6px 0">${erg.positionen.length} Positionen, Datum ${esc(erg.datum)}</div>` + erg.positionen.map(p => `<div class="row"><span class="name"><b>${esc(p.bon)}</b><span class="muted">${p.name ? '→ ' + esc(p.name) : '→ Sonstiges (nur als Ausgabe gezählt)'}</span></span><span>${eur(p.preis)}</span></div>`).join('');
+  const posSumme = Math.round(erg.positionen.reduce((a, p) => a + (Number(p.preis) || 0), 0) * 100) / 100;
+  const pfand = Number(erg.pfand) || 0;
+  let pruef = '';
+  if (erg.summe != null) {
+    const diff = Math.round((erg.summe - posSumme - pfand) * 100) / 100;
+    pruef = `<div class="muted" style="margin:6px 0">Bon-Summe ${eur(erg.summe)} · erkannt ${eur(posSumme)}${pfand ? ' · Pfand ' + eur(pfand) : ''}</div>` + (Math.abs(diff) > 0.05 ? `<div style="margin:6px 0;color:#c0392b"><b>Achtung:</b> Es fehlen ${eur(diff)} (oder sind zu viel). Bitte die Positionen prüfen.</div>` : '<div class="muted" style="margin:6px 0">Summe stimmt.</div>');
+  } else pruef = `<div class="muted" style="margin:6px 0">Keine Bon-Summe gefunden. Erkannt: ${eur(posSumme)}</div>`;
+  const datHinweis = erg.datumErkannt === false ? ' <b style="color:#c0392b">(kein Datum im Bon gefunden, heute angenommen)</b>' : '';
+  el.innerHTML = `<div class="muted" style="margin:6px 0">${erg.positionen.length} Positionen, Datum ${esc(erg.datum)}${datHinweis}</div>` + pruef + erg.positionen.map(p => `<div class="row"><span class="name"><b>${esc(p.bon)}</b><span class="muted">${p.name ? '→ ' + esc(p.name) : '→ Sonstiges (nur als Ausgabe gezählt)'}</span></span><span>${eur(p.preis)}</span></div>`).join('');
 }
 document.getElementById('bonPruefen').addEventListener('click', () => {
   const t = document.getElementById('bonText').value; const base = bonParsen(t);
-  bonErgebnis = { datum: base.datum, summe: base.summe, positionen: bonZuordnen(base.positionen) };
+  bonErgebnis = { datum: base.datum, datumErkannt: base.datumErkannt, summe: base.summe, pfand: base.pfand, positionen: bonZuordnen(base.positionen) };
   bonZeigen(bonErgebnis);
 });
 document.getElementById('bonUebernehmen').addEventListener('click', () => {
@@ -1238,7 +1320,7 @@ document.getElementById('bonUebernehmen').addEventListener('click', () => {
   const fil = (document.getElementById('bonFiliale') || {}).value || '';
   S.filialPreise = S.filialPreise || {};
   bonErgebnis.positionen.forEach(p => { if (p.name) { S.preise[p.name] = (S.preise[p.name] || []).concat([{ datum: bonErgebnis.datum, preis: p.preis, bon: p.bon || p.name }]); if (fil) { S.filialPreise[p.name] = S.filialPreise[p.name] || {}; S.filialPreise[p.name][fil] = { preis: p.preis, datum: bonErgebnis.datum }; } } });
-  S.einkaeufe = (S.einkaeufe || []).concat([{ id: 'bon' + Date.now(), datum: bonErgebnis.datum, summe: bonErgebnis.summe, laden: fil || null, positionen: bonErgebnis.positionen.map(p => ({ name: p.name || 'Sonstiges', preis: p.preis, bon: p.bon })) }]);
+  S.einkaeufe = (S.einkaeufe || []).concat([{ id: 'bon' + Date.now(), datum: bonErgebnis.datum, summe: bonErgebnis.summe, pfand: bonErgebnis.pfand || 0, laden: fil || null, positionen: bonErgebnis.positionen.map(p => ({ name: p.name || 'Sonstiges', preis: p.preis, bon: p.bon })) }]);
   const n = bonErgebnis.positionen.filter(p => p.name).length;
   bonErgebnis = null; document.getElementById('bonText').value = ''; document.getElementById('bonVorschau').innerHTML = '';
   save(); renderAll(); toast(n + ' Preise übernommen');
@@ -1375,7 +1457,7 @@ document.getElementById('einkaeufe').addEventListener('change', e => {
   const pk = e.target.dataset && e.target.dataset.preis;
   if (pk && e.target.value.trim()) preisSpeichern(pk);
 });
-document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#einstBtn')) { uiEinstOffen = !uiEinstOffen; renderAll(); return; } if (e.target.closest && e.target.closest('[data-plz-save]')) { const v = (document.getElementById('plzFeld').value || '').trim(); if (!/^\d{5}$/.test(v)) { toast('Bitte 5-stellige PLZ eingeben'); return; } S.standort = Object.assign({}, S.standort, { plz: v }); save(); toast('PLZ gespeichert'); renderAll(); return; } if (e.target.closest && e.target.closest('[data-gps]')) { if (!navigator.geolocation) { toast('Standort nicht verfügbar'); return; } navigator.geolocation.getCurrentPosition(pos => { S.standort = Object.assign({}, S.standort, { gps: { lat: +pos.coords.latitude.toFixed(4), lon: +pos.coords.longitude.toFixed(4) } }); save(); renderAll(); }, () => { const st = document.getElementById('gpsStatus'); if (st) st.textContent = 'Standort nicht erlaubt'; }); return; } if (e.target.closest && e.target.closest('#ladenModusBtn')) { S.ladenModus = S.ladenModus === 'liste' ? 'karussell' : 'liste'; save(); renderAll(); } });
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#einstBtn')) { uiEinstOffen = !uiEinstOffen; renderAll(); return; } if (e.target.closest && e.target.closest('[data-plz-save]')) { const v = (document.getElementById('plzFeld').value || '').trim(); if (!/^\d{5}$/.test(v)) { toast('Bitte 5-stellige PLZ eingeben'); return; } S.standort = Object.assign({}, S.standort, { plz: v }); save(); toast('PLZ gespeichert'); renderAll(); return; } if (e.target.closest && e.target.closest('[data-gps]')) { if (!navigator.geolocation) { toast('Standort nicht verfügbar'); return; } navigator.geolocation.getCurrentPosition(pos => { S.standort = Object.assign({}, S.standort, { gps: { lat: +pos.coords.latitude.toFixed(2), lon: +pos.coords.longitude.toFixed(2) } }); save(); renderAll(); }, () => { const st = document.getElementById('gpsStatus'); if (st) st.textContent = 'Standort nicht erlaubt'; }); return; } if (e.target.closest && e.target.closest('#ladenModusBtn')) { S.ladenModus = S.ladenModus === 'liste' ? 'karussell' : 'liste'; save(); renderAll(); } });
 (function(){
   const buehne = () => document.getElementById('lkBuehne');
   let startX = null, startPos = 0, gezogen = false, proben = [];
@@ -1569,7 +1651,7 @@ document.getElementById('einkaeufe').addEventListener('change', e => {
         const c = document.createElement('canvas'); c.width = Math.round(img.width * fk); c.height = Math.round(img.height * fk);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         const ziel = (S.einkaeufe || []).find(x => x.id === eid);
-        if (ziel) { ziel.bonFoto = c.toDataURL('image/jpeg', 0.82); save(); renderUeber(); toast('Bon-Foto gespeichert'); }
+        if (ziel) { const altFoto = ziel.bonFoto; ziel.bonFoto = c.toDataURL('image/jpeg', 0.82); if (!save()) { if (altFoto) ziel.bonFoto = altFoto; else delete ziel.bonFoto; save(); renderUeber(); toast('Foto zu groß für den Speicher, nicht gespeichert'); return; } renderUeber(); toast('Bon-Foto gespeichert'); }
       };
       img.src = reader.result;
     };
@@ -1726,12 +1808,15 @@ document.getElementById('listen').addEventListener('click', e => {
   const wahl = localStorage.getItem('einkauf.theme') || 'system';
   function anwenden(w){
     const html = document.documentElement;
-    if (w === 'system') html.removeAttribute('data-theme'); else html.setAttribute('data-theme', w);
+    // Auch bei „wie das Gerät“ ein festes Attribut setzen, sonst greifen die dunklen Farben nur teilweise
+    const sys = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    html.setAttribute('data-theme', w === 'system' ? sys : w);
     const b = document.getElementById('themeBtn');
     const dunkel = w === 'dark' || (w === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     if (b) b.textContent = dunkel ? '☀' : '☾';
   }
   anwenden(wahl);
+  if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); const neuAnw = () => { if ((localStorage.getItem('einkauf.theme') || 'system') === 'system') anwenden('system'); }; if (mq.addEventListener) mq.addEventListener('change', neuAnw); }
   const b = document.getElementById('themeBtn');
   if (b) b.addEventListener('click', () => {
     const jetzt = document.documentElement.getAttribute('data-theme');
