@@ -375,7 +375,7 @@ function renderListe(){
   lkZeichnen();
   document.getElementById('listen').innerHTML = html;
   const namen = [...new Set([...SEED_NAMEN, ...Object.keys(S.preise || {}), ...S.artikel.map(a => a.name), ...(S.katalog || []).map(k => k.name)])];
-  document.getElementById('vorschlaege').innerHTML = namen.map(n => `<option value="${esc(n)}">`).join('');
+  const dl = document.getElementById('vorschlaege'); if (dl) dl.innerHTML = namen.map(n => `<option value="${esc(n)}">`).join('');
 }
 let uiEdit = null, uiDel = null, uiFotoNeu = null;
 function letzterPreisVon(name){ const v = ((S.preise || {})[name] || []).slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || '')); if (v.length) return v[v.length - 1].preis; return Object.prototype.hasOwnProperty.call(KASSENPREISE, name) ? KASSENPREISE[name] : null; }
@@ -794,7 +794,6 @@ function renderListenWahl(){
 function renderAll(){
   renderListe(); renderCheck(); renderPreise(); renderUeber(); renderListenWahl(); renderAusgaben(); renderPreisTrend(); renderBudget(); renderZiele();
   const info = document.getElementById('listenInfo'); if (info) info.textContent = !S.aktiv ? 'Noch keine Liste gestartet' : (S.artikel.length ? `${S.artikel.filter(a => !a.erledigt).length} offen · ${S.artikel.filter(a => a.erledigt).length} im Korb` : 'Leer – wähle unten aus');
-  const hinzu = document.getElementById('hinzu-karte'); if (hinzu) hinzu.classList.add('hide');
   const ab = document.getElementById('abschluss-box'); if (ab) ab.classList.toggle('hide', !S.aktiv || S.ui.tab !== 'liste' || !S.artikel.some(a => a.erledigt));
   const vbox = document.getElementById('vorschlag-box'); if (vbox && !S.aktiv) vbox.innerHTML = '';
   if (typeof moveInd === 'function') requestAnimationFrame(moveInd);
@@ -958,16 +957,6 @@ document.addEventListener('click', e => { if (!e.target.closest || !e.target.clo
   document.getElementById('auswahlSuche').value = ''; renderCheck();
   save(); renderAll(); toast(teile.length === 1 ? teile[0] + ' hinzugefügt' : teile.length + ' Artikel hinzugefügt');
 });
-document.getElementById('add').addEventListener('click', () => {
-  const t = document.getElementById('neu').value.trim(); if (!t) return;
-  let regal = 'automatisch';
-  let anzahl = Math.max(1, Number(document.getElementById('anz').value) || 1); let name = t;
-  const m = t.match(/^(\d+)\s*x?\s+(.+)$/i); if (m) { anzahl = Number(m[1]); name = m[2]; }
-  regal = erkenneRegal(name);
-  S.artikel.push({ id: uid(), name, anzahl, menge: '', regal, erledigt: false, preise: [], letzterPreis: null });
-  document.getElementById('neu').value = ''; document.getElementById('anz').value = '1'; save(); renderAll();
-});
-document.getElementById('neu').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('add').click(); });
 document.getElementById('abschluss').addEventListener('click', abschliessen);
 document.getElementById('vorschlag-box').addEventListener('click', e => {
   const el = e.target.closest('[data-act="vorschlag"]'); if (!el) return;
