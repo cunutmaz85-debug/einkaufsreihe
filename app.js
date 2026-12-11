@@ -17,7 +17,7 @@ const PROTO_NAMEN = ['__proto__','constructor','prototype','tostring','valueof',
 function protoName(n){ return PROTO_NAMEN.includes(String(n || '').trim().toLowerCase()); }
 // Feldprüfung: nur bekannte Felder mit passendem Typ werden übernommen
 const FELD_ARRAY = ['artikel','katalog','einkaeufe','listen','regale','geloescht','vorwahlAus','filialen'];
-const FELD_OBJ = ['preise','filialPreise','eigeneFotos','angebote','zuordnung','reiheProLaden','synGelernt','ui','lieblingeZu'];
+const FELD_OBJ = ['preise','filialPreise','eigeneFotos','angebote','zuordnung','reiheProLaden','synGelernt','ui','lieblingeZu','fotos'];
 const FELD_STR = ['listenId','listenName','standort','ladenModus'];
 const FELD_BOOL = ['aktiv','wiederherV1'];
 const FELD_ANY = ['laden','budget','reiheAktuell','migriert','importiert'];
@@ -806,7 +806,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v168';
+const APP_VERSION = 'v169';
 function renderAll(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
@@ -912,6 +912,8 @@ document.getElementById('alleAuswahlBtn').addEventListener('click', () => {
 // ---------- Sicherung als Datei ----------
 function sicherungBereinigen(d){
   typSauber(d);
+  if (Array.isArray(d.katalog)) d.katalog = d.katalog.filter(k => k && typeof k.name === 'string' && !protoName(k.name));
+  if (Array.isArray(d.artikel)) d.artikel = d.artikel.filter(a => a && typeof a.name === 'string' && !protoName(a.name));
   if (!Array.isArray(d.einkaeufe)) d.einkaeufe = [];
   if (!Array.isArray(d.katalog)) d.katalog = [];
   const istBild = v => typeof v === 'string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) || /^images\/[A-Za-z0-9._-]+$/.test(v));
@@ -1644,6 +1646,7 @@ function katUmbenennen(alt, neu, bon){
   if (S.preise && S.preise[alt]) { S.preise[neu] = (S.preise[neu] || []).concat(S.preise[alt]); delete S.preise[alt]; }
   if (S.filialPreise && S.filialPreise[alt]) { S.filialPreise[neu] = Object.assign({}, S.filialPreise[alt], S.filialPreise[neu] || {}); delete S.filialPreise[alt]; }
   if (S.eigeneFotos && S.eigeneFotos[alt] !== undefined) { S.eigeneFotos[neu] = S.eigeneFotos[alt]; delete S.eigeneFotos[alt]; }
+  if (S.angebote && S.angebote[alt]) { S.angebote[neu] = S.angebote[alt]; delete S.angebote[alt]; }
   if (S.zuordnung) Object.keys(S.zuordnung).forEach(b => { if (S.zuordnung[b] === alt) S.zuordnung[b] = neu; });
   if (bon && bon !== neu) { S.zuordnung = S.zuordnung || {}; S.zuordnung[bon] = neu; }
   uiPosEdit = null; save(); renderAll(); toast('Umbenannt: ' + neu);
