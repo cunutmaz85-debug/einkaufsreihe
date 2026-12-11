@@ -939,3 +939,8 @@ html body .kat-zeile .kat-gruppe .kat-preis{position:relative !important;overflo
 html body .kat-zeile .kat-gruppe .kat-prozent{position:absolute !important;left:0;bottom:calc(100% + 6px);width:64px;height:19px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.92);font-size:12px;line-height:1;white-space:nowrap;pointer-events:none}
 html body .kat-zeile .kat-gruppe .kat-prozent .pfeil{margin-left:0;font-size:12px}
 html[data-theme="dark"] body .kat-zeile .kat-gruppe .kat-prozent{background:rgba(15,25,46,.88)}
+/* v180: Sorten-Feld oben links auf der Liste (wie das Preisfeld) */
+html body #listen .card .row button.sorte-tag.sorte-tag.sorte-tag{position:absolute !important;top:8px !important;left:14px !important;z-index:3 !important;height:19px !important;min-height:0 !important;min-width:0 !important;width:auto !important;padding:0 8px !important;margin:0 !important;border:0 !important;border-radius:999px !important;background:rgba(235,240,246,.92) !important;color:#2B3A55 !important;font-size:11px !important;font-weight:700 !important;line-height:19px !important;box-shadow:0 1px 3px rgba(0,0,0,.12) !important;cursor:pointer}
+html body .row .sorte-tag::before{content:"";position:absolute;inset:-12px -6px}
+html[data-theme="dark"] body #listen .card .row button.sorte-tag.sorte-tag.sorte-tag{background:rgba(235,240,246,.92) !important;color:#2B3A55 !important}
+html body .row .sorte-tag ~ .guenstiger{left:auto;right:12px}

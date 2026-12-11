@@ -48,3 +48,5 @@ Diese Antworten gelten für alle Runden. Das Team setzt sie um und fragt nicht e
 - **Alle bisherigen Einkäufe:** Lidl.
 
 - **Sorten (11.12.2026):** Sorten/Größen erscheinen nicht als eigene Artikel, sondern unter dem Grundartikel (z. B. Apfel Braeburn → Apfel). Die Bon-Namen bleiben im Preisverlauf sichtbar.
+
+- **Sorten-Feld (11.12.2026):** Sorten wie Milch 1,5 % / 3,5 % stehen in der Auswahl nur als Grundartikel. Auf der Liste zeigt ein Feld oben links die Sorte, Antippen schaltet um. Die zuletzt gewählte Sorte wird beim nächsten Mal übernommen.

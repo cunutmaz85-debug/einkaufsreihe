@@ -107,3 +107,6 @@ Status: **bestätigt** = im Code und/oder im Test nachgewiesen. **offen** = nur 
 ## v179
 - 12 Sorten/Größen unter dem Grundartikel zusammengefasst (Apfel Braeburn→Apfel, Lachs (4 Portionen)→Lachs, Gouda mittelreif→Gouda, Joghurt Natur→Joghurt, H-Milch 2x→H-Milch u. a.).
 - Neue Nutzer: letzter bekannter Preis pro Artikel als Startpreis (über 40 Artikel statt 22).
+
+## v180
+- Sorten-Feld auf der Liste (Milch 1,5 % / 3,5 %), Sorten in der Auswahl unter dem Grundartikel, letzte Sorte wird gemerkt.

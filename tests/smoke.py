@@ -107,7 +107,7 @@ with sync_playwright() as p:
     pruefe("Bon: Summe mit Pfand und Rabatt stimmt", abs(summe_pos + r["pfand"] + r["rabatt"] - 4.01) < 0.005, f"{summe_pos} + {r['pfand']} + {r['rabatt']}")
     pruefe("Bon: Kilopreis gespeichert", any(x["bon"] == "Bananen" and x.get("kgPreis") == 2.99 for x in r["positionen"]), str(r["positionen"]))
     z = pg.evaluate("() => ['Gouda jung 400g','Milch 3,5% 1l','Rinderhackfleisch','Kräuterbutter'].map(n => bonNameFuer(n, S.katalog, {}))")
-    pruefe("Bon-Zuordnung nimmt den genauesten Artikel", z == ["Gouda", "Milch frisch 3,5%", "Hackfleisch", "Butter"], str(z))
+    pruefe("Bon-Zuordnung nimmt den genauesten Artikel", z == ["Gouda", "Milch 3,5 %", "Hackfleisch", "Butter"], str(z))
     pg.evaluate("""() => { S.aktiv = true; S.artikel = []; S.ui.tab = 'liste'; zuKatalog('Testkäse R3'); const k = S.katalog.find(x => x.name === 'Testkäse R3');
       zuListe(k.name, k.regal); renderAll(); haken(S.artikel[0].id); }""")
     pg.wait_for_timeout(200)
@@ -180,6 +180,14 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(3000)
     r = pg.evaluate("() => ['Banane','Birne','Ei'].filter(n => S.katalog.some(k => k.name === n))")
     pruefe("v177: Gelöschte umbenannte Artikel bleiben gelöscht", r == [], str(r))
+    r = pg.evaluate("""() => { S.artikel = []; S.ui.tab = 'liste'; const m = S.katalog.find(k => k.name === 'Milch'); zuListe(m.name, m.regal); save(); renderAll();
+      const a = S.artikel[0]; const vorher = a.name; const sichtbar = !!document.querySelector('[data-act="sorte"]');
+      const imKatalogVersteckt = !document.querySelector('#checkliste [data-kat="' + (S.katalog.find(k => k.name === 'Milch 3,5 %') || {}).id + '"]');
+      sorteWechseln(a.id); return [vorher, S.artikel[0].name, sichtbar, imKatalogVersteckt]; }""")
+    pruefe("v180: Milch-Sorte per Feld umschalten", r == ["Milch 1,5 %", "Milch 3,5 %", True, True], str(r))
+    pg.reload(); pg.wait_for_timeout(3000)
+    r = pg.evaluate("() => { S.artikel = []; const m = S.katalog.find(k => k.name === 'Milch'); zuListe(m.name, m.regal); return S.artikel[0].name; }")
+    pruefe("v180: Zuletzt gewählte Sorte wird übernommen", r == "Milch 3,5 %", str(r))
     pg.evaluate("() => localStorage.clear()"); pg.reload(); pg.wait_for_timeout(3000)
     r = pg.evaluate("() => ['Bananen','Zitronen','Äpfel','Eier','Kekse'].filter(n => S.katalog.some(k => k.name === n)).concat(['Banane','Zitrone','Apfel','Ei','Keks'].filter(n => !S.katalog.some(k => k.name === n)))")
     pruefe("v176: Namen in Einzahl", r == [], str(r))
