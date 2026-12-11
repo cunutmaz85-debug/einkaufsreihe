@@ -59,3 +59,9 @@
 - **Auswahl-Kachel:** Kein „+“ mehr. Rechts der Stift (Bearbeiten). Antippen der Kachel setzt den Artikel auf die Liste; erst dann erscheint der grüne Haken (gleiches Symbol wie bisher).
 - **Bearbeiten-Formular:** Dort lassen sich auch die Sorten des Artikels bearbeiten (hinzufügen/entfernen).
 - **Sorten-Aufklapper:** Hintergrund wie die Fläche, auf der die Kacheln liegen. Bei Artikeln mit Sorten steht der Name oben, „Sorten ▾“ unten; die Überschrift „Sorte für …“ entfällt.
+
+## 11.12.2026 (Design-Richtung)
+
+- **Redesign-Konzepte A/B/C (Figma):** abgelehnt – „sieht aus wie Bring!“. Die App soll sich von der Konkurrenz abheben; Claude soll selbst das beste Design und den besten Aufbau finden.
+- **Produktfotos:** groß bleiben wie heute.
+- **Laden-Liste:** „Einkauf starten ›“ nur als Text, die ganze Karte ist der Knopf.
