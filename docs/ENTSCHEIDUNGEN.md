@@ -51,3 +51,11 @@
 - **Neue Fotos:** Alle 9 über Figma erzeugen (Mais (Dose), Mayonnaise, Mehl, Nudeln, Zucker, Backmischung, Waschmittel, Butterkäse, Rinder-Minutensteaks); nur passende einbauen.
 - **Übersicht:** Umschalter Woche / Monat / Gesamt, je Zeitraum eine Zeile mit Summe („KW 49 · 2.–8. Dez · 84,20 €“), Aufklappen zeigt Ausgaben nach Regal. Zwei-Wochen-Ansicht und getrennter Regal-Block entfallen.
 - **Weitere Wünsche (ohne Rückfrage umgesetzt):** kein grüner Rand links an gewählten Auswahl-Kacheln; Korb-Zeile aufgeräumt (einheitliche Knöpfe, Preis klar beschriftet); Sorten lassen sich entfernen, ohne Sorten verschwindet das Sorten-Menü; Wurst und Aufschnitt (Wiener Würstchen, Salami, Schinken, Mettwurst, Leberwurst, Fleischwurst, Bockwurst, Bacon) ins Regal Fleisch; Fleisch-Fotos nochmals geprüft.
+
+## 11.12.2026 (v175, Rückmeldung nach v174)
+
+- **Fotos:** 4 weitere Fotos über Figma (Rohschinken, Räucherlachs, Schinkenwürfel, Kochschinken), vorher geprüft: kein passendes Bild im Projekt.
+- **Laden-Liste (Listenansicht der Läden, nicht das Karussell):** Kein eigener Knopf „Rewe-Einkauf starten“ mehr; nur ein kleiner Text rechts unten in der Karte, die ganze Karte samt Bild ist antippbar.
+- **Auswahl-Kachel:** Kein „+“ mehr. Rechts der Stift (Bearbeiten). Antippen der Kachel setzt den Artikel auf die Liste; erst dann erscheint der grüne Haken (gleiches Symbol wie bisher).
+- **Bearbeiten-Formular:** Dort lassen sich auch die Sorten des Artikels bearbeiten (hinzufügen/entfernen).
+- **Sorten-Aufklapper:** Hintergrund wie die Fläche, auf der die Kacheln liegen. Bei Artikeln mit Sorten steht der Name oben, „Sorten ▾“ unten; die Überschrift „Sorte für …“ entfällt.
