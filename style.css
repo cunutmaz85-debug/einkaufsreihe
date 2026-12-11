@@ -1193,7 +1193,7 @@ html[data-theme="dark"] body #listen .card .row.done > .korb-preis > button.prei
 html body #listen .card .row.done > .korb-preis > .preis-eingabe{height:30px !important;min-height:30px !important}
 html body #listen .card .row.done .name{max-width:calc(82% - 26px) !important;padding-right:0 !important}
 html body #listen .card .row.done > button.korb-zurueck{position:absolute !important;right:14px !important;top:50% !important;transform:translateY(-50%) !important;margin:0 !important;width:28px !important;height:28px !important;min-width:28px !important;max-width:28px !important;min-height:28px !important;max-height:28px !important;padding:0 !important;border-radius:999px !important;display:grid !important;place-items:center !important;background:#FFFFFF !important;color:#14213D !important;border:1px solid #D3DEEE !important;z-index:3 !important;overflow:visible !important}
-html body #listen .card .row.done > button.korb-zurueck::before{content:"";position:absolute;inset:-8px}
+html body #listen .card .row.done > button.korb-zurueck::before{content:"";position:absolute;inset:-9px}
 html body #listen .card .row.done > button.korb-zurueck .sym{width:16px !important;height:16px !important;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 html[data-theme="dark"] body #listen .card .row.done > button.korb-zurueck{background:#2C3A56 !important;color:#FFFFFF !important;border-color:rgba(205,225,250,.6) !important}
 
@@ -1206,17 +1206,57 @@ html body .faellig-karte[open] > summary .chevron{transform:rotate(0deg)}
 html body .faellig-karte > summary:focus-visible{outline:3px solid #1A6496;outline-offset:2px;border-radius:10px}
 html body .faellig-karte .faellig-info{font-size:13px;margin:0 0 8px}
 html body .faellig-karte .faellig-chips{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:12px}
-html body .faellig-karte .faellig-chips .mini-chip{min-height:40px}
+html body .faellig-karte .faellig-chips button.mini-chip{min-height:40px !important;height:40px !important;padding:0 12px !important;font-size:14px !important;display:inline-flex !important;align-items:center}
 
 /* v174: Sorten bearbeiten – kleiner Knopf im Kopf, im Modus „Bearbeiten“ hat jede Sorte ein × */
 html body .sorten-kopf{gap:8px}
 html body .sorten-kopf .sorten-titel{flex:1 1 auto;min-width:0}
-html body .sorten-wahl button.sorten-bearb{height:28px !important;min-height:28px !important;max-height:28px !important;width:auto !important;min-width:0 !important;padding:0 10px !important;font-size:12px !important;font-weight:700 !important;border-radius:999px !important;background:transparent !important;color:#1A6496 !important;border:1px solid rgba(26,100,150,.35) !important;box-shadow:none !important;position:relative;overflow:visible !important}
+html body .sorten-wahl button.sorten-bearb,html body #checkliste .sorten-wahl button.sorten-bearb,html body #listen .card .sorten-wahl button.sorten-bearb{height:28px !important;min-height:28px !important;max-height:28px !important;width:auto !important;min-width:0 !important;padding:0 10px !important;font-size:12px !important;font-weight:700 !important;border-radius:999px !important;background:transparent !important;color:#1A6496 !important;border:1px solid rgba(26,100,150,.35) !important;box-shadow:none !important;position:relative;overflow:visible !important}
 html body .sorten-wahl button.sorten-bearb::before{content:"";position:absolute;inset:-8px -2px}
-html body .sorten-wahl button.sorten-bearb.an{background:#1A6496 !important;color:#FFFFFF !important;border-color:#1A6496 !important}
-html[data-theme="dark"] body .sorten-wahl button.sorten-bearb{color:#9ED0F5 !important;border-color:rgba(158,208,245,.45) !important}
-html[data-theme="dark"] body .sorten-wahl button.sorten-bearb.an{background:#7CC0F0 !important;color:#0E1A30 !important;border-color:#7CC0F0 !important}
+html body .sorten-wahl button.sorten-bearb.an,html body #checkliste .sorten-wahl button.sorten-bearb.an,html body #listen .card .sorten-wahl button.sorten-bearb.an{background:#1A6496 !important;color:#FFFFFF !important;border-color:#1A6496 !important}
+html[data-theme="dark"] body .sorten-wahl button.sorten-bearb,html[data-theme="dark"] body #checkliste .sorten-wahl button.sorten-bearb,html[data-theme="dark"] body #listen .card .sorten-wahl button.sorten-bearb{color:#9ED0F5 !important;border-color:rgba(158,208,245,.45) !important}
+html[data-theme="dark"] body .sorten-wahl button.sorten-bearb.an,html[data-theme="dark"] body #checkliste .sorten-wahl button.sorten-bearb.an,html[data-theme="dark"] body #listen .card .sorten-wahl button.sorten-bearb.an{background:#7CC0F0 !important;color:#0E1A30 !important;border-color:#7CC0F0 !important}
 html body .sorten-wahl .sorten-bearb-info{font-size:12px;margin:0 0 6px}
-html body .sorten-wahl button.sorte-chip.sorte-weg{display:inline-flex !important;align-items:center;gap:6px;padding:0 6px 0 12px !important}
+html body .sorten-wahl button.sorte-chip.sorte-weg,html body #checkliste .sorten-wahl button.sorte-chip.sorte-weg,html body #listen .sorten-wahl button.sorte-chip.sorte-weg{display:inline-flex !important;align-items:center;gap:6px;padding:0 6px 0 12px !important}
 html body .sorten-wahl button.sorte-chip.sorte-weg .sorte-x{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:999px;background:rgba(194,38,44,.12);color:#C2262C;font-size:15px;font-weight:800;line-height:1}
 html[data-theme="dark"] body .sorten-wahl button.sorte-chip.sorte-weg .sorte-x{background:rgba(255,140,140,.18);color:#FF9C9C}
+
+/* v174 (Punkt 9): Sorten klappen IN der Kachel auf – ein zusammenhängendes Feld, Ecken unten erst am Ende rund */
+html body .kachel-auf{position:relative;border-radius:12px;background:#E6EDF7;margin:1px 0;overflow:hidden;isolation:isolate}
+html[data-theme="dark"] body .kachel-auf{background:#2E3D5C}
+html body .kachel-auf > .row{border-bottom:0 !important;background:transparent !important;box-shadow:none !important}
+html body .kachel-auf > .row.hat-foto::before,html body .kachel-auf > .kat-zeile::before{border-radius:12px 0 0 0 !important}
+html body .kachel-auf > .row:not(.hat-foto)::before{border-radius:12px 0 0 0 !important}
+html body .kachel-auf > .sorten-auf{display:grid;grid-template-rows:1fr}
+html body .kachel-auf > .sorten-auf > .sorten-auf-innen{min-height:0;overflow:hidden}
+html body .kachel-auf > .sorten-auf.anim{animation:sortenAuf .2s ease-out}
+@keyframes sortenAuf{from{grid-template-rows:0fr;opacity:0}to{grid-template-rows:1fr;opacity:1}}
+@media (prefers-reduced-motion: reduce){html body .kachel-auf > .sorten-auf.anim{animation:none}}
+html body .kachel-auf .sorten-wahl,#checkliste .kachel-auf .sorten-wahl,#listen .kachel-auf .sorten-wahl{margin:0 !important;padding:8px 14px 12px !important;border:0 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important}
+html body .kachel-auf .sorten-titel{opacity:.85}
+
+/* v174: Übersicht – Ausgaben mit Umschalter Woche / Monat / Gesamt */
+html body #ausgaben .zr-wahl.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:3px;margin:2px 0 12px;border-radius:14px;background:var(--well);border:1px solid var(--edge);flex-wrap:nowrap}
+html body #ausgaben .zr-wahl.seg .zr-btn{min-height:44px !important;height:44px !important;margin:0 !important;padding:0 6px !important;border:0 !important;border-radius:11px !important;background:transparent !important;box-shadow:none !important;color:var(--ink) !important;font-size:15px !important;font-weight:700 !important;width:100% !important;transform:none !important}
+html body #ausgaben .zr-wahl.seg .zr-btn.on{background:var(--card,#fff) !important;color:#14213D !important;box-shadow:0 1px 4px rgba(20,33,61,.18) !important}
+html[data-theme="dark"] body #ausgaben .zr-wahl.seg .zr-btn{color:#EAF1FF !important}
+html[data-theme="dark"] body #ausgaben .zr-wahl.seg .zr-btn.on{background:#4FA6E3 !important;color:#06223A !important}
+html body #ausgaben .aus-zeile{border-bottom:1px solid var(--edge);padding:2px 0 8px}
+html body #ausgaben .aus-zeile:last-child{border-bottom:0}
+html body #ausgaben button.aus-kopf{display:flex !important;align-items:center;gap:8px;width:100% !important;min-height:44px !important;height:auto !important;padding:4px 0 !important;margin:0 !important;border:0 !important;background:transparent !important;box-shadow:none !important;border-radius:8px !important;color:var(--ink) !important;font:inherit;font-size:15px !important;text-align:left;transform:none !important;cursor:pointer}
+html body #ausgaben .aus-label{flex:1 1 auto;min-width:0;font-weight:600}
+html body #ausgaben .aus-summe{flex:0 0 auto;font-variant-numeric:tabular-nums;font-size:15px}
+html body #ausgaben .aus-kopf .chevron{width:18px;height:18px;flex:0 0 auto;transform:rotate(-90deg);transition:transform .2s;color:var(--muted)}
+html body #ausgaben .aus-zeile.auf .aus-kopf .chevron{transform:rotate(0)}
+html body #ausgaben .aus-bar{height:6px}
+html body #ausgaben .aus-detail{margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:var(--well)}
+html body #ausgaben .aus-info{font-size:13px;color:var(--muted);margin:0 0 8px}
+html body #ausgaben .aus-info .preis-fehlt{color:var(--bad)}
+html body #ausgaben .aus-regal{margin:0 0 8px}
+html body #ausgaben .aus-regal-kopf{display:flex;justify-content:space-between;font-size:14px;margin:0 0 3px}
+html body #ausgaben .aus-regal .bar{height:6px;background:rgba(20,33,61,.08)}
+html[data-theme="dark"] body #ausgaben .aus-regal .bar{background:rgba(234,241,255,.12)}
+html body #ausgaben button.aus-alle{width:100%;margin-top:8px}
+@media (prefers-reduced-motion: reduce){html body #ausgaben .aus-kopf .chevron,html body .faellig-karte > summary .chevron{transition:none}}
+/* Pfeil im Sorten-Hinweis zeigt nach oben, solange die Kachel aufgeklappt ist */
+html body .kachel-auf .sorten-hinweis .chevron,html body .kachel-auf .sorte-pill .chevron{transform:rotate(180deg)}

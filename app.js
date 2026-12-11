@@ -338,7 +338,8 @@ const ersterStart = (() => { try { return localStorage.getItem(KEY) === null; } 
 S = load();
 // v173 (X4): Browser bitten, die Daten nicht bei Speicherknappheit oder Nichtnutzung zu räumen (Safari)
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
-const eur = v => (Number(v) || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+const EUR_FORMAT = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }); // v174: einmal anlegen (toLocaleString je Aufruf war in der Übersicht teuer)
+const eur = v => EUR_FORMAT.format(Number(v) || 0);
 const pct = v => (v > 0 ? '+' : '') + (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' %';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // v173 (A3): ein Zeitgeber für alle Toasts; Pause, solange Finger/Maus oder Fokus auf dem Toast ist. Kein onclick bleibt hängen.
@@ -508,6 +509,22 @@ function phIcon(regal, name){ return `<span class="ph-icon" aria-hidden="true">$
 // v166: Sorten
 let uiSorten = null, uiSorteEingabe = false, uiListeSorte = null, uiListeEingabe = false;
 let uiSortenBearb = false; // v174: Sorten-Menü im Bearbeiten-Modus (× an jeder Sorte)
+// v174 (Punkt 9): Die Sorten klappen IN der Kachel auf – Kachel und Sorten bilden ein gemeinsames Feld (.kachel-auf).
+// uiSortenAnim: nur beim Öffnen einmal die Höhe animieren (nicht bei jedem Neuzeichnen).
+let uiSortenAnim = false;
+function sortenAufHtml(id, zeile, inhalt){ const anim = uiSortenAnim; uiSortenAnim = false; return `<div class="kachel-auf" data-kachel-auf="${esc(id)}">${zeile}<div class="sorten-auf${anim ? ' anim' : ''}"><div class="sorten-auf-innen">${inhalt}</div></div></div>`; }
+function wenigBewegung(){ try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+// Zuklappen: Zustand sofort setzen (fertig), aber erst nach der Höhen-Animation neu zeichnen
+function sortenZuklappen(fertig){
+  const el = document.querySelector('.kachel-auf .sorten-auf');
+  if (!el || wenigBewegung()) { fertig(); return; }
+  const h = el.getBoundingClientRect().height;
+  el.classList.remove('anim'); el.style.height = h + 'px'; el.style.overflow = 'hidden'; void el.offsetHeight;
+  el.style.transition = 'height .2s ease, opacity .16s ease'; el.style.height = '0px'; el.style.opacity = '0';
+  const k = el.closest('.kachel-auf'); if (k) k.classList.add('zu-geht');
+  let ok = false; const f = () => { if (ok) return; ok = true; fertig(); };
+  el.addEventListener('transitionend', e => { if (e.propertyName === 'height') f(); }); setTimeout(f, 260);
+}
 function sortenBearbKnopf(){ return `<button class="sorten-bearb${uiSortenBearb ? ' an' : ''}" data-sorten-bearb="1" aria-pressed="${uiSortenBearb}">${uiSortenBearb ? 'Fertig' : 'Bearbeiten'}</button>`; }
 function sortenWegChips(basis){ const l = sortenAlle(basis); return `${l.map(x => `<button class="sorte-chip sorte-weg" data-sorte-weg="${esc(x)}" data-sorte-weg-basis="${esc(basis)}" aria-label="Sorte ${esc(x)} entfernen">${esc(x)}<span class="sorte-x" aria-hidden="true">×</span></button>`).join('')}`; }
 function sortenBearbHinweis(){ return '<div class="muted sorten-bearb-info">Tippe auf eine Sorte, um sie zu entfernen.</div>'; }
@@ -608,7 +625,8 @@ function katRowHtml(k, gewaehlt, mitPreis){
   const punktLabel = gewaehlt ? `${k.name} von der Liste nehmen` : (sorten ? `Sorte für ${k.name} wählen` : `${k.name} auf die Liste`);
   const stift = `<button type="button" class="kat-stift" data-kat-act="bearbeiten" data-kat="${esc(k.id)}" aria-label="${esc(k.name)} bearbeiten" title="Bearbeiten (oder lange drücken)"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button>`;
   const punkt = `<button type="button" class="kat-btn kat-punkt" aria-label="${esc(punktLabel)}"${sorten && !gewaehlt ? ` aria-expanded="${uiSorten === k.id}"` : ` aria-pressed="${gewaehlt ? 'true' : 'false'}"`}>${gewaehlt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>'}</button>`;
-  return `<div class="row kat-zeile${klasse}${gewaehlt ? ' gewaehlt' : ''}${sorten ? ' mit-sorten' : ''}${angebotAktiv ? ' mit-angebot' : ''}"${stil} data-kat="${esc(k.id)}">${foto ? '' : phIcon(k.regal, k.name)}${stift}${hinweis}<div class="name"><b>${esc(k.name)}</b></div>${angebotTeil}<span class="kat-gruppe">${anz > 1 ? `<span class="kat-anz" aria-label="${anz} Stück auf der Liste">×${anz}</span>` : ''}${punkt}</span></div>` + (uiSorten === k.id && sorten ? sortenWahlHtml(k) : '');
+  const zeile = `<div class="row kat-zeile${klasse}${gewaehlt ? ' gewaehlt' : ''}${sorten ? ' mit-sorten' : ''}${angebotAktiv ? ' mit-angebot' : ''}"${stil} data-kat="${esc(k.id)}">${foto ? '' : phIcon(k.regal, k.name)}${stift}${hinweis}<div class="name"><b>${esc(k.name)}</b></div>${angebotTeil}<span class="kat-gruppe">${anz > 1 ? `<span class="kat-anz" aria-label="${anz} Stück auf der Liste">×${anz}</span>` : ''}${punkt}</span></div>`;
+  return uiSorten === k.id && sorten ? sortenAufHtml(k.id, zeile, sortenWahlHtml(k)) : zeile;
 }
 const FOTO_ICON = '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const BILDER = [
@@ -654,10 +672,13 @@ let FOTO_FIX = {};
 function FOTO(a){
   const n = a && a.name;
   if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, n)) return S.eigeneFotos[n] || null;
-  const direkt = fotoRoh(a); if (direkt) return direkt;
+  // v174: Bei Sorten zählt die grobe Namens-Regel (kachelFuer, oft kleine Bon-Ausschnitte) erst ganz zum Schluss –
+  // vorher kommen ein eigenes Bild der Sorte, ihr alter Name und das Bild des Grundartikels.
+  const st = sorteTeile(n);
+  const direkt = fotoRoh(a, !!st); if (direkt) return direkt;
   const alt = Object.keys(SORTEN_ZUSAMMEN).find(k => SORTEN_ZUSAMMEN[k] === n); if (alt) { const f = fotoRoh({ name: alt }); if (f) return f; }
   if (Object.prototype.hasOwnProperty.call(FOTO_ALIAS, n)) { const f = fotoRoh({ name: FOTO_ALIAS[n] }); if (f) return f; }
-  const st = sorteTeile(n); if (st) return FOTO({ name: st.basis });
+  if (st) { const b = FOTO({ name: st.basis }); if (b) return b; return kachelFuer(n) || null; }
   return null;
 }
 // v172: KI-Bilder (Figma) für Artikel ohne Bild, aus dem früheren Zweig übernommen
@@ -672,7 +693,7 @@ function fotoAusListe(n){
 }
 // v174: neue, scharfe Fotos – Vorrang direkt nach den eigenen Fotos; Sorten ohne eigenes Bild erben sie über FOTO()
 const FOTO_174 = {"Mais (Dose)": "images/7013b87238a7.jpg", "Mayonnaise": "images/a3d61d22940c.jpg", "Mehl": "images/917af6e856fe.jpg", "Nudeln": "images/0fdcb4f47d28.jpg", "Zucker": "images/7580e4f54df4.jpg", "Backmischung": "images/e4440648b57b.jpg", "Waschmittel": "images/3002a93ec8d8.jpg", "Butterkäse": "images/eabae26a498b.jpg", "Rinder-Minutensteaks": "images/de311ecd0374.jpg"};
-function fotoRoh(a){ if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, a.name)) return S.eigeneFotos[a.name] || null; { const ef = fotoAusListe(a.name); if (ef) return ef; } if (Object.prototype.hasOwnProperty.call(FOTO_174, a.name)) return FOTO_174[a.name]; if (Object.prototype.hasOwnProperty.call(NEU_FOTOS, a.name)) return NEU_FOTOS[a.name]; if (Object.prototype.hasOwnProperty.call(FOTO_FIX, a.name)) return FOTO_FIX[a.name]; return NEU_FOTOS[a.name] || EINGEBETTET[a.name] || KACHELN_R3[a.name] || KACHELN[a.name] || kachelFuer(a.name) || KI_BILDER[a.name] || null; }
+function fotoRoh(a, ohneRegel){ if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, a.name)) return S.eigeneFotos[a.name] || null; { const ef = fotoAusListe(a.name); if (ef) return ef; } if (Object.prototype.hasOwnProperty.call(FOTO_174, a.name)) return FOTO_174[a.name]; if (Object.prototype.hasOwnProperty.call(NEU_FOTOS, a.name)) return NEU_FOTOS[a.name]; if (Object.prototype.hasOwnProperty.call(FOTO_FIX, a.name)) return FOTO_FIX[a.name]; return NEU_FOTOS[a.name] || EINGEBETTET[a.name] || KACHELN_R3[a.name] || KACHELN[a.name] || (ohneRegel ? null : kachelFuer(a.name)) || KI_BILDER[a.name] || null; }
 let FOTOS = {};
 try { FOTOS = JSON.parse(localStorage.getItem('einkauf.fotos') || '{}'); } catch (e) { FOTOS = {}; }
 function fotoSpeichern(){ try { localStorage.setItem('einkauf.fotos', JSON.stringify(FOTOS)); } catch (e) { toast('Speicher voll – Foto zu groß'); } }
@@ -718,7 +739,8 @@ function rowHtml(a, mitSteuerung){
   // v173 (B7/U-H2): die ganze Zeile als echter Knopf (liegt unter Name und Bedienelementen), Enter/Leertaste hakt ab
   const anzText = Math.max(1, Math.round(Number(n) || 1));
   const haupt = `<button type="button" class="row-haupt" data-haupt="${esc(a.id)}" aria-pressed="${a.erledigt ? 'true' : 'false'}" aria-label="${esc(a.name)}${anzText > 1 ? ', ' + anzText + ' Stück' : ''}${a.menge ? ', ' + esc(a.menge) : ''} – im Korb"></button>`;
-  return `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}"${hint} data-row="${esc(a.id)}">${haupt}${sortePill}${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${bild}<div class="name"><b aria-hidden="true">${esc(sortePill ? basisName : a.name)}</b>${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${(() => { if (a.erledigt) return '<span class="kat-rechts kat-leer"></span>' + (preisTeil ? '<span class="korb-preis">' + preisTeil + '</span>' : ''); /* v173 (B5): Preis im Korb neben dem Namen */ let lpz = letzterPreisVon(a.name); if (lpz == null && hatSorten(basisName)) lpz = letzterPreisVon(gruppenPreisName(basisName)); return lpz != null ? `<span class="kat-preis kat-rechts">${eur(lpz)}</span>` : '<span class="kat-rechts kat-leer"></span>'; })()}${rechts}</div>` + (sortePill && uiListeSorte === a.id ? listeSortenHtml(a) : '');
+  const zeileHtml = `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}"${hint} data-row="${esc(a.id)}">${haupt}${sortePill}${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${bild}<div class="name"><b aria-hidden="true">${esc(sortePill ? basisName : a.name)}</b>${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${(() => { if (a.erledigt) return '<span class="kat-rechts kat-leer"></span>' + (preisTeil ? '<span class="korb-preis">' + preisTeil + '</span>' : ''); /* v173 (B5): Preis im Korb neben dem Namen */ let lpz = letzterPreisVon(a.name); if (lpz == null && hatSorten(basisName)) lpz = letzterPreisVon(gruppenPreisName(basisName)); return lpz != null ? `<span class="kat-preis kat-rechts">${eur(lpz)}</span>` : '<span class="kat-rechts kat-leer"></span>'; })()}${rechts}</div>`;
+  return sortePill && uiListeSorte === a.id ? sortenAufHtml(a.id, zeileHtml, listeSortenHtml(a)) : zeileHtml;
 }
 function anzahlAendern(id, d){
   const a = S.artikel.find(x => x.id === id); if (!a) return;
@@ -812,13 +834,14 @@ let uiPreisAuf = null;
 let uiEinstOffen = false;
 // v173 (B10): geöffnete Gruppen in „Letzte Einkäufe“ bleiben beim Neuzeichnen offen
 const uiUeberOffen = new Set();
-document.getElementById('einkaeufe').addEventListener('toggle', e => { const k = e.target && e.target.dataset && e.target.dataset.offenKey; if (!k) return; if (e.target.open) uiUeberOffen.add(k); else uiUeberOffen.delete(k); }, true);
+document.getElementById('einkaeufe').addEventListener('toggle', e => { const k = e.target && e.target.dataset && e.target.dataset.offenKey; if (!k) return; if (e.target.open) uiUeberOffen.add(k); else uiUeberOffen.delete(k); if (k === 'zuordnen' && e.target.open && !e.target.querySelector('.zuordnen-liste')) renderUeber(); }, true); // v174: Bon-Posten (mit teurer Ähnlichkeitssuche) erst beim Aufklappen zeichnen
 // v173 (B10/U-N3): „KW 9 · 23.02.–01.03.“ statt „2026-KW09“
 function kwText(k){ const m = /^(\d{4})-KW(\d{2})$/.exec(k); if (!m) return k; const jahr = Number(m[1]), w = Number(m[2]); const j4 = new Date(Date.UTC(jahr, 0, 4)); const mo = new Date(j4); mo.setUTCDate(j4.getUTCDate() - ((j4.getUTCDay() || 7) - 1) + (w - 1) * 7); const so = new Date(mo); so.setUTCDate(mo.getUTCDate() + 6); const f = x => String(x.getUTCDate()).padStart(2, '0') + '.' + String(x.getUTCMonth() + 1).padStart(2, '0') + '.'; return 'KW ' + w + ' · ' + f(mo) + '–' + f(so); }
 function renderUeber(){
   const eins = [...S.einkaeufe].filter(x => x.datum).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
-  const katNamen = new Set((S.katalog || []).map(k => k.name));
-  const regalVon = n => { const k = (S.katalog || []).find(x => x.name === n); return k ? k.regal : ''; };
+  const katRegal = new Map((S.katalog || []).map(k => [k.name, k.regal]));
+  const katNamen = katRegal;
+  const regalVon = n => katRegal.get(n) || '';
   const posZeile = (e, p, idx, mitLabel) => {
     const key = e.id + '|' + idx;
     const bekannt = katNamen.has(p.name);
@@ -838,7 +861,8 @@ function renderUeber(){
   const offen = [];
   eins.forEach(e => e.positionen.forEach((p, idx) => { if (!katNamen.has(p.name)) offen.push({ e, p, idx }); }));
   // v173 (B10/D18, U-N2): Bon-Posten ohne Zuordnung eingeklappt am Ende statt ganz oben
-  const offenHtml = offen.length ? `<details class="zuordnen-gruppe"${uiUeberOffen.has('zuordnen') ? ' open' : ''} data-offen-key="zuordnen"><summary class="laden-kopf">${offen.length} Bon-Posten zuordnen${CHEVRON}</summary><div class="muted" style="margin:0 0 6px">Diese Zeilen vom Kassenbon gehören noch zu keinem Artikel.</div><div class="einkauf-karte zuordnen-liste">${offen.map(o => posZeile(o.e, o.p, o.idx, false)).join('')}</div></details>` : '';
+  const zuordnenAuf = uiUeberOffen.has('zuordnen') || offen.some(o => uiPosEdit === o.e.id + '|' + o.idx);
+  const offenHtml = offen.length ? `<details class="zuordnen-gruppe"${zuordnenAuf ? ' open' : ''} data-offen-key="zuordnen"><summary class="laden-kopf">${offen.length} Bon-Posten zuordnen${CHEVRON}</summary><div class="muted" style="margin:0 0 6px">Diese Zeilen vom Kassenbon gehören noch zu keinem Artikel.</div>${zuordnenAuf ? `<div class="einkauf-karte zuordnen-liste">${offen.map(o => posZeile(o.e, o.p, o.idx, false)).join('')}</div>` : ''}</details>` : '';
   const manuellHtml = '';
   const karteFuer = e => {
         const offenDetail = uiEinkauf === e.id;
@@ -857,20 +881,7 @@ function renderUeber(){
   const listeHtml = eins.length ? Object.keys(gruppen).map(g => `<details class="laden-gruppe"${uiUeberOffen.has('laden:' + g) ? ' open' : ''} data-offen-key="${esc('laden:' + g)}"><summary class="laden-kopf">${esc(g)} · ${gruppen[g].length} ${gruppen[g].length === 1 ? 'Einkauf' : 'Einkäufe'}${CHEVRON}</summary>${gruppen[g].map(karteFuer).join('')}</details>`).join('') : '<div class="muted">Noch keine abgeschlossenen Einkäufe.</div>';
   document.getElementById('einkaeufe').innerHTML = manuellHtml + listeHtml + offenHtml;
   const bf = document.getElementById('bonFiliale'); if (bf) { const alt = bf.value; bf.innerHTML = filialenListe().map(f => `<option${f === alt ? ' selected' : ''}>${esc(f)}</option>`).join(''); }
-  const wochen = {};
-  S.einkaeufe.forEach(e => { const k = wochenSchluessel(e.datum); wochen[k] = (wochen[k] || 0) + einkaufSumme(e); });
-  const keys = Object.keys(wochen).sort().slice(-8);
-  const max = Math.max(1, ...keys.map(k => wochen[k]));
-  const zwei = {};
-  S.einkaeufe.forEach(e => { const d = new Date(e.datum + 'T00:00:00'); const tage = Math.floor(d / 86400000); const k = Math.floor(tage / 14); zwei[k] = (zwei[k] || 0) + einkaufSumme(e); });
-  const zkeys = Object.keys(zwei).sort((a, b) => a - b).slice(-6);
-  const zmax = Math.max(1, ...zkeys.map(k => zwei[k]));
-  document.getElementById('zweiwochen').innerHTML = zkeys.length
-    ? zkeys.map(k => { const von = new Date(Number(k) * 14 * 86400000); const bis = new Date(von.getTime() + 13 * 86400000); const f = x => x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }); return `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${f(von)} – ${f(bis)}</span><b>${eur(zwei[k])}</b></div><div class="bar"><i style="width:${(zwei[k] / zmax * 100).toFixed(0)}%"></i></div></div>`; }).join('')
-    : '<div class="muted">Noch keine Werte.</div>';
-  document.getElementById('wochen').innerHTML = keys.length
-    ? keys.map(k => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(kwText(k))}</span><b>${eur(wochen[k])}</b></div><div class="bar"><i style="width:${(wochen[k] / max * 100).toFixed(0)}%"></i></div></div>`).join('')
-    : '<div class="muted">Noch keine Wochenwerte.</div>';
+  // v174: „Wöchentlich“ und „Zweiwöchentlich“ sind in der neuen Ausgaben-Karte (renderAusgaben) aufgegangen
   const acht = new Date(); acht.setDate(acht.getDate() - 56);
   const zaehl = {};
   S.einkaeufe.filter(e => new Date(e.datum + 'T00:00:00') >= acht).forEach(e => e.positionen.forEach(p => { zaehl[p.name] = (zaehl[p.name] || 0) + 1; }));
@@ -1031,14 +1042,14 @@ document.getElementById('listen').addEventListener('change', e => {
 });
 document.getElementById('listen').addEventListener('click', e => {
   const lsa = e.target.closest('[data-lsorte-auf]');
-  if (lsa) { e.stopImmediatePropagation(); uiListeSorte = uiListeSorte === lsa.dataset.lsorteAuf ? null : lsa.dataset.lsorteAuf; uiListeEingabe = false; uiSortenBearb = false; renderAll(); return; }
+  if (lsa) { e.stopImmediatePropagation(); if (uiListeSorte === lsa.dataset.lsorteAuf) { uiListeSorte = null; uiListeEingabe = false; uiSortenBearb = false; sortenZuklappen(() => renderAll()); return; } uiListeSorte = lsa.dataset.lsorteAuf; uiListeEingabe = false; uiSortenBearb = false; uiSortenAnim = true; renderAll(); return; }
   const lsc = e.target.closest('[data-lsorte-id]');
   if (lsc) { e.stopImmediatePropagation(); listeSorteSetzen(lsc.dataset.lsorteId, lsc.dataset.lsorte || ''); return; }
   const lsn = e.target.closest('[data-lsorte-neu]');
   if (lsn) { e.stopImmediatePropagation(); uiListeEingabe = true; renderAll(); setTimeout(() => { const i = document.getElementById('sorteNeuListe'); if (i) i.focus(); }, 30); return; }
   const lso = e.target.closest('[data-lsorte-ok]');
   if (lso) { e.stopImmediatePropagation(); const i = document.getElementById('sorteNeuListe'); const t = i ? i.value.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) : ''; const la = S.artikel.find(x => x.id === lso.dataset.lsorteOk); if (t) listeSorteSetzen(lso.dataset.lsorteOk, la ? sorteNormal(basisName(la.name), t) : t); return; }
-  if (e.target.closest('[data-lsorte-zu]')) { e.stopImmediatePropagation(); uiListeSorte = null; uiListeEingabe = false; uiSortenBearb = false; renderAll(); return; }
+  if (e.target.closest('[data-lsorte-zu]')) { e.stopImmediatePropagation(); uiListeSorte = null; uiListeEingabe = false; uiSortenBearb = false; sortenZuklappen(() => renderAll()); return; }
   if (e.target.closest('#listen [data-sorten-bearb]')) { e.stopImmediatePropagation(); uiSortenBearb = !uiSortenBearb; uiListeEingabe = false; renderAll(); return; }
   const lsw = e.target.closest('#listen [data-sorte-weg]');
   if (lsw) { e.stopImmediatePropagation(); sorteEntfernen(lsw.dataset.sorteWegBasis, lsw.dataset.sorteWeg); return; }
@@ -1146,7 +1157,7 @@ function faelligBlock(){
   if (!S.aktiv) return '';
   const f = baldFaellig().slice(0, 8); // baldFaellig() lässt Artikel weg, die schon auf der Liste stehen
   if (!f.length) return '';
-  return `<details class="card faellig-karte"${uiFaelligOffen ? ' open' : ''}><summary class="faellig-kopf"><span>${f.length} Artikel bald fällig</span>${CHEVRON}</summary><div class="faellig-inhalt"><div class="muted faellig-info">Nach deinem Kaufrhythmus. Antippen setzt auf die Liste.</div><div class="faellig-chips">${f.map(x => `<button class="mini-chip" data-faellig="${esc(x.name)}" title="alle ${x.r.abstand} Tage, zuletzt vor ${x.r.seit} Tagen" aria-label="${esc(x.name)} auf die Liste, sonst alle ${x.r.abstand} Tage gekauft">${esc(x.name)} <span class="muted">· alle ${x.r.abstand} T.</span></button>`).join('')}</div></div></details>`;
+  return `<details class="card faellig-karte"${uiFaelligOffen ? ' open' : ''}><summary class="faellig-kopf"><span>${f.length} Artikel bald fällig</span>${CHEVRON}</summary><div class="faellig-inhalt"><div class="muted faellig-info">Nach deinem Kaufrhythmus. Antippen setzt auf die Liste.</div><div class="faellig-chips">${f.map(x => `<button class="mini-chip" data-faellig="${esc(x.name)}" title="alle ${x.r.abstand} Tage, zuletzt vor ${x.r.seit} Tagen" aria-label="${esc(x.name)} auf die Liste, sonst alle ${x.r.abstand} Tage gekauft"><span>${esc(x.name)}</span><span class="muted">&nbsp;· alle ${x.r.abstand} T.</span></button>`).join('')}</div></div></details>`;
 }
 document.getElementById('vorschlag-box').addEventListener('toggle', e => { if (e.target && e.target.classList && e.target.classList.contains('faellig-karte')) uiFaelligOffen = e.target.open; }, true);
 function vorschlaege(){
@@ -1173,7 +1184,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v173';
+const APP_VERSION = 'v174';
 // v173 (A13, aus bb3b37d): Bildschirm bleibt an, solange ein Einkauf läuft und Artikel offen sind (falls der Browser es kann)
 let wachSperre = null, wachAnfrage = false;
 async function wachHalten(){
@@ -1276,7 +1287,7 @@ document.getElementById('checkliste').addEventListener('click', e => {
   if (sn) { uiSorteEingabe = true; renderCheck(); setTimeout(() => { const i = document.getElementById('sorteNeuText'); if (i) i.focus(); }, 30); return; }
   const so = e.target.closest('[data-sorte-ok]');
   if (so) { sorteEigeneUebernehmen(); return; }
-  if (e.target.closest('[data-sorte-zu]')) { uiSorten = null; uiSorteEingabe = false; uiSortenBearb = false; renderCheck(); return; }
+  if (e.target.closest('[data-sorte-zu]')) { uiSorten = null; uiSorteEingabe = false; uiSortenBearb = false; sortenZuklappen(() => renderCheck()); return; }
   if (e.target.closest('[data-sorten-bearb]')) { uiSortenBearb = !uiSortenBearb; uiSorteEingabe = false; renderCheck(); return; }
   const sw = e.target.closest('[data-sorte-weg]');
   if (sw) { sorteEntfernen(sw.dataset.sorteWegBasis, sw.dataset.sorteWeg); return; }
@@ -1287,8 +1298,9 @@ document.getElementById('checkliste').addEventListener('click', e => {
   if (kS && hatSorten(kS.name)) {
     const drauf = sortenAufListe(kS.name);
     if (e.target.closest('.kat-punkt') && drauf.length) { const weg = new Set(drauf); const pos = S.artikel.map((a, i) => ({ a, i })).filter(x => weg.has(x.a)); S.artikel = S.artikel.filter(a => !weg.has(a)); uiSorten = null; save(); renderAll(); toastAktion(kS.name + ' von der Liste genommen', 'Rückgängig', () => artikelZurueck(pos)); return; }
-    uiSorten = uiSorten === kS.id ? null : kS.id; uiSorteEingabe = false; uiSortenBearb = false; renderCheck();
-    setTimeout(() => { const w = document.querySelector('.sorten-wahl'); if (w) w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60);
+    if (uiSorten === kS.id) { uiSorten = null; uiSorteEingabe = false; uiSortenBearb = false; sortenZuklappen(() => renderCheck()); return; }
+    uiSorten = kS.id; uiSorteEingabe = false; uiSortenBearb = false; uiSortenAnim = true; renderCheck();
+    setTimeout(() => { const w = document.querySelector('.kachel-auf') || document.querySelector('.sorten-wahl'); if (w) w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 230);
     return;
   }
   if (e.target.closest('.kat-punkt')) {
@@ -1600,33 +1612,59 @@ function moveInd() {
 }
 requestAnimationFrame(moveInd); window.addEventListener('resize', moveInd);
 // ---------- Ausgaben nach Regal ----------
-function renderAusgaben(){
-  const el = document.getElementById('ausgabenRegal'); if (!el) return;
-  const reg = {};
-  const regalVon = n => { const k = (S.katalog || []).find(x => x.name === n); return k ? k.regal : (n === 'Sonstiges' ? 'Sonstiges' : 'Ohne Regal'); };
-  const zeitEink = ausgabenImZeitraum();
-  zeitEink.forEach(e => e.positionen.forEach(p => { const r = regalVon(p.name); reg[r] = (reg[r] || 0) + (Number(p.preis) || 0); }));
-  const keys = Object.keys(reg).sort((a, b) => reg[b] - reg[a]);
-  const max = Math.max(1, ...keys.map(k => reg[k]));
-  const laeden = {}; zeitEink.forEach(e => { const l = e.laden || 'Ohne Laden'; laeden[l] = (laeden[l] || 0) + einkaufSumme(e); });
-  const lKeys = Object.keys(laeden).sort((a, b) => laeden[b] - laeden[a]);
-  const lMax = Math.max(1, ...lKeys.map(k => laeden[k]));
-  const ladenHtml = lKeys.length ? '<div class="muted" style="margin-bottom:6px">Nach Laden</div>' + lKeys.map(k => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(k)}</span><b>${eur(laeden[k])}</b></div><div class="bar"><i style="width:${(laeden[k] / lMax * 100).toFixed(0)}%"></i></div></div>`).join('') + '<div class="muted" style="margin:8px 0 6px">Nach Regal</div>' : '';
-  el.innerHTML = ausgabenZeitHtml() + ladenHtml + (keys.length ? keys.map(k => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(k)}</span><b>${eur(reg[k])}</b></div><div class="bar"><i style="width:${(reg[k] / max * 100).toFixed(0)}%"></i></div></div>`).join('') : '<div class="muted">Noch keine Einkäufe gespeichert.</div>');
-}
-// ---------- Zeitraum für Ausgaben, CSV-Export ----------
-var ausZeit = 'gesamt';
-function ausgabenImZeitraum(){
-  const h = heute(); const alle = S.einkaeufe || [];
-  if (ausZeit === 'gesamt') return alle;
-  if (ausZeit === 'woche') { const st = wochenStart(h); const en = new Date(st); en.setDate(en.getDate() + 7); return alle.filter(e => { const d = new Date((e.datum || '') + 'T00:00:00'); return d >= st && d < en; }); }
-  return alle.filter(e => String(e.datum || '').slice(0, 7) === h.slice(0, 7));
+// v174: Ausgaben – Umschalter Woche / Monat / Gesamt, je Zeitraum eine Zeile mit Summe (neueste zuerst).
+// Antippen klappt auf: Ausgaben nach Regal und Zahl der Einkäufe. Positionen ohne Preis zählen nicht mit (Hinweis).
+var ausZeit = 'woche';
+let uiAusOffen = null, uiAusAlle = false;
+const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const MON_KURZ = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+function isoWoche(datum){ const [y, m, t] = String(datum).split('-').map(Number); const d = new Date(Date.UTC(y, m - 1, t)); const tag = d.getUTCDay() || 7; const mo = new Date(d); mo.setUTCDate(d.getUTCDate() - tag + 1); d.setUTCDate(d.getUTCDate() + 4 - tag); const jahr = d.getUTCFullYear(); const w = Math.ceil(((d - Date.UTC(jahr, 0, 1)) / 86400000 + 1) / 7); return { jahr, w, mo }; }
+function tagMon(d, mitMonat){ return d.getUTCDate() + '.' + (mitMonat ? ' ' + MON_KURZ[d.getUTCMonth()] : ''); }
+function wochenLabel(jahr, w, mo){ const so = new Date(mo); so.setUTCDate(mo.getUTCDate() + 6); const gleich = mo.getUTCMonth() === so.getUTCMonth(); const bereich = gleich ? tagMon(mo, false) + '–' + tagMon(so, true) : tagMon(mo, true) + ' – ' + tagMon(so, true); return 'KW ' + w + (jahr !== Number(heute().slice(0, 4)) ? '/' + jahr : '') + ' · ' + bereich; }
+function datumLang(d){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? Number(m[3]) + '. ' + MON_KURZ[Number(m[2]) - 1] + ' ' + m[1] : ''; }
+// Zeiträume mit Summen: [{ key, label, summe, n, ohne, regale: {Regal: Betrag} }], neueste zuerst
+function ausgabenZeitraeume(modus){
+  const katRegal = new Map((S.katalog || []).map(k => [k.name, k.regal]));
+  const regalVon = n => katRegal.get(n) || (sorteTeile(n) && katRegal.get(sorteTeile(n).basis)) || (n === 'Sonstiges' ? 'Sonstiges' : 'Nicht zugeordnet');
+  const gr = new Map();
+  (S.einkaeufe || []).filter(e => e && /^\d{4}-\d{2}-\d{2}/.test(String(e.datum || ''))).forEach(e => {
+    let key, label, sort;
+    if (modus === 'woche') { const k = isoWoche(e.datum); key = k.jahr + '-W' + String(k.w).padStart(2, '0'); sort = k.mo.toISOString().slice(0, 10); if (!gr.has(key)) label = wochenLabel(k.jahr, k.w, k.mo); }
+    else if (modus === 'monat') { key = e.datum.slice(0, 7); sort = key; if (!gr.has(key)) label = MONATE[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4); }
+    else { key = 'gesamt'; sort = ''; }
+    let g = gr.get(key); if (!g) { g = { key, label, sort, summe: 0, n: 0, ohne: 0, regale: {}, von: e.datum, bis: e.datum }; gr.set(key, g); }
+    g.n++; if (e.datum < g.von) g.von = e.datum; if (e.datum > g.bis) g.bis = e.datum;
+    (e.positionen || []).forEach(p => { if (!p) return; if (p.ohnePreis) { g.ohne++; return; } const v = Number(p.preis) || 0; if (!v) return; g.summe += v; const r = regalVon(p.name); g.regale[r] = (g.regale[r] || 0) + v; });
+  });
+  const l = [...gr.values()].sort((a, b) => String(b.sort).localeCompare(String(a.sort)));
+  l.forEach(g => { if (g.key === 'gesamt') g.label = g.von === g.bis ? datumLang(g.von) : datumLang(g.von) + ' – ' + datumLang(g.bis); });
+  return l;
 }
 function ausgabenZeitHtml(){
-  return '<div class="zr-wahl" role="group" aria-label="Zeitraum">' + [['woche', 'Woche'], ['monat', 'Monat'], ['gesamt', 'Gesamt']].map(([k, l]) => `<button class="zr-btn${ausZeit === k ? ' on' : ''}" data-zr="${k}" type="button">${l}</button>`).join('') + '</div>';
+  return '<div class="zr-wahl seg" role="group" aria-label="Zeitraum">' + [['woche', 'Woche'], ['monat', 'Monat'], ['gesamt', 'Gesamt']].map(([k, l]) => `<button class="zr-btn${ausZeit === k ? ' on' : ''}" data-zr="${k}" type="button" aria-pressed="${ausZeit === k}">${l}</button>`).join('') + '</div>';
 }
-const ausEl = document.getElementById('ausgabenRegal');
-if (ausEl) ausEl.addEventListener('click', e => { const b = e.target.closest('[data-zr]'); if (!b) return; ausZeit = b.dataset.zr; renderAusgaben(); });
+function renderAusgaben(){
+  const el = document.getElementById('ausgaben'); if (!el) return;
+  const l = ausgabenZeitraeume(ausZeit);
+  const max = Math.max(1, ...l.map(g => g.summe));
+  const zeige = uiAusAlle ? l : l.slice(0, 10);
+  const zeile = g => {
+    const auf = uiAusOffen === ausZeit + ':' + g.key;
+    let detail = '';
+    if (auf) {
+      const rk = Object.keys(g.regale).sort((a, b) => g.regale[b] - g.regale[a]); const rmax = Math.max(1, ...rk.map(r => g.regale[r]));
+      detail = `<div class="aus-detail" id="aus-d-${esc(g.key)}"><div class="aus-info">${g.n} ${g.n === 1 ? 'Einkauf' : 'Einkäufe'}${g.ohne ? ` · <span class="preis-fehlt">${g.ohne} Artikel ohne Preis</span>` : ''}</div>${rk.length ? rk.map(r => `<div class="aus-regal"><div class="aus-regal-kopf"><span>${esc(r)}</span><b>${eur(g.regale[r])}</b></div><div class="bar"><i style="width:${(g.regale[r] / rmax * 100).toFixed(0)}%"></i></div></div>`).join('') : '<div class="muted">Keine Preise in diesem Zeitraum.</div>'}</div>`;
+    }
+    return `<div class="aus-zeile${auf ? ' auf' : ''}"><button type="button" class="aus-kopf" data-aus="${esc(g.key)}" aria-expanded="${auf}"${auf ? ` aria-controls="aus-d-${esc(g.key)}"` : ''}><span class="aus-label">${esc(g.label)}</span><b class="aus-summe">${eur(g.summe)}</b>${CHEVRON}</button>${ausZeit !== 'gesamt' ? `<div class="bar aus-bar" aria-hidden="true"><i style="width:${(g.summe / max * 100).toFixed(0)}%"></i></div>` : ''}${detail}</div>`;
+  };
+  el.innerHTML = ausgabenZeitHtml() + (l.length ? `<div class="aus-liste">${zeige.map(zeile).join('')}</div>${l.length > zeige.length ? `<button type="button" class="aus-alle" data-aus-alle="1">Alle ${l.length} anzeigen</button>` : ''}` : '<div class="muted">Noch keine Einkäufe gespeichert.</div>');
+}
+const ausEl = document.getElementById('ausgaben');
+if (ausEl) ausEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-zr]'); if (b) { ausZeit = b.dataset.zr; uiAusOffen = null; uiAusAlle = false; renderAusgaben(); return; }
+  const z = e.target.closest('[data-aus]'); if (z) { const k = ausZeit + ':' + z.dataset.aus; uiAusOffen = uiAusOffen === k ? null : k; renderAusgaben(); const f = document.querySelector('#ausgaben [data-aus="' + CSS.escape(z.dataset.aus) + '"]'); if (f) f.focus(); return; }
+  if (e.target.closest('[data-aus-alle]')) { uiAusAlle = true; renderAusgaben(); }
+});
 document.getElementById('csvSichern').addEventListener('click', () => {
   const zeilen = [['Datum', 'Laden', 'Artikel', 'Anzahl', 'Stückpreis', 'Preis', 'Bon-Text']];
   const dez = v => (v == null || v === '' || isNaN(Number(v))) ? '' : Number(v).toFixed(2).replace('.', ',');
