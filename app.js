@@ -345,7 +345,8 @@ function toast(t){ const el = document.getElementById('toast'); if (!el) return;
 // ---------- Liste ----------
 function regalIndex(name){ const i = S.regale.indexOf(name); return i < 0 ? 999 : i; }
 function vorwahlKandidaten(){
-  const a = [...vorschlaege(), ...lieblinge()];
+  // v173 (B9/U-M1): nur Artikel aus der Auswahl (rohe Bon-Namen wie „Free Iso Sport“ könnten ohnehin nicht übernommen werden)
+  const a = [...vorschlaege(), ...lieblinge()].filter(n => (S.katalog || []).some(k => k.name === n));
   return [...new Set(a)].slice(0, 12);
 }
 let uiVorwahlOffen = false;
@@ -362,7 +363,12 @@ function vordererLaden(){
   if (lkPos !== null && !isNaN(lkPos)) return LADEN_REIHE[((Math.round(lkPos) % n) + n) % n];
   return LADEN_REIHE[uiLadenIdx !== null ? uiLadenIdx : haeufigsterLaden()];
 }
-function prospektLinkHtml(laden){ const u = PROSPEKT_LINKS[laden]; return u ? `<a class="laden-prospekt" href="${esc(u)}" target="_blank" rel="noopener">📰 Prospekt von ${esc(laden)} ansehen ↗</a>` : ''; }
+// v173 (B10/D12): ein gemeinsamer Prospekt-Knopf (Karussell und Liste), SVG statt Emoji
+const PROSPEKT_ICON = '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 9h8M8 12.5h8M8 16h5"/></svg>';
+const EXTERN_ICON = '<svg class="sym klein" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/></svg>';
+function prospektText(laden){ return 'Prospekt von ' + laden + (S.standort && S.standort.plz ? ' (PLZ ' + S.standort.plz + ')' : ''); }
+function prospektLinkHtml(laden){ const u = PROSPEKT_LINKS[laden]; return u ? `<a class="prospekt-link laden-prospekt" href="${esc(u)}" target="_blank" rel="noopener">${PROSPEKT_ICON}<span class="prospekt-text">${esc(prospektText(laden))}</span>${EXTERN_ICON}<span class="sr-only"> (öffnet neues Fenster)</span></a>` : ''; }
+const CHEVRON = '<svg class="sym chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>';
 function haeufigsterLaden(){
   const zaehl = {}; (S.einkaeufe || []).forEach(e => { if (e.laden) zaehl[e.laden] = (zaehl[e.laden] || 0) + 1; });
   let best = 'Lidl', n = -1; LADEN_REIHE.forEach(l => { if ((zaehl[l] || 0) > n) { n = zaehl[l] || 0; best = l; } });
@@ -374,20 +380,23 @@ const LADEN_MODUS_ICON = {
 };
 function einstellungenHtml(){
   const plz = (S.standort && S.standort.plz) || '';
-  const gps = S.standort && S.standort.gps;
-  return `<div class="card einst-karte"><b>Einstellungen · Standort</b><div class="muted" style="margin:4px 0 8px">Die Postleitzahl hilft, den richtigen Markt zu finden.</div><div class="einst-zeile"><input id="plzFeld" inputmode="numeric" maxlength="5" placeholder="Postleitzahl" value="${esc(plz)}" aria-label="Postleitzahl"><button class="primary" data-plz-save="1">Speichern</button></div><div class="einst-zeile" style="margin-top:8px"><button class="lk-klein" data-gps="1">Standort erkennen</button><span class="muted" id="gpsStatus">${gps ? 'Standort gespeichert' : ''}</span></div></div>`;
+  // v173 (B8/U-M12): ehrlicher Text, keine GPS-Abfrage mehr (gespeicherte Werte bleiben unangetastet)
+  return `<div class="card einst-karte" role="region" aria-labelledby="einstTitel"><div class="einst-kopf"><h2 id="einstTitel">Einstellungen</h2><button class="icon einst-zu" data-einst-zu="1" aria-label="Einstellungen schließen"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><b class="einst-unter">Postleitzahl</b><div class="muted" style="margin:2px 0 8px">Steht beim Prospekt-Link, damit du im Prospekt schnell deine Filiale findest. Sie bleibt nur auf diesem Gerät.</div><div class="einst-zeile"><input id="plzFeld" inputmode="numeric" maxlength="5" placeholder="Postleitzahl" value="${esc(plz)}" aria-label="Postleitzahl"><button class="primary" data-plz-save="1">Speichern</button></div></div>`;
 }
 function ladenKartenHtml(){
   const modus = S.ladenModus === 'liste' ? 'liste' : 'karussell';
-  const umschalter = `<div class="lk-kopf"><button class="icon" id="ladenModusBtn" aria-label="Ansicht wechseln" title="Ansicht wechseln">${LADEN_MODUS_ICON[modus === 'liste' ? 'karussell' : 'liste']}</button></div>`;
+  // v173 (B8/D24/U-H6): Überschrift mit Aussage, dazu ein Segment-Schalter „Karten | Liste“ statt des unklaren Symbols
+  const seg = (m, text, label) => `<button type="button" class="lk-seg${modus === m ? ' an' : ''}" data-laden-modus="${m}" aria-pressed="${modus === m}" aria-label="${label}">${LADEN_MODUS_ICON[m]}<span>${text}</span></button>`;
+  const kopf = `<div class="lk-start"><h2 class="lk-titel">Wo kaufst du heute ein?</h2><div class="muted lk-hinweis">${modus === 'liste' ? 'Tippe bei deinem Laden auf „Einkauf starten“.' : 'Tippe auf den Laden in der Mitte.'}</div><div class="lk-modus" role="group" aria-label="Ansicht der Läden">${seg('karussell', 'Karten', 'Läden als Karten')}${seg('liste', 'Liste', 'Läden als Liste')}</div></div>`;
   if (modus === 'liste') {
-    const karten = LADEN_REIHE.map(name => `<div class="card laden-karte"><img class="laden-bild" src="${LADEN_BILDER_BREIT[name]}" alt="${name}"><div class="laden-fuss"><button class="primary" data-laden="${name}">${name} Einkauf starten</button></div></div>`).join('');
-    return umschalter + `<div class="laden-liste">${karten}</div>`;
+    const karten = LADEN_REIHE.map(name => `<div class="card laden-karte"><img class="laden-bild" src="${LADEN_BILDER_BREIT[name]}" alt="" decoding="async"><div class="laden-fuss"><button class="primary" data-laden="${name}">${name} Einkauf starten</button></div></div>`).join('');
+    return kopf + `<div class="laden-liste">${karten}</div>`;
   }
   if (uiLadenIdx === null) uiLadenIdx = haeufigsterLaden();
   if (lkPos === null) lkPos = uiLadenIdx;
-  const karten = LADEN_REIHE.map((name, i) => `<div class="lk-karte" data-lk-i="${i}"><img class="lk-bild" src="${LADEN_BILDER[name]}" alt="${name}"></div>`).join('');
-  return umschalter + `<div class="lk-buehne" id="lkBuehne"><div class="lk-spur">${karten}</div></div><div class="lk-pfeile"><button class="lk-pfeil" data-lk-dir="-1" aria-label="Zurück">${LADEN_PFEIL.links}</button><button class="lk-pfeil" data-lk-dir="1" aria-label="Weiter">${LADEN_PFEIL.rechts}</button></div><a id="lkProspekt" class="lk-prospekt" target="_blank" rel="noopener" hidden></a>`;
+  // v173 (B7/U-H2): Ladenkarten per Tastatur erreichbar (role=button, Enter/Leertaste)
+  const karten = LADEN_REIHE.map((name, i) => `<div class="lk-karte" data-lk-i="${i}" role="button" tabindex="0" aria-label="${name === 'Allgemein' ? 'Allgemein einkaufen' : 'Bei ' + name + ' einkaufen'}"><img class="lk-bild" src="${LADEN_BILDER[name]}" alt="" decoding="async"></div>`).join('');
+  return kopf + `<div class="lk-buehne" id="lkBuehne"><div class="lk-spur">${karten}</div></div><div class="lk-pfeile"><button class="lk-pfeil" data-lk-dir="-1" aria-label="Vorheriger Laden">${LADEN_PFEIL.links}</button><button class="lk-pfeil" data-lk-dir="1" aria-label="Nächster Laden">${LADEN_PFEIL.rechts}</button></div><a id="lkProspekt" class="prospekt-link lk-prospekt" target="_blank" rel="noopener" hidden>${PROSPEKT_ICON}<span class="prospekt-text"></span>${EXTERN_ICON}<span class="sr-only"> (öffnet neues Fenster)</span></a>`;
 }
 // Position der Kacheln laufend berechnen (Ringlauf: am Rand unsichtbar, dann auf der anderen Seite)
 let lkLetzt = null, lkTempo = 0;
@@ -399,7 +408,7 @@ function lkZeichnen(){
   const hebung = Math.min(8, Math.abs(lkTempo) * 220);   // Anheben beim schnellen Drehen nur leicht
   // Walze: Kacheln auf einem Kreis, von oben gesehen ein Ring
   const R = 150, schritt = 45 * Math.PI / 180;
-  { const vorne = LADEN_REIHE[((Math.round(lkPos) % n) + n) % n]; const a = document.getElementById('lkProspekt'); if (a) { if (PROSPEKT_LINKS[vorne]) { a.href = PROSPEKT_LINKS[vorne]; a.textContent = 'Prospekt von ' + vorne + ' ansehen' + (S.standort && S.standort.plz ? ' (PLZ ' + S.standort.plz + ')' : ''); a.hidden = false; } else { a.hidden = true; } } }
+  { const vorne = LADEN_REIHE[((Math.round(lkPos) % n) + n) % n]; const a = document.getElementById('lkProspekt'); if (a) { if (PROSPEKT_LINKS[vorne]) { a.href = PROSPEKT_LINKS[vorne]; const tx = a.querySelector('.prospekt-text'); const t = prospektText(vorne); if (tx && tx.textContent !== t) tx.textContent = t; a.hidden = false; } else { a.hidden = true; } } }
   b.querySelectorAll('.lk-karte').forEach(t => {
     const i = Number(t.dataset.lkI);
     let d = ((i - lkPos) % n + n) % n; if (d > n / 2) d -= n;
@@ -419,6 +428,7 @@ function lkZeichnen(){
     t.style.transform = `translateX(${x.toFixed(1)}px) translateY(${y.toFixed(1)}px) scale(${sc.toFixed(3)}) rotateY(${dreh.toFixed(1)}deg)`;
     t.style.zIndex = String(Math.round(100 * (1 - f)));
     t.style.opacity = op.toFixed(3);
+    const vorn = a < 0.5 ? 'true' : 'false'; if (t.getAttribute('aria-current') !== vorn) t.setAttribute('aria-current', vorn); // v173 (B7)
   });
 }
 function lkAnimieren(){
@@ -441,9 +451,10 @@ function startKarte(){
   const kand = vorwahlKandidaten();
   const aus = S.vorwahlAus || [];
   if (!kand.length) return '<div class="card" style="text-align:center"><h2 style="margin:0 0 6px;text-align:center">Einkauf starten</h2><div class="muted">Nach ein paar Einkäufen erscheinen hier deine häufigsten Artikel.</div></div>';
-  const chips = kand.map(n => `<button class="vorchip${aus.includes(n) ? '' : ' an'}" style="border-radius:999px!important" data-vor="${esc(n)}">${esc(n)}</button>`).join('');
+  // v173 (B9/U-M1): Text passt zum Zustand (alles ist vorgewählt), aria-pressed und ✓ am gewählten Chip
+  const chips = kand.map(n => { const an = !aus.includes(n); return `<button class="vorchip${an ? ' an' : ''}" style="border-radius:999px!important" data-vor="${esc(n)}" aria-pressed="${an}">${an ? '✓ ' : ''}${esc(n)}</button>`; }).join('');
   const zahl = kand.filter(n => !aus.includes(n)).length;
-  return `<div class="card" style="text-align:center"><h2 style="margin:0 0 4px;text-align:center">Deine Vorauswahl</h2><div class="muted" style="margin-bottom:12px">Tippe an, was du heute brauchst.</div><div class="vorwahl">${chips}</div><div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="lk-klein" id="vorwahlAbbrechen">Abbrechen</button><button class="primary" id="einkaufUebernehmen">Übernehmen (${zahl})</button></div></div>`;
+  return `<div class="card vorwahl-karte" style="text-align:center"><h2 style="margin:0 0 4px;text-align:center">Deine Vorauswahl</h2><div class="muted" style="margin-bottom:12px">Das kaufst du oft. Tippe weg, was du heute nicht brauchst.</div><div class="vorwahl">${chips}</div><div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="lk-klein" id="vorwahlAbbrechen">Abbrechen</button><button class="primary" id="einkaufUebernehmen">Übernehmen (${zahl})</button></div></div>`;
 }
 function renderListe(){
   const offen = reihenfolgeSortieren(S.artikel.filter(a => !a.erledigt));
@@ -453,10 +464,16 @@ function renderListe(){
     if (offen.length) html += `<div class="regal"><span>Auf deiner Liste</span><span>${offen.length}</span></div><div class="card" style="padding:4px 16px">${offen.map(a => rowHtml(a, true)).join('')}</div>`;
     if (erledigt.length) html += `<div class="regal"><span>Im Korb</span><span>${erledigt.length}</span></div><div class="card" style="padding:4px 16px">${erledigt.map(a => rowHtml(a, false)).join('')}</div>`;
   }
-  document.getElementById('startSlot').innerHTML = (uiEinstOffen ? einstellungenHtml() : '') + (S.laden ? `<div class="laden-mini"><button class="laden-wechsel" id="ladenWechsel" aria-expanded="${uiLadenWechsel}" aria-label="Laden ändern"><img class="laden-mini-bild" src="${LADEN_BILDER[S.laden] || LADEN_BILDER.Allgemein}" alt=""><span class="laden-mini-text"><b>${esc(S.laden)}</b> · Einkauf läuft <span class="laden-pfeil">▾</span></span></button><button class="laden-abbrechen${uiAbbrechenFrage ? ' warn' : ''}" id="einkaufAbbrechen" style="border-radius:999px!important">${uiAbbrechenFrage ? 'Wirklich abbrechen?' : 'Einkauf abbrechen'}</button></div>${uiLadenWechsel ? `<div class="laden-wahl" role="group" aria-label="Laden ändern"><span class="laden-wahl-titel">Laden ändern:</span>${LADEN_REIHE.map(l => `<button class="laden-wahl-chip${l === S.laden ? ' an' : ''}" data-laden-neu="${esc(l)}"><img src="${LADEN_BILDER[l] || LADEN_BILDER.Allgemein}" alt="">${esc(l)}</button>`).join('')}</div>` : ''}${prospektLinkHtml(S.laden)}` : ladenKartenHtml());
-  // B: (A10) Der Vorwahl-Slot liegt im Reiter „Auswahl“ und wird jetzt in renderVorwahl() gezeichnet (B8/B9 bitte dort ändern).
+  // v173 (B8/U-H6): Leerzustand, wenn ein Einkauf läuft, aber noch nichts auf der Liste steht
+  if (S.laden && !offen.length && !erledigt.length) html += `<div class="card leer-karte"><div class="leer-symbol" aria-hidden="true">🛒</div><h2>Deine Liste ist leer</h2><div class="muted">Wähle in der Auswahl, was du heute brauchst.</div><button class="primary" data-zur-auswahl="1">Artikel auswählen</button></div>`;
+  // v173 (B9/U-M2): „Filialen vergleichen“ während des Einkaufs unten statt ganz oben
+  if (S.laden) html += vergleichBlock(true);
+  // v173 (B10/D11, U-M10): Banner zweizeilig, Abbrechen-Knopf mit fester Breite (kein Springen), Name des Ladens im Knopfnamen
+  document.getElementById('startSlot').innerHTML = S.laden ? `<div class="laden-mini"><button class="laden-wechsel" id="ladenWechsel" aria-expanded="${uiLadenWechsel}" aria-label="${esc(S.laden)}, Einkauf läuft. Laden ändern"><img class="laden-mini-bild" src="${LADEN_BILDER[S.laden] || LADEN_BILDER.Allgemein}" alt="" decoding="async"><span class="laden-mini-text"><b>${esc(S.laden)}</b><span class="laden-status">Einkauf läuft${CHEVRON}</span></span></button><button class="laden-abbrechen${uiAbbrechenFrage ? ' warn' : ''}" id="einkaufAbbrechen" style="border-radius:999px!important">${uiAbbrechenFrage ? 'Wirklich abbrechen?' : 'Einkauf abbrechen'}</button></div>${uiLadenWechsel ? `<div class="laden-wahl" role="group" aria-label="Laden ändern"><span class="laden-wahl-titel">Laden ändern:</span>${LADEN_REIHE.map(l => `<button class="laden-wahl-chip${l === S.laden ? ' an' : ''}" data-laden-neu="${esc(l)}" aria-pressed="${l === S.laden}"><img src="${LADEN_BILDER[l] || LADEN_BILDER.Allgemein}" alt="">${esc(l)}</button>`).join('')}</div>` : ''}${prospektLinkHtml(S.laden)}` : ladenKartenHtml();
+  // Der Vorwahl-Slot liegt im Reiter „Auswahl“ und wird in renderVorwahl() gezeichnet.
   lkZeichnen();
   document.getElementById('listen').innerHTML = html;
+  abschlussBoxZeichnen();
   const namen = [...new Set([...SEED_NAMEN, ...Object.keys(S.preise || {}), ...S.artikel.map(a => a.name), ...(S.katalog || []).map(k => k.name)])];
   const dl = document.getElementById('vorschlaege'); if (dl) dl.innerHTML = namen.map(n => `<option value="${esc(n)}">`).join('');
 }
@@ -534,17 +551,25 @@ function katRowHtml(k, gewaehlt, mitPreis){
   const foto = FOTO({ name: k.name });
   const klasse = foto ? ' hat-foto' : '';
   const stil = foto ? ` style="--foto:url(${esc(foto)})"` : '';
+  // v173 (B5/E-2): Bearbeiten und Löschen im Stift-Formular (öffnet per Stift oben links oder langem Drücken auf die Kachel)
   if (uiEdit === k.id) {
-    return `<div class="kat-form" data-kat-form="${esc(k.id)}"><input id="edName" value="${esc(k.name)}" aria-label="Name"><input id="edGruppe" value="${esc(k.gruppe || '')}" placeholder="Oberbegriff, z. B. Äpfel (optional)" aria-label="Oberbegriff"><select id="edRegal" aria-label="Regal">${S.regale.map(r => `<option ${r === k.regal ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select><label class="kat-foto-zeile">${uiFotoNeu && uiFotoNeu.id === k.id ? 'Neues Foto gewählt' : (foto ? 'Foto ändern' : 'Foto hinzufügen')} <input type="file" id="edFoto" accept="image/*" data-kat="${esc(k.id)}"></label>${foto ? `<button class="kat-btn wide" data-kat-act="foto-weg" data-kat="${esc(k.id)}">Foto entfernen</button>` : ''}<div class="kat-form-btns"><button class="kat-btn wide" data-kat-act="speichern" data-kat="${esc(k.id)}">Speichern</button><button class="kat-btn wide" data-kat-act="abbrechen">Abbrechen</button></div></div>`;
+    const fotoText = uiFotoNeu && uiFotoNeu.id === k.id ? 'Neues Foto gewählt' : (foto ? 'Foto ändern' : 'Foto hinzufügen');
+    return `<div class="kat-form" data-kat-form="${esc(k.id)}" role="group" aria-labelledby="katFormTitel"><div class="kat-form-kopf"><b id="katFormTitel" tabindex="-1">„${esc(k.name)}“ bearbeiten</b></div><label class="kat-form-feld">Name<input id="edName" value="${esc(k.name)}"></label><label class="kat-form-feld">Oberbegriff (optional)<input id="edGruppe" value="${esc(k.gruppe || '')}" placeholder="z. B. Äpfel"></label><label class="kat-form-feld">Regal<select id="edRegal">${S.regale.map(r => `<option ${r === k.regal ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label><div class="kat-form-fotos"><label class="foto-knopf">${FOTO_ICON}<span>${fotoText}</span><input type="file" id="edFoto" class="datei-versteckt" accept="image/*" data-kat="${esc(k.id)}"></label>${foto ? `<button class="kat-btn wide" data-kat-act="foto-weg" data-kat="${esc(k.id)}">Foto entfernen</button>` : ''}</div><div class="kat-form-btns"><button class="kat-btn wide primary" data-kat-act="speichern" data-kat="${esc(k.id)}">Speichern</button><button class="kat-btn wide" data-kat-act="abbrechen">Abbrechen</button></div><div class="kat-form-loeschen"><button class="kat-btn wide gefahr" data-kat-act="loeschen" data-kat="${esc(k.id)}">Aus der Auswahl löschen</button></div></div>`;
   }
-  const loeschOffen = uiDel === k.id;
-  const pn = gruppenPreisName(k.name);
-  const lp = letzterPreisVon(pn);
   const ang = (S.angebote || {})[k.name];
   const angebotAktiv = ang && (new Date() - new Date(ang.datum + 'T00:00:00')) < 7 * 86400000;
+  const lp = angebotAktiv ? letzterPreisVon(gruppenPreisName(k.name)) : null;
   const angebotTeil = angebotAktiv ? (() => { const diff = lp ? (ang.preis - lp) / lp * 100 : null; return `<span class="angebot-tag">Angebot ${eur(ang.preis)}${diff != null ? ' · ' + pct(diff) : ''}</span>`; })() : '';
-  return `<div class="row kat-zeile${klasse}${gewaehlt ? ' gewaehlt' : ''}"${stil} data-kat="${esc(k.id)}">${foto ? '' : phIcon(k.regal, k.name)}${hatSorten(k.name) ? `<span class="sorten-hinweis">${(() => { const l = sortenAufListe(k.name).map(a => (sorteTeile(a.name) || {}).sorte || 'egal'); return l.length ? esc(l.join(', ')) : 'Sorten ›'; })()}</span>` : ''}<div class="name"><b>${esc(k.name)}</b></div>${angebotTeil}<span class="kat-gruppe">${angebotAktiv ? '<span class="kat-rechts kat-leer"></span>' : lp != null && mitPreis ? `<span class="kat-preis kat-rechts">${eur(lp)}${preisPfeil(pn)}</span>` : '<span class="kat-rechts kat-leer"></span>'}<span class="kat-werkzeug"><button class="kat-btn" style="border-radius:999px!important" data-kat-act="bearbeiten" data-kat="${esc(k.id)}" aria-label="bearbeiten"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button><button class="kat-btn${loeschOffen ? ' warn' : ''}" style="border-radius:999px!important" data-kat-act="loeschen" data-kat="${esc(k.id)}" aria-label="löschen">${loeschOffen ? 'Sicher?' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'}</button></span><span class="kat-punkt">${gewaehlt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>'}</span></span></div>` + (uiSorten === k.id && hatSorten(k.name) ? sortenWahlHtml(k) : '');
+  const sorten = hatSorten(k.name);
+  const hinweis = sorten ? `<span class="sorten-hinweis">${(() => { const l = sortenAufListe(k.name).map(a => (sorteTeile(a.name) || {}).sorte || 'Egal'); return l.length ? esc(l.join(', ')) : 'Sorten' + CHEVRON; })()}</span>` : '';
+  const auf = S.artikel.find(a => a.name === k.name);
+  const anz = auf && !sorten ? Math.max(1, Math.round(Number(auf.anzahl) || 1)) : 1;
+  const punktLabel = gewaehlt ? `${k.name} von der Liste nehmen` : (sorten ? `Sorte für ${k.name} wählen` : `${k.name} auf die Liste`);
+  const stift = `<button type="button" class="kat-stift" data-kat-act="bearbeiten" data-kat="${esc(k.id)}" aria-label="${esc(k.name)} bearbeiten" title="Bearbeiten (oder lange drücken)"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button>`;
+  const punkt = `<button type="button" class="kat-btn kat-punkt" aria-label="${esc(punktLabel)}"${sorten && !gewaehlt ? ` aria-expanded="${uiSorten === k.id}"` : ` aria-pressed="${gewaehlt ? 'true' : 'false'}"`}>${gewaehlt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>'}</button>`;
+  return `<div class="row kat-zeile${klasse}${gewaehlt ? ' gewaehlt' : ''}${sorten ? ' mit-sorten' : ''}${angebotAktiv ? ' mit-angebot' : ''}"${stil} data-kat="${esc(k.id)}">${foto ? '' : phIcon(k.regal, k.name)}${stift}${hinweis}<div class="name"><b>${esc(k.name)}</b></div>${angebotTeil}<span class="kat-gruppe">${anz > 1 ? `<span class="kat-anz" aria-label="${anz} Stück auf der Liste">×${anz}</span>` : ''}${punkt}</span></div>` + (uiSorten === k.id && sorten ? sortenWahlHtml(k) : '');
 }
+const FOTO_ICON = '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const BILDER = [
   [/banane/i,'🍌'],[/tomate/i,'🍅'],[/gurke/i,'🥒'],[/paprika/i,'🫑'],[/karotte|möhre/i,'🥕'],[/zwiebel/i,'🧅'],[/kartoffel/i,'🥔'],
   [/brokkoli/i,'🥦'],[/salat/i,'🥬'],[/zucchini|aubergine/i,'🍆'],[/avocado/i,'🥑'],[/apfel|äpfel/i,'🍎'],[/orange/i,'🍊'],[/mandarine/i,'🍊'],
@@ -639,15 +664,18 @@ function rowHtml(a, mitSteuerung){
   const check = `<div class="check ${a.erledigt ? 'on' : ''}" data-act="haken" data-id="${esc(a.id)}">${a.erledigt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : ''}</div>`;
   const offen = mitSteuerung && !a.erledigt;
   const rechts = offen
-    ? `<div class="steuer"><button class="icon" data-act="minus" data-id="${esc(a.id)}" aria-label="weniger"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><span class="anz">${esc(Math.max(1, Math.round(Number(n) || 1)))}</span><button class="icon" data-act="plus" data-id="${esc(a.id)}" aria-label="mehr"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div><span class="griff" data-griff="${esc(a.id)}" aria-label="verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`
-    : `<button class="icon" style="border-radius:999px!important" data-act="weg" data-id="${esc(a.id)}" title="Entfernen"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>`;
+    ? `<div class="steuer"><button class="icon" data-act="minus" data-id="${esc(a.id)}" aria-label="${esc(a.name)}: weniger"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><span class="anz">${esc(Math.max(1, Math.round(Number(n) || 1)))}</span><button class="icon" data-act="plus" data-id="${esc(a.id)}" aria-label="${esc(a.name)}: mehr"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div><span class="griff" data-griff="${esc(a.id)}" role="button" tabindex="0" aria-label="${esc(a.name)} verschieben, mit Pfeiltaste hoch oder runter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`
+    : `<button class="icon" style="border-radius:999px!important" data-act="weg" data-id="${esc(a.id)}" title="Entfernen" aria-label="${esc(a.name)} entfernen"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>`;
   const hint = FOTO(a) ? ` style="--foto:url(${esc(FOTO(a))})"` : '';
   const fotoKlasse = FOTO(a) ? ' hat-foto' : '';
   const korbPreis = a.erledigt ? preisFuerArtikel(a) : null; // v173 (A2): derselbe Preis, den der Abschluss speichert
   const preisTeil = a.erledigt ? (uiPreis === a.id ? `<input class="preis-eingabe" data-preis-input="${esc(a.id)}" type="text" inputmode="decimal" placeholder="0,00" value="${korbPreis != null ? esc(String(korbPreis).replace('.', ',')) : ''}" aria-label="Preis in Euro">` : `<button class="preis-tag" data-act="preis" data-id="${esc(a.id)}">${korbPreis != null ? eur(korbPreis) + preisPfeil(a.name) : '+ Preis'}</button>`) : '';
   const st = sorteTeile(a.name); const basisName = st ? st.basis : a.name;
-  const sortePill = !a.erledigt && mitSteuerung && hatSorten(basisName) ? `<button class="sorte-pill" data-lsorte-auf="${esc(a.id)}" aria-label="Sorte ändern">${esc(st ? st.sorte : 'Sorte')} ▾</button>` : '';
-  return `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}"${hint} data-row="${esc(a.id)}">${sortePill}${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${a.erledigt ? '<span class="korb-haken" aria-hidden="true">✓</span>' : ''}${bild}<div class="name"><b>${esc(sortePill ? basisName : a.name)}</b>${preisTeil}${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${(() => { if (a.erledigt) return '<span class="kat-rechts kat-leer"></span>'; let lpz = letzterPreisVon(a.name); if (lpz == null && hatSorten(basisName)) lpz = letzterPreisVon(gruppenPreisName(basisName)); return lpz != null ? `<span class="kat-preis kat-rechts">${eur(lpz)}</span>` : '<span class="kat-rechts kat-leer"></span>'; })()}${rechts}</div>` + (sortePill && uiListeSorte === a.id ? listeSortenHtml(a) : '');
+  const sortePill = !a.erledigt && mitSteuerung && hatSorten(basisName) ? `<button class="sorte-pill" data-lsorte-auf="${esc(a.id)}" aria-expanded="${uiListeSorte === a.id}" aria-label="Sorte für ${esc(basisName)} ändern, jetzt: ${esc(st ? st.sorte : 'egal')}"><span class="sp-text">${esc(st ? st.sorte : 'Sorte')}</span>${CHEVRON}</button>` : '';
+  // v173 (B7/U-H2): die ganze Zeile als echter Knopf (liegt unter Name und Bedienelementen), Enter/Leertaste hakt ab
+  const anzText = Math.max(1, Math.round(Number(n) || 1));
+  const haupt = `<button type="button" class="row-haupt" data-haupt="${esc(a.id)}" aria-pressed="${a.erledigt ? 'true' : 'false'}" aria-label="${esc(a.name)}${anzText > 1 ? ', ' + anzText + ' Stück' : ''}${a.menge ? ', ' + esc(a.menge) : ''} – im Korb"></button>`;
+  return `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}"${hint} data-row="${esc(a.id)}">${haupt}${sortePill}${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${a.erledigt ? '<span class="korb-haken" aria-hidden="true">✓</span>' : ''}${bild}<div class="name"><b aria-hidden="true">${esc(sortePill ? basisName : a.name)}</b>${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${(() => { if (a.erledigt) return '<span class="kat-rechts kat-leer"></span>' + (preisTeil ? '<span class="korb-preis">' + preisTeil + '</span>' : ''); /* v173 (B5): Preis im Korb neben dem Namen */ let lpz = letzterPreisVon(a.name); if (lpz == null && hatSorten(basisName)) lpz = letzterPreisVon(gruppenPreisName(basisName)); return lpz != null ? `<span class="kat-preis kat-rechts">${eur(lpz)}</span>` : '<span class="kat-rechts kat-leer"></span>'; })()}${rechts}</div>` + (sortePill && uiListeSorte === a.id ? listeSortenHtml(a) : '');
 }
 function anzahlAendern(id, d){
   const a = S.artikel.find(x => x.id === id); if (!a) return;
@@ -670,8 +698,8 @@ function haken(id){
 function toastAktion(text, label, fn){
   const el = document.getElementById('toast'); if (!el) return;
   el.onclick = null;
-  // B: (B1) Aussehen kommt künftig aus style.css (.toast-btn); die Inline-Angaben sind nur der Rückfall bis dahin.
-  el.innerHTML = esc(text) + ' <button type="button" class="toast-btn" id="toastBtn" style="margin-left:8px;background:none;border:0;padding:0 4px;font:inherit;font-weight:700;color:inherit;text-decoration:underline;cursor:pointer">' + esc(label) + '</button>';
+  // v173 (B1): Aussehen kommt aus style.css (.toast-btn)
+  el.innerHTML = '<span class="toast-text">' + esc(text) + '</span> <button type="button" class="toast-btn" id="toastBtn">' + esc(label) + '</button>';
   el.style.pointerEvents = 'auto';
   el.classList.add('on'); toastAngehalten = false; toastZeitgeber(5000);
   let benutzt = false;
@@ -691,6 +719,10 @@ function grundpreisText(bonName, preis){
   const bezug = (einheit === 'g' || einheit === 'kg') ? '/kg' : '/l';
   return ' <span class="muted">· ' + eur(preisProBasis) + bezug + '</span>';
 }
+let uiPreiseAlle = false;
+// v173 (B10/D25): Datum lesbar („24.02.2026“ bzw. kurz „24.02.“)
+function datumDe(d){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? m[3] + '.' + m[2] + '.' + m[1] : String(d || ''); }
+function datumKurz(d){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? m[3] + '.' + m[2] + '.' : String(d || ''); }
 function renderPreise(){
   // v169: eine Zeile je Artikel; Sorten (z. B. "Apfel (Gala)") laufen unter "Apfel", ohne Unterzeilen
   const roh = [...new Set([...Object.keys(S.preise || {}), ...Object.keys(KASSENPREISE)])];
@@ -709,15 +741,19 @@ function renderPreise(){
     const last = p[p.length - 1]; const prev = p.length > 1 ? p[p.length - 2] : null;
     const aend = prev && prev.preis > 0 ? (last.preis - prev.preis) / prev.preis * 100 : null;
     const cls = aend == null ? '' : aend > 0 ? 'up' : aend < 0 ? 'down' : '';
-    zeilen.push(`<tr class="prow" data-preis-art="${esc(n)}"><td><b>${esc(n)}</b></td><td class="r"><b>${eur(last.preis)}</b></td><td class="r ${cls}">${aend == null ? '–' : pct(aend)}</td></tr>`);
+    zeilen.push(`<tr class="prow" data-preis-art="${esc(n)}" tabindex="0" aria-expanded="${uiPreisAuf === n}"><td><b>${esc(n)}</b></td><td class="r"><b>${eur(last.preis)}</b></td><td class="r ${cls}">${aend == null ? '–' : pct(aend)}</td></tr>`);
     if (uiPreisAuf === n) {
       const eintraege = p.slice().reverse();
-      const detail = eintraege.map(q => `<div class="pdl"><span class="pdl-d">${esc(q.datum || '')}</span><b class="pdl-p">${eur(q.preis)}</b></div>`).join('');
+      const detail = eintraege.map(q => `<div class="pdl"><span class="pdl-d">${esc(datumDe(q.datum))}</span><b class="pdl-p">${eur(q.preis)}</b></div>`).join('');
       zeilen.push(`<tr class="pdetail"><td colspan="3"><div class="muted" style="margin:4px 0 6px">Preisverlauf</div>${detail}</td></tr>`);
     }
   });
+  // v173 (B10/D17): erst 10 Artikel, der Rest auf Wunsch – Preisverlauf und Angebote rücken nach oben
+  const artikelZahl = zeilen.filter(z => z.startsWith('<tr class="prow"')).length;
+  let sichtbar = zeilen;
+  if (!uiPreiseAlle && artikelZahl > 10) { let n = 0; sichtbar = zeilen.filter(z => { if (z.startsWith('<tr class="prow"')) n++; return n <= 10; }); }
   document.getElementById('preisliste').innerHTML = zeilen.length
-    ? `<table><tr><th>Artikel</th><th class="r">Letzter Preis</th><th class="r">Veränderung</th></tr>${zeilen.join('')}</table>`
+    ? `<table><tr><th>Artikel</th><th class="r">Letzter Preis</th><th class="r">Änderung</th></tr>${sichtbar.join('')}</table>${artikelZahl > 10 ? `<button class="lk-klein preise-alle" data-preise-alle="1" aria-expanded="${uiPreiseAlle}">${uiPreiseAlle ? 'Weniger anzeigen' : 'Alle ' + artikelZahl + ' Artikel anzeigen'}</button>` : ''}`
     : '<div class="muted">Noch keine Preise. Beim Abhaken eintragen.</div>';
 }
 
@@ -731,6 +767,11 @@ let uiBonDel = null;
 let uiBonFoto = null;
 let uiPreisAuf = null;
 let uiEinstOffen = false;
+// v173 (B10): geöffnete Gruppen in „Letzte Einkäufe“ bleiben beim Neuzeichnen offen
+const uiUeberOffen = new Set();
+document.getElementById('einkaeufe').addEventListener('toggle', e => { const k = e.target && e.target.dataset && e.target.dataset.offenKey; if (!k) return; if (e.target.open) uiUeberOffen.add(k); else uiUeberOffen.delete(k); }, true);
+// v173 (B10/U-N3): „KW 9 · 23.02.–01.03.“ statt „2026-KW09“
+function kwText(k){ const m = /^(\d{4})-KW(\d{2})$/.exec(k); if (!m) return k; const jahr = Number(m[1]), w = Number(m[2]); const j4 = new Date(Date.UTC(jahr, 0, 4)); const mo = new Date(j4); mo.setUTCDate(j4.getUTCDate() - ((j4.getUTCDay() || 7) - 1) + (w - 1) * 7); const so = new Date(mo); so.setUTCDate(mo.getUTCDate() + 6); const f = x => String(x.getUTCDate()).padStart(2, '0') + '.' + String(x.getUTCMonth() + 1).padStart(2, '0') + '.'; return 'KW ' + w + ' · ' + f(mo) + '–' + f(so); }
 function renderUeber(){
   const eins = [...S.einkaeufe].filter(x => x.datum).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
   const katNamen = new Set((S.katalog || []).map(k => k.name));
@@ -738,22 +779,23 @@ function renderUeber(){
   const posZeile = (e, p, idx, mitLabel) => {
     const key = e.id + '|' + idx;
     const bekannt = katNamen.has(p.name);
-    const label = !bekannt ? '<span class="muted">· offen</span>' : (regalVon(p.name) ? `<span class="muted">· ${esc(regalVon(p.name))}</span>` : '');
+    const label = !bekannt ? '<span class="muted">· nicht zugeordnet</span>' : (regalVon(p.name) ? `<span class="muted">· ${esc(regalVon(p.name))}</span>` : '');
     const bonLine = p.bon ? `<span class="bonline">Bon: ${esc(p.bon)}</span>` : '';
     const vs = (!bekannt && p.bon) ? aehnlicheArtikel(p.bon, 3) : [];
-    const anzeige = bekannt ? `<span class="entx">${esc(p.name)}</span>${label}` : (vs.length ? `<span class="vorsch-wrap">${vs.map(n => `<button class="mini-chip vorsch-chip" data-zuordnen="${esc(key)}" data-ziel="${esc(n)}">${esc(n)}?</button>`).join('')}</span>` : `<span class="entx">—</span><span class="muted">· offen</span>`);
+    const anzeige = bekannt ? `<span class="entx">${esc(p.name)}</span>${label}` : (vs.length ? `<span class="vorsch-wrap"><span class="muted vorsch-frage">Meintest du:</span>${vs.map(n => `<button class="mini-chip vorsch-chip" data-zuordnen="${esc(key)}" data-ziel="${esc(n)}">${esc(n)}?</button>`).join('')}</span>` : `<span class="entx muted">Noch keinem Artikel zugeordnet</span>`);
     let h = `<div class="epos"><span class="ename">${bonLine}<span class="enl">${anzeige}</span></span>${p.anzahl > 1 && p.stueckPreis != null ? `<span class="muted" style="font-size:12px">${p.anzahl} × ${eur(p.stueckPreis)}</span> ` : ''}<b>${p.ohnePreis ? '<span class="muted preis-fehlt">Preis fehlt</span>' : (p.preis ? eur(p.preis) : '–')}</b><button class="mini" data-pos-edit="${esc(key)}" aria-label="Bearbeiten"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button></div>`;
     if (uiPosEdit === key) {
       const worte = (p.bon || p.name || '').toLowerCase().split(/\s+/).filter(w => w.length >= 4);
       const umbenennen = (bekannt && p.bon && p.bon !== p.name) ? `<button class="mini-chip" data-kat-umb="${esc(key)}" data-ziel="${esc(p.bon)}">Auf Bon-Schreibweise umbenennen</button>` : '';
-      const anlegen = `<select class="ein" id="anlRegal" aria-label="Regal">${S.regale.map(r => `<option>${esc(r)}</option>`).join('')}</select><label class="kat-foto-zeile">Foto hinzufügen <input type="file" id="bonFoto" accept="image/*" data-key="${esc(key)}"></label><button class="mini-chip" data-anlegen="${esc(key)}">Als neuen Artikel anlegen</button>`;
+      const anlegen = `<select class="ein" id="anlRegal" aria-label="Regal">${S.regale.map(r => `<option>${esc(r)}</option>`).join('')}</select><label class="foto-knopf">${FOTO_ICON}<span>Foto hinzufügen</span><input type="file" id="bonFoto" class="datei-versteckt" accept="image/*" data-key="${esc(key)}"></label><button class="mini-chip" data-anlegen="${esc(key)}">Als neuen Artikel anlegen</button>`;
       h += `<div class="posedit"><input class="ein" data-suche="${esc(key)}" value="${!bekannt ? esc(p.bon || p.name) : ''}" placeholder="Zuordnung suchen oder neu eingeben" autocomplete="off" aria-label="Artikel suchen oder neu eingeben"><div class="vorschlag" data-vorschlag="${esc(key)}">${vorschlagHtml(key, '', worte)}</div><input class="ein" data-preis="${esc(key)}" inputmode="decimal" value="${p.preis ? String(p.preis).replace('.', ',') : ''}" placeholder="Preis, z. B. 1,99">${umbenennen}${anlegen}<button class="mini-chip" data-speichern="${esc(key)}">Preis speichern</button></div>`;
     }
     return h;
   };
   const offen = [];
   eins.forEach(e => e.positionen.forEach((p, idx) => { if (!katNamen.has(p.name)) offen.push({ e, p, idx }); }));
-  const offenHtml = offen.length ? `<div class="card einkauf-karte" style="padding:4px 16px"><div class="epos epos-summe"><span class="ename">Nicht zugeordnet</span><span class="muted">${offen.length}</span></div>${offen.map(o => posZeile(o.e, o.p, o.idx, false)).join('')}</div>` : '';
+  // v173 (B10/D18, U-N2): Bon-Posten ohne Zuordnung eingeklappt am Ende statt ganz oben
+  const offenHtml = offen.length ? `<details class="zuordnen-gruppe"${uiUeberOffen.has('zuordnen') ? ' open' : ''} data-offen-key="zuordnen"><summary class="laden-kopf">${offen.length} Bon-Posten zuordnen${CHEVRON}</summary><div class="muted" style="margin:0 0 6px">Diese Zeilen vom Kassenbon gehören noch zu keinem Artikel.</div><div class="einkauf-karte zuordnen-liste">${offen.map(o => posZeile(o.e, o.p, o.idx, false)).join('')}</div></details>` : '';
   const manuellHtml = '';
   const karteFuer = e => {
         const offenDetail = uiEinkauf === e.id;
@@ -763,14 +805,14 @@ function renderUeber(){
           detail = sortiert.map(({ p, idx }) => posZeile(e, p, idx, true)).join('')
             + `<div class="epos epos-summe"><span class="ename"><b>Einkaufswert (ohne Rabatt und Pfand)</b>${ohnePreisAnzahl(e) ? `<span class="muted preis-fehlt"> · ohne ${ohnePreisAnzahl(e)} Artikel, Preis fehlt</span>` : ''}</span><b>${eur(einkaufSumme(e))}</b></div>`
             + (e.summe != null ? `<div class="epos"><span class="ename"><b>Rechnungssumme (bezahlt)</b></span><b>${eur(e.summe)}</b></div>` + (Math.abs(e.summe - einkaufSumme(e)) > 0.005 ? `<div class="muted" style="margin:4px 0 8px">${e.summe < einkaufSumme(e) ? 'Rabatte und Pfand' : 'Nicht übernommen'}: ${eur(Math.abs(e.summe - einkaufSumme(e)))}</div>` : '') : '')
-            + `<div style="margin:10px 0">${e.bonFoto ? `<details class="bonfoto"><summary class="mini-chip">Original-Bon anzeigen</summary><img src="${esc(bonFotoQuelle(e.bonFoto))}" alt="Original-Bon" style="width:100%;border-radius:12px;display:block;margin-top:8px"></details>` : ''}<label class="kat-foto-zeile">${e.bonFoto ? 'Bon-Foto ändern' : 'Bon-Foto hinzufügen'} <input type="file" id="bonBild" accept="image/*" data-einkauf="${esc(e.id)}"></label></div>`
+            + `<div style="margin:10px 0">${e.bonFoto ? `<details class="bonfoto"><summary class="mini-chip">Original-Bon anzeigen</summary><img src="${esc(bonFotoQuelle(e.bonFoto))}" alt="Original-Bon" style="width:100%;border-radius:12px;display:block;margin-top:8px"></details>` : ''}<label class="foto-knopf">${FOTO_ICON}<span>${e.bonFoto ? 'Bon-Foto ändern' : 'Bon-Foto hinzufügen'}</span><input type="file" id="bonBild" class="datei-versteckt" accept="image/*" data-einkauf="${esc(e.id)}"></label></div>`
             + `<div style="margin-top:8px"><button class="mini-chip" data-bon-act="loeschen" data-id="${esc(e.id)}">${uiBonDel === e.id ? 'Sicher löschen?' : 'Bon löschen'}</button></div>`;
         }
-        return `<div class="card einkauf-karte" style="padding:4px 16px"><div class="epos einkauf-zeile" data-einkauf="${esc(e.id)}" style="cursor:pointer;border-bottom:0"><span class="ename"><b>${esc(e.datum)}</b><span class="muted">${e.positionen.length} Artikel${ohnePreisAnzahl(e) ? ` · ${ohnePreisAnzahl(e)} ohne Preis` : ''} · ${offenDetail ? 'zuklappen' : 'antippen für Details'}</span></span><b>${eur(einkaufSumme(e))}</b></div>${detail}</div>`;
+        return `<div class="card einkauf-karte" style="padding:4px 16px"><div class="epos einkauf-zeile" data-einkauf="${esc(e.id)}" style="cursor:pointer;border-bottom:0"><span class="ename"><b>${esc(datumDe(e.datum))}</b><span class="muted">${e.positionen.length} Artikel${ohnePreisAnzahl(e) ? ` · ${ohnePreisAnzahl(e)} ohne Preis` : ''} · ${offenDetail ? 'zuklappen' : 'antippen für Details'}</span></span><b>${eur(einkaufSumme(e))}</b></div>${detail}</div>`;
   };
   const gruppen = {}; eins.forEach(e => { const g = e.laden || 'Ohne Laden'; (gruppen[g] = gruppen[g] || []).push(e); });
-  const listeHtml = eins.length ? Object.keys(gruppen).map(g => `<details class="laden-gruppe"><summary class="laden-kopf">${esc(g)} · ${gruppen[g].length} ${gruppen[g].length === 1 ? 'Einkauf' : 'Einkäufe'}</summary>${gruppen[g].map(karteFuer).join('')}</details>`).join('') : '<div class="muted">Noch keine abgeschlossenen Einkäufe.</div>';
-  document.getElementById('einkaeufe').innerHTML = offenHtml + manuellHtml + listeHtml;
+  const listeHtml = eins.length ? Object.keys(gruppen).map(g => `<details class="laden-gruppe"${uiUeberOffen.has('laden:' + g) ? ' open' : ''} data-offen-key="${esc('laden:' + g)}"><summary class="laden-kopf">${esc(g)} · ${gruppen[g].length} ${gruppen[g].length === 1 ? 'Einkauf' : 'Einkäufe'}${CHEVRON}</summary>${gruppen[g].map(karteFuer).join('')}</details>`).join('') : '<div class="muted">Noch keine abgeschlossenen Einkäufe.</div>';
+  document.getElementById('einkaeufe').innerHTML = manuellHtml + listeHtml + offenHtml;
   const bf = document.getElementById('bonFiliale'); if (bf) { const alt = bf.value; bf.innerHTML = filialenListe().map(f => `<option${f === alt ? ' selected' : ''}>${esc(f)}</option>`).join(''); }
   const wochen = {};
   S.einkaeufe.forEach(e => { const k = wochenSchluessel(e.datum); wochen[k] = (wochen[k] || 0) + einkaufSumme(e); });
@@ -784,7 +826,7 @@ function renderUeber(){
     ? zkeys.map(k => { const von = new Date(Number(k) * 14 * 86400000); const bis = new Date(von.getTime() + 13 * 86400000); const f = x => x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }); return `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${f(von)} – ${f(bis)}</span><b>${eur(zwei[k])}</b></div><div class="bar"><i style="width:${(zwei[k] / zmax * 100).toFixed(0)}%"></i></div></div>`; }).join('')
     : '<div class="muted">Noch keine Werte.</div>';
   document.getElementById('wochen').innerHTML = keys.length
-    ? keys.map(k => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(k)}</span><b>${eur(wochen[k])}</b></div><div class="bar"><i style="width:${(wochen[k] / max * 100).toFixed(0)}%"></i></div></div>`).join('')
+    ? keys.map(k => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(kwText(k))}</span><b>${eur(wochen[k])}</b></div><div class="bar"><i style="width:${(wochen[k] / max * 100).toFixed(0)}%"></i></div></div>`).join('')
     : '<div class="muted">Noch keine Wochenwerte.</div>';
   const acht = new Date(); acht.setDate(acht.getDate() - 56);
   const zaehl = {};
@@ -814,14 +856,27 @@ function preisFuerArtikel(a){
 }
 // v173 (E-4): Positionen ohne Preis tragen ohnePreis:true (preis 0, stueckPreis null). Für die Anzeige „Preis fehlt“:
 function ohnePreisAnzahl(e){ return ((e && e.positionen) || []).filter(p => p && p.ohnePreis).length; }
+// v173 (B9/E-4): Zustand und Zeichnen des Abschluss-Kastens (normal oder Rückfrage „N Artikel ohne Preis – trotzdem abschließen?“)
+let uiAbschlussFrage = false;
+function abschlussBoxZeichnen(){
+  const box = document.getElementById('abschluss-box'); if (!box) return;
+  const ohne = S.artikel.filter(a => a.erledigt && preisFuerArtikel(a) == null);
+  if (uiAbschlussFrage && !ohne.length) uiAbschlussFrage = false;
+  const html = uiAbschlussFrage
+    ? `<div class="abschluss-frage" role="group" aria-labelledby="abschlussFrage"><b class="abschluss-frage-text" id="abschlussFrage" tabindex="-1">${ohne.length} Artikel ohne Preis – trotzdem abschließen?</b><div class="muted">${ohne.length === 1 ? 'Er wird' : 'Sie werden'} mit „Preis fehlt“ gespeichert. Den Preis kannst du später in der Übersicht nachtragen.</div><div class="abschluss-knoepfe"><button type="button" data-abschluss="preise">Preise eintragen</button><button type="button" class="primary" data-abschluss="trotzdem">Abschließen, Preis fehlt</button></div></div>`
+    : `<div><b>Einkauf abschließen</b><div class="muted">Abgehakte Artikel werden als Einkauf gespeichert.</div></div><button class="primary" id="abschluss" type="button">Abschließen</button>`;
+  if (box.dataset.stand !== html) { box.innerHTML = html; box.dataset.stand = html; }
+  box.classList.toggle('frage', uiAbschlussFrage);
+}
 function abschliessen(bestaetigt){
   const vorher = JSON.parse(JSON.stringify({ artikel: S.artikel || [], einkaeufe: S.einkaeufe || [], laden: S.laden || null, ladenAuto: !!S.ladenAuto, vorwahlAus: S.vorwahlAus || [], reiheAktuell: S.reiheAktuell || [], reiheProLaden: S.reiheProLaden || {} }));
   const laden = S.laden || null;
   const erledigt = S.artikel.filter(a => a.erledigt);
   if (!erledigt.length) { S.laden = null; uiVorwahlOffen = false; save(); renderAll(); toast('Einkauf beendet'); return; }
   const ohnePreis = erledigt.filter(a => preisFuerArtikel(a) == null);
-  // B: (B9) Diesen confirm durch die Inline-Bestätigung ersetzen („Ohne Preis speichern“ → abschliessen(true), „Preise nachtragen“ → uiPreis setzen und zum Feld scrollen).
-  if (ohnePreis.length && bestaetigt !== true && !confirm((ohnePreis.length === 1 ? '1 Artikel hat keinen Preis und wird' : ohnePreis.length + ' Artikel haben keinen Preis und werden') + ' mit „Preis fehlt“ gespeichert.\n\nOK = trotzdem speichern.\nAbbrechen = zuerst Preis eintragen.')) { uiPreis = ohnePreis[0].id; renderAll(); toast('Bitte Preis eintragen'); return; }
+  // v173 (B9/E-4): Inline-Bestätigung im Abschluss-Kasten statt confirm(); „Abschließen, Preis fehlt“ ruft abschliessen(true)
+  if (ohnePreis.length && bestaetigt !== true) { uiAbschlussFrage = true; abschlussBoxZeichnen(); const box = document.getElementById('abschluss-box'); if (box) { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); const f = box.querySelector('.abschluss-frage-text'); if (f) f.focus({ preventScroll: true }); } return; }
+  uiAbschlussFrage = false;
   // v173 (E-4): ohne Preis keine stille 0 € mehr, sondern ohnePreis:true. Nichts wird in S.preise geschrieben.
   const positionen = erledigt.map(a => { const v = preisFuerArtikel(a); const anz = Math.max(1, Number(a.anzahl) || 1); return v == null ? { name: a.name, anzahl: anz, stueckPreis: null, preis: 0, ohnePreis: true } : { name: a.name, anzahl: anz, stueckPreis: v, preis: Math.round(v * anz * 100) / 100 }; });
   S.einkaeufe.push({ id: uid(), datum: heute(), positionen, laden: S.laden || null });
@@ -887,7 +942,7 @@ function renderCheck(){
 }
 document.getElementById('auswahlSuche').addEventListener('input', () => { uiSorten = null; uiSorteEingabe = false; renderCheck(); });
 document.getElementById('listen').addEventListener('keydown', e => { if (e.target && e.target.id === 'sorteNeuListe' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const b = document.querySelector('[data-lsorte-ok]'); if (b) b.click(); } if (e.key === 'Escape' && uiListeSorte) { uiListeSorte = null; uiListeEingabe = false; renderAll(); } });
-document.getElementById('checkliste').addEventListener('keydown', e => { if (e.target && (e.target.id === 'edName' || e.target.id === 'edGruppe') && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const sp = document.querySelector('[data-kat-act="speichern"]'); if (sp && document.getElementById('edName').value.trim()) sp.click(); return; } if (e.target && e.target.id === 'sorteNeuText' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sorteEigeneUebernehmen(); } if (e.key === 'Escape' && uiSorten) { uiSorten = null; uiSorteEingabe = false; renderCheck(); } });
+document.getElementById('checkliste').addEventListener('keydown', e => { if (e.target && (e.target.id === 'edName' || e.target.id === 'edGruppe') && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const sp = document.querySelector('[data-kat-act="speichern"]'); if (sp && document.getElementById('edName').value.trim()) sp.click(); return; } if (e.target && e.target.id === 'sorteNeuText' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sorteEigeneUebernehmen(); } if (e.key === 'Escape' && uiSorten) { uiSorten = null; uiSorteEingabe = false; renderCheck(); } if (e.key === 'Escape' && uiEdit) { const id = uiEdit; uiEdit = null; uiFotoNeu = null; renderCheck(); katStiftFokus(id); } });
 document.getElementById('auswahlSuche').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { const sf = document.getElementById('auswahlSuche'); const treffer = document.querySelectorAll('#checkliste .kat-zeile[data-kat]'); if (treffer.length === 1) { if (!treffer[0].classList.contains('gewaehlt')) treffer[0].click(); if (sf) sf.value = ''; renderCheck(); return; } if (treffer.length === 0) { const b = document.getElementById('neuKatBtn'); if (b) b.click(); } } });
 document.getElementById('auswahlSuche').addEventListener('focus', e => { setTimeout(() => { const k = e.target.closest('.suche-sticky') || e.target; k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350); });
 document.getElementById('checkliste').addEventListener('click', e => {
@@ -944,6 +999,8 @@ document.getElementById('listen').addEventListener('click', e => {
   if (e.target.closest('.sorten-wahl')) { e.stopImmediatePropagation(); return; }
   const pt = e.target.closest('[data-act="preis"]');
   if (pt) { uiPreis = pt.dataset.id; renderAll(); const f = document.querySelector('[data-preis-input]'); if (f) { f.focus(); f.select && f.select(); } return; }
+  // v173 (B7): Hauptknopf der Zeile (Tastatur, Screenreader, Tippen auf freie Fläche)
+  const rh = e.target.closest('.row-haupt'); if (rh) { haken(rh.dataset.haupt); return; }
   // Ganze Zeile antippbar (außer Knöpfe, Eingaben, Griff, Preis, Foto)
   const zeile = e.target.closest('[data-row]');
   if (zeile && !e.target.closest('button,input,.steuer,.griff,.preis-tag,.bild,.preis-eingabe')) { haken(zeile.dataset.row); return; }
@@ -990,6 +1047,23 @@ function endeZiehen(){
   save(); renderAll();
 }
 document.addEventListener('pointerup', endeZiehen);
+// v173 (B7/U-H2, WCAG 2.5.7): Umsortieren ohne Ziehen – Pfeiltaste hoch/runter am Griff
+function griffSchritt(id, d){
+  const offen = S.artikel.filter(a => !a.erledigt);
+  const alt = offen.findIndex(a => a.id === id); const neu = alt + d;
+  if (alt < 0 || neu < 0 || neu >= offen.length) return;
+  const ohne = offen.filter(a => a.id !== id);
+  const neuOffen = [...ohne.slice(0, neu), offen[alt], ...ohne.slice(neu)];
+  let k = 0; S.artikel = S.artikel.map(a => a.erledigt ? a : neuOffen[k++]);
+  save(); renderAll();
+  const g = document.querySelector('#listen .griff[data-griff="' + CSS.escape(id) + '"]'); if (g) g.focus();
+  const sicht = [...document.querySelectorAll('#listen .griff[data-griff]')].map(x => x.dataset.griff);
+  toast(offen[alt].name + ': Platz ' + (sicht.indexOf(id) + 1) + ' von ' + sicht.length);
+}
+document.getElementById('listen').addEventListener('keydown', e => {
+  const g = e.target && e.target.closest && e.target.closest('.griff[data-griff]'); if (!g) return;
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); griffSchritt(g.dataset.griff, e.key === 'ArrowUp' ? -1 : 1); }
+});
 document.addEventListener('pointercancel', endeZiehen);
 
 // Vorschläge: regelmäßig gekaufte Artikel, die gerade nicht auf der Liste stehen
@@ -1024,8 +1098,8 @@ function faelligBlock(){
   if (!S.aktiv) return '';
   const f = baldFaellig().slice(0, 8);
   if (!f.length) return '';
-  // B: Aussehen der Karte (Klasse faellig-karte) – nutzt vorerst nur card/mini-chip/muted
-  return `<div class="card faellig-karte" style="padding:10px 16px"><b>Bald wieder fällig</b><div class="muted" style="font-size:13px;margin:2px 0 8px">Nach deinem Kaufrhythmus</div><div style="display:flex;flex-wrap:wrap;gap:6px">${f.map(x => `<button class="mini-chip" data-faellig="${esc(x.name)}" title="alle ${x.r.abstand} Tage, zuletzt vor ${x.r.seit} Tagen">${esc(x.name)} <span class="muted">· alle ${x.r.abstand} T.</span></button>`).join('')}</div></div>`;
+  // v173 (B10): Aussehen über .faellig-karte in style.css
+  return `<div class="card faellig-karte"><b>Bald wieder fällig</b><div class="muted" style="font-size:13px;margin:2px 0 8px">Nach deinem Kaufrhythmus</div><div style="display:flex;flex-wrap:wrap;gap:6px">${f.map(x => `<button class="mini-chip" data-faellig="${esc(x.name)}" title="alle ${x.r.abstand} Tage, zuletzt vor ${x.r.seit} Tagen">${esc(x.name)} <span class="muted">· alle ${x.r.abstand} T.</span></button>`).join('')}</div></div>`;
 }
 function vorschlaege(){
   const acht = new Date(); acht.setDate(acht.getDate() - 56);
@@ -1051,7 +1125,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v172';
+const APP_VERSION = 'v173';
 // v173 (A13, aus bb3b37d): Bildschirm bleibt an, solange ein Einkauf läuft und Artikel offen sind (falls der Browser es kann)
 let wachSperre = null, wachAnfrage = false;
 async function wachHalten(){
@@ -1111,8 +1185,8 @@ document.getElementById('checkliste').addEventListener('click', e => {
   if (wz) {
     const act = wz.dataset.katAct;
     const k = S.katalog.find(x => x.id === wz.dataset.kat);
-    if (act === 'bearbeiten' && k) { uiEdit = k.id; uiDel = null; renderCheck(); return; }
-    if (act === 'abbrechen') { uiEdit = null; uiFotoNeu = null; renderCheck(); return; }
+    if (act === 'bearbeiten' && k) { katFormOeffnen(k.id); return; }
+    if (act === 'abbrechen') { const id = uiEdit; uiEdit = null; uiFotoNeu = null; renderCheck(); katStiftFokus(id); return; }
     if (act === 'foto-weg' && k) { S.eigeneFotos = S.eigeneFotos || {}; S.eigeneFotos[k.name] = ''; uiFotoNeu = null; save(); renderAll(); toast('Foto entfernt'); return; }
     if (act === 'speichern' && k) {
       const neuName = (document.getElementById('edName').value || '').trim();
@@ -1131,11 +1205,19 @@ document.getElementById('checkliste').addEventListener('click', e => {
       return;
     }
     if (act === 'loeschen' && k) {
-      if (uiDel !== k.id) { uiDel = k.id; renderCheck(); return; }
+      // v173 (B5/E-2, U-M6): Löschen im Formular, ohne Rückfrage, dafür mit Rückgängig
+      const kIdx = S.katalog.indexOf(k);
+      const weg = S.artikel.map((a, i) => ({ a, i })).filter(x => x.a.name === k.name);
       S.katalog = S.katalog.filter(x => x.id !== k.id);
       S.artikel = S.artikel.filter(a => a.name !== k.name);
       S.geloescht = (S.geloescht || []).concat([k.name]);
-      uiDel = null; save(); renderAll(); toast('Gelöscht');
+      uiDel = null; uiEdit = null; uiFotoNeu = null; save(); renderAll();
+      toastAktion(k.name + ' gelöscht', 'Rückgängig', () => {
+        if (!S.katalog.some(x => x.name === k.name)) S.katalog.splice(Math.min(kIdx, S.katalog.length), 0, k);
+        weg.forEach(x => { if (!S.artikel.some(a => a.id === x.a.id)) S.artikel.splice(Math.min(x.i, S.artikel.length), 0, x.a); });
+        const gi = (S.geloescht || []).lastIndexOf(k.name); if (gi >= 0) S.geloescht.splice(gi, 1);
+        save(); renderAll(); toast(k.name + ' ist wieder da');
+      });
       return;
     }
     return;
@@ -1153,7 +1235,7 @@ document.getElementById('checkliste').addEventListener('click', e => {
   const kS = S.katalog.find(x => x.id === z.dataset.kat);
   if (kS && hatSorten(kS.name)) {
     const drauf = sortenAufListe(kS.name);
-    if (e.target.closest('.kat-punkt') && drauf.length) { const weg = new Set(drauf); S.artikel = S.artikel.filter(a => !weg.has(a)); uiSorten = null; save(); renderAll(); return; }
+    if (e.target.closest('.kat-punkt') && drauf.length) { const weg = new Set(drauf); const pos = S.artikel.map((a, i) => ({ a, i })).filter(x => weg.has(x.a)); S.artikel = S.artikel.filter(a => !weg.has(a)); uiSorten = null; save(); renderAll(); toastAktion(kS.name + ' von der Liste genommen', 'Rückgängig', () => artikelZurueck(pos)); return; }
     uiSorten = uiSorten === kS.id ? null : kS.id; uiSorteEingabe = false; renderCheck();
     setTimeout(() => { const w = document.querySelector('.sorten-wahl'); if (w) w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60);
     return;
@@ -1161,19 +1243,57 @@ document.getElementById('checkliste').addEventListener('click', e => {
   if (e.target.closest('.kat-punkt')) {
     const kp = S.katalog.find(x => x.id === z.dataset.kat);
     if (kp) {
-      if (S.artikel.some(a => a.name === kp.name)) S.artikel = S.artikel.filter(a => a.name !== kp.name);
-      else zuListe(kp.name, kp.regal);
-      save(); renderAll(); return;
+      if (S.artikel.some(a => a.name === kp.name)) { const pos = S.artikel.map((a, i) => ({ a, i })).filter(x => x.a.name === kp.name); S.artikel = S.artikel.filter(a => a.name !== kp.name); save(); renderAll(); katPunktFokus(kp.id); toastAktion(kp.name + ' von der Liste genommen', 'Rückgängig', () => artikelZurueck(pos)); }
+      else { const vor = { laden: S.laden || null, ladenAuto: !!S.ladenAuto }; zuListe(kp.name, kp.regal); save(); renderAll(); katPunktFokus(kp.id); hinzuToast(kp.name, vor); }
+      return;
     }
   }
   const k = S.katalog.find(x => x.id === z.dataset.kat); if (!k) return;
   const vorhanden = S.artikel.find(a => a.name === k.name);
+  const vor = { laden: S.laden || null, ladenAuto: !!S.ladenAuto };
   if (vorhanden) { vorhanden.anzahl = (Number(vorhanden.anzahl) || 1) + 1; }
   else zuListe(k.name, k.regal);
   flieg(z, document.getElementById('zielListe'), k.name);
   const sfTap = document.getElementById('auswahlSuche'); if (sfTap) sfTap.value = '';
   save(); renderAll();
+  // v173 (B10/U-M5): Rückmeldung beim Hinzufügen, weitere Tipps zeigen die neue Anzahl
+  if (vorhanden) { const id = vorhanden.id; toastAktion(k.name + ': jetzt ' + vorhanden.anzahl, 'Rückgängig', () => { const a = S.artikel.find(x => x.id === id); if (a && (Number(a.anzahl) || 1) > 1) { a.anzahl = (Number(a.anzahl) || 1) - 1; save(); renderAll(); } }); }
+  else hinzuToast(k.name, vor);
 });
+// v173 (B10/U-M5): Hilfen für Rückmeldung und Rückgängig in der Auswahl
+function hinzuToast(name, vor){
+  const a = S.artikel.find(x => x.name === name); if (!a) return; const id = a.id;
+  toastAktion(name + ' auf der Liste', 'Rückgängig', () => {
+    S.artikel = S.artikel.filter(x => x.id !== id);
+    if (!vor.laden && S.ladenAuto && !S.artikel.length) { S.laden = null; S.ladenAuto = false; } // automatisch gestarteter Einkauf wird mit zurückgenommen
+    save(); renderAll();
+  });
+}
+function artikelZurueck(pos){ pos.forEach(x => { if (!S.artikel.some(a => a.id === x.a.id)) S.artikel.splice(Math.min(x.i, S.artikel.length), 0, x.a); }); save(); renderAll(); }
+function katPunktFokus(id){ const z = document.querySelector('#checkliste .kat-zeile[data-kat="' + CSS.escape(id) + '"] .kat-punkt'); if (z && document.activeElement === document.body) z.focus({ preventScroll: true }); }
+function katStiftFokus(id){ if (!id) return; const z = document.querySelector('#checkliste .kat-zeile[data-kat="' + CSS.escape(id) + '"] .kat-stift'); if (z) z.focus({ preventScroll: true }); }
+// v173 (B5/E-2): Stift-Formular öffnen (Stift oder langes Drücken)
+function katFormOeffnen(id){
+  uiEdit = id; uiDel = null; uiSorten = null; renderCheck();
+  setTimeout(() => { const f = document.querySelector('#checkliste .kat-form'); if (f) { f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); const t = document.getElementById('katFormTitel'); if (t) t.focus({ preventScroll: true }); } }, 30);
+}
+(function(){
+  const liste = document.getElementById('checkliste');
+  let lang = null, gesperrtBis = 0;
+  const stopp = () => { if (lang) { clearTimeout(lang.t); lang = null; } };
+  liste.addEventListener('pointerdown', e => {
+    if (e.button !== undefined && e.button !== 0) return;
+    const z = e.target.closest('.kat-zeile[data-kat]'); if (!z || e.target.closest('button,input,select,.sorten-wahl')) return;
+    stopp();
+    lang = { x: e.clientX, y: e.clientY, t: setTimeout(() => { lang = null; gesperrtBis = Date.now() + 900; if (navigator.vibrate) { try { navigator.vibrate(15); } catch (er) {} } katFormOeffnen(z.dataset.kat); }, 550) };
+  });
+  liste.addEventListener('pointermove', e => { if (lang && (Math.abs(e.clientX - lang.x) > 10 || Math.abs(e.clientY - lang.y) > 10)) stopp(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => liste.addEventListener(t, stopp));
+  window.addEventListener('scroll', stopp, { passive: true });
+  liste.addEventListener('contextmenu', e => { if (e.target.closest('.kat-zeile')) e.preventDefault(); });
+  // Der Klick nach einem langen Druck soll den Artikel nicht zusätzlich hinzufügen
+  liste.addEventListener('click', e => { if (Date.now() < gesperrtBis && e.target.closest('.kat-zeile')) { gesperrtBis = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+})();
 document.getElementById('alleAuswahlBtn').addEventListener('click', () => {
   S.geloescht = [];
   const alle = startArtikel().concat(EXTRA_KATALOG_R4).concat(EXTRA_KATALOG_R5);
@@ -1295,7 +1415,17 @@ document.addEventListener('click', e => { if (!e.target.closest || !e.target.clo
   document.getElementById('auswahlSuche').value = ''; renderCheck();
   save(); renderAll(); toast(teile.length === 1 ? teile[0] + ' hinzugefügt' : teile.length + ' Artikel hinzugefügt');
 });
-document.getElementById('abschluss').addEventListener('click', () => abschliessen());
+// v173 (B9): Abschluss-Kasten wird neu gezeichnet, daher Klicks per Delegation
+document.getElementById('abschluss-box').addEventListener('click', e => {
+  if (e.target.closest('#abschluss')) { abschliessen(); return; }
+  const k = e.target.closest('[data-abschluss]'); if (!k) return;
+  if (k.dataset.abschluss === 'trotzdem') { abschliessen(true); return; }
+  if (k.dataset.abschluss === 'preise') {
+    const a = S.artikel.find(x => x.erledigt && preisFuerArtikel(x) == null);
+    uiAbschlussFrage = false; if (a) uiPreis = a.id; renderAll();
+    setTimeout(() => { const f = document.querySelector('#listen [data-preis-input]'); if (f) { f.scrollIntoView({ block: 'center', behavior: 'smooth' }); f.focus({ preventScroll: true }); } }, 30);
+  }
+});
 document.getElementById('vorschlag-box').addEventListener('click', e => {
   const fb = e.target.closest('[data-faellig]');
   if (fb) { const n = letzteVariante(fb.dataset.faellig); const k = (S.katalog || []).find(x => x.name === n) || (S.katalog || []).find(x => x.name === fb.dataset.faellig); if (k && zuListe(k.name, k.regal)) { save(); renderAll(); toast(k.name + ' auf die Liste gesetzt'); } return; }
@@ -1365,10 +1495,7 @@ document.getElementById('teilen').addEventListener('click', async () => {
   teilePanelZeigen(text);
 });
 
-// Theme wie Objektbuch
-const dark = matchMedia('(prefers-color-scheme: dark)');
-function theme(){ let w = 'system'; try { w = localStorage.getItem('einkauf.theme') || 'system'; } catch (e) {} if (w !== 'system') return; document.documentElement.dataset.theme = dark.matches ? 'dark' : 'light'; }
-theme(); dark.addEventListener?.('change', theme);
+// v173 (B2): Hell/dunkel steht an EINER Stelle weiter unten („Hell / dunkel umschalten“).
 
 const CY = 21;
 
@@ -1473,7 +1600,7 @@ function renderPreisTrend(){
   const basisName = aktuell.split(' · ')[0];
   const v = eintraege[aktuell] && eintraege[aktuell].length ? eintraege[aktuell].slice().sort((x, y) => String(x.datum || '').localeCompare(String(y.datum || ''))) : [{ datum: KASSEN_DATUM, preis: KASSENPREISE[basisName] }];
   const max = Math.max(0.01, ...v.map(x => Number(x.preis) || 0));
-  if (!v.length || v[0].preis == null) box.innerHTML = '<div class="muted">Noch kein Preis erfasst.</div>'; else box.innerHTML = `<div style="display:flex;align-items:flex-end;gap:8px;height:130px">${v.map(x => `<div style="flex:1;text-align:center;font-size:11px;color:var(--muted)"><div style="font-weight:700;color:var(--ink)">${eur(x.preis)}</div><div style="height:${Math.max(6, (Number(x.preis) || 0) / max * 80)}px;background:var(--acc);border-radius:8px 8px 3px 3px;margin:4px auto 0;width:70%"></div><div>${esc(String(x.datum).slice(5))}</div></div>`).join('')}</div>`;
+  if (!v.length || v[0].preis == null) box.innerHTML = '<div class="muted">Noch kein Preis erfasst.</div>'; else box.innerHTML = `<div style="display:flex;align-items:flex-end;gap:8px;height:130px">${v.map(x => `<div style="flex:1;text-align:center;font-size:11px;color:var(--muted)"><div style="font-weight:700;color:var(--ink)">${eur(x.preis)}</div><div style="height:${Math.max(6, (Number(x.preis) || 0) / max * 80)}px;background:var(--acc);border-radius:8px 8px 3px 3px;margin:4px auto 0;width:70%"></div><div>${esc(datumKurz(x.datum))}</div></div>`).join('')}</div>`;
   const opt = document.getElementById('angebotWahl');
   if (opt) opt.innerHTML = namen.map(n => `<option>${esc(n)}</option>`).join('');
   const al = document.getElementById('angebotListe');
@@ -1606,13 +1733,17 @@ function flieg(quelle, ziel, name){
   };
 }
 function renderZiele(){
-  const l = document.getElementById('zielListeZahl'); if (l) l.textContent = (S.artikel || []).length;
-  const k = document.getElementById('zielKorbZahl'); if (k) k.textContent = (S.artikel || []).filter(a => a.erledigt).length;
-  // Auswahl: nur die Liste oben. Einkauf: nur der Korb oben.
+  const gesamt = (S.artikel || []).length, imKorb = (S.artikel || []).filter(a => a.erledigt).length;
+  // v173 (B10/U-N4): Zähler bei 0 ausblenden, Korb als „im Korb / gesamt“
+  const l = document.getElementById('zielListeZahl'); if (l) { l.textContent = gesamt; l.hidden = !gesamt; }
+  const k = document.getElementById('zielKorbZahl'); if (k) { k.textContent = gesamt ? imKorb + '/' + gesamt : '0'; k.hidden = !imKorb; }
   const tab = S.ui && S.ui.tab;
   const zl = document.getElementById('zielListe'), zk = document.getElementById('zielKorb');
+  if (zl) zl.setAttribute('aria-label', 'Zur Einkaufsliste' + (gesamt ? ', ' + gesamt + ' Artikel' : ''));
+  if (zk) zk.setAttribute('aria-label', gesamt ? imKorb + ' von ' + gesamt + ' Artikeln im Korb' : 'Einkaufskorb ist leer');
+  // Auswahl: nur die Liste oben. Einkauf: nur der Korb oben. v173 (B10/D13): Plätze bleiben fest, unsichtbare Symbole behalten ihren Platz.
   if (zl) zl.style.display = tab === 'check' ? 'grid' : 'none';
-  if (zk) zk.style.display = tab === 'liste' ? 'grid' : 'none';
+  if (zk) { zk.style.display = tab === 'check' ? 'none' : 'grid'; zk.style.visibility = tab === 'liste' ? 'visible' : 'hidden'; }
 }
 document.getElementById('zielListe').addEventListener('click', () => { document.querySelector('.tabs button[data-tab="liste"]').click(); });
 document.getElementById('einkaeufe').addEventListener('click', e => {
@@ -1688,7 +1819,25 @@ document.getElementById('einkaeufe').addEventListener('change', e => {
   const pk = e.target.dataset && e.target.dataset.preis;
   if (pk && e.target.value.trim()) preisSpeichern(pk);
 });
-document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#einstBtn')) { uiEinstOffen = !uiEinstOffen; renderAll(); return; } if (e.target.closest && e.target.closest('[data-plz-save]')) { const v = (document.getElementById('plzFeld').value || '').trim(); if (!/^\d{5}$/.test(v)) { toast('Bitte 5-stellige PLZ eingeben'); return; } S.standort = Object.assign({}, S.standort, { plz: v }); save(); toast('PLZ gespeichert'); renderAll(); return; } if (e.target.closest && e.target.closest('[data-gps]')) { if (!navigator.geolocation) { toast('Standort nicht verfügbar'); return; } navigator.geolocation.getCurrentPosition(pos => { S.standort = Object.assign({}, S.standort, { gps: { lat: +pos.coords.latitude.toFixed(4), lon: +pos.coords.longitude.toFixed(4) } }); save(); renderAll(); }, () => { const st = document.getElementById('gpsStatus'); if (st) st.textContent = 'Standort nicht erlaubt'; }); return; } if (e.target.closest && e.target.closest('#ladenModusBtn')) { S.ladenModus = S.ladenModus === 'liste' ? 'karussell' : 'liste'; save(); renderAll(); } });
+// v173 (B8/U-H4): Einstellungen als eigenes Feld unter dem Kopf, in jedem Reiter, mit aria-expanded
+function renderEinst(){
+  const slot = document.getElementById('einstSlot'); if (slot) slot.innerHTML = uiEinstOffen ? einstellungenHtml() : '';
+  const b = document.getElementById('einstBtn'); if (b) { b.setAttribute('aria-expanded', uiEinstOffen ? 'true' : 'false'); b.classList.toggle('offen', uiEinstOffen); }
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest) return;
+  if (e.target.closest('[data-zur-auswahl]')) { const t = document.querySelector('.tabs button[data-tab="check"]'); if (t) t.click(); return; }
+  if (e.target.closest('#einstBtn')) { uiEinstOffen = !uiEinstOffen; renderEinst(); if (uiEinstOffen) { window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => { const f = document.getElementById('plzFeld'); if (f) f.focus({ preventScroll: true }); }, 50); } return; }
+  if (e.target.closest('[data-einst-zu]')) { uiEinstOffen = false; renderEinst(); const b = document.getElementById('einstBtn'); if (b) b.focus(); return; }
+  if (e.target.closest('[data-plz-save]')) { const v = (document.getElementById('plzFeld').value || '').trim(); if (!/^\d{5}$/.test(v)) { toast('Bitte 5-stellige PLZ eingeben'); return; } S.standort = Object.assign({}, S.standort, { plz: v }); save(); toast('PLZ gespeichert'); renderAll(); return; }
+  const lm = e.target.closest('[data-laden-modus]'); if (lm) { S.ladenModus = lm.dataset.ladenModus === 'liste' ? 'liste' : 'karussell'; save(); renderAll(); const z = document.querySelector('[data-laden-modus="' + S.ladenModus + '"]'); if (z) z.focus({ preventScroll: true }); return; }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && uiEinstOffen) { uiEinstOffen = false; renderEinst(); const b = document.getElementById('einstBtn'); if (b) b.focus(); return; }
+  if (e.key === 'Enter' && e.target && e.target.id === 'plzFeld') { e.preventDefault(); const b = document.querySelector('[data-plz-save]'); if (b) b.click(); return; }
+  // v173 (B7): Ladenkarten (role=button) mit Enter/Leertaste auslösen
+  if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('lk-karte')) { e.preventDefault(); const i = Number(e.target.dataset.lkI); if (LADEN_REIHE[i]) { S.laden = LADEN_REIHE[i]; S.ladenAuto = false; uiVorwahlOffen = true; S.ui.tab = 'check'; save(); renderAll(); } } // v173 (B7): Enter/Leertaste wählt genau den Laden, den die Karte nennt
+});
 (function(){
   const buehne = () => document.getElementById('lkBuehne');
   let startX = null, startPos = 0, gezogen = false, proben = [];
@@ -1715,6 +1864,13 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
   };
   document.addEventListener('pointerup', ende);
   document.addEventListener('pointercancel', ende);
+  // v173 (B7): Tastaturfokus auf einer Karte dreht sie nach vorn
+  document.addEventListener('focusin', e => {
+    const t = e.target.closest && e.target.closest('#lkBuehne .lk-karte'); if (!t || lkPos == null) return;
+    const i = Number(t.dataset.lkI), n = LADEN_REIHE.length;
+    let d = ((i - lkPos) % n + n) % n; if (d > n / 2) d -= n;
+    if (Math.abs(d) >= 0.5) lkZielSetzen(Math.round(lkPos) + Math.round(d));
+  });
   document.addEventListener('click', e => {
     const pf = e.target.closest && e.target.closest('[data-lk-dir]');
     if (pf) { lkZielSetzen(Math.round(lkPos) + Number(pf.dataset.lkDir)); return; }
@@ -1732,7 +1888,9 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
     lkZielSetzen(Math.round(lkPos) + Math.round(d));
   });
 })();
+document.getElementById('preisliste').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr[data-preis-art]')) { e.preventDefault(); const n = e.target.dataset.preisArt; uiPreisAuf = uiPreisAuf === n ? null : n; renderPreise(); const z = document.querySelector('#preisliste tr[data-preis-art="' + CSS.escape(n) + '"]'); if (z) z.focus(); } });
 document.getElementById('preisliste').addEventListener('click', e => {
+  if (e.target.closest('[data-preise-alle]')) { uiPreiseAlle = !uiPreiseAlle; renderPreise(); return; }
   const z = e.target.closest('[data-preis-art]'); if (!z) return;
   const n = z.dataset.preisArt; uiPreisAuf = uiPreisAuf === n ? null : n; renderPreise();
 });
@@ -1795,10 +1953,12 @@ function vergleichKandidaten(name){
   (S.katalog || []).forEach(x => { if (x.gruppe === gruppe) set.add(x.name); });
   return [...set];
 }
-function vergleichBlock(){
+function vergleichBlock(unten){
   const offen = S.artikel.filter(a => !a.erledigt);
   if (!offen.length) return '';
-  let h = `<div class="card" style="padding:12px 16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Filialen vergleichen</b><button class="mini-chip" data-vgl-act="toggle">${uiVergleich ? 'Schließen' : 'Vergleichen'}</button></div>`;
+  // v173 (B9/U-M2): Während eines Einkaufs (S.laden) steht der Vergleich nicht oben, sondern klein unter der Liste
+  if (S.laden && !unten) return '';
+  let h = `<div class="card vgl-karte${unten ? ' vgl-unten' : ''}"><div class="vgl-kopf"><b>Filialen vergleichen</b><button class="mini-chip" data-vgl-act="toggle" aria-expanded="${uiVergleich}">${uiVergleich ? 'Schließen' : 'Vergleichen'}</button></div>`;
   if (!uiVergleich) return h + '</div>';
   const fp = S.filialPreise || {};
   const fil = filialenListe();
@@ -1843,13 +2003,13 @@ function filialeHinzufuegen(){
   S.filialen = filialenListe().slice(); if (!S.filialen.includes(n)) S.filialen.push(n);
   save(); renderAll(); toast('Filiale hinzugefügt');
 }
-document.getElementById('vorschlag-box').addEventListener('click', e => {
+['vorschlag-box', 'listen'].forEach(id => document.getElementById(id).addEventListener('click', e => {
   const act = e.target.closest('[data-vgl-act]'); if (!act) return;
   const a = act.dataset.vglAct;
   if (a === 'toggle') { uiVergleich = !uiVergleich; renderAll(); return; }
   if (a === 'speichern') { vergleichPreisSpeichern(); return; }
   if (a === 'filiale') { filialeHinzufuegen(); }
-});
+}));
 function bonLoeschen(id){
   const e = (S.einkaeufe || []).find(x => x.id === id); if (!e) return;
   const vorher = JSON.parse(JSON.stringify({ einkaeufe: S.einkaeufe || [], preise: S.preise || {}, filialPreise: S.filialPreise || {} }));
@@ -2039,24 +2199,34 @@ document.getElementById('listen').addEventListener('click', e => {
 
 
 // ---------- Hell / dunkel umschalten (Standard: wie das Gerät) ----------
+// v173 (B2): eine einzige Stelle für die Darstellung. data-theme ist immer gesetzt (light/dark), das CSS fragt nur data-theme ab.
+// Der Knopf schaltet reihum: wie Gerät → dunkel → hell → wie Gerät.
 (function(){
-  const wahl = localStorage.getItem('einkauf.theme') || 'system';
+  const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const NAMEN = { system: 'wie Gerät', dark: 'dunkel', light: 'hell' };
+  const SVG = '<svg class="theme-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="22" height="22">';
+  const SYMBOL = {
+    system: SVG + '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
+    dark: SVG + '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+    light: SVG + '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>'
+  };
+  const FOLGE = { system: 'dark', dark: 'light', light: 'system' };
+  const lesen = () => { let w = 'system'; try { w = localStorage.getItem('einkauf.theme') || 'system'; } catch (e) {} return NAMEN[w] ? w : 'system'; };
   function anwenden(w){
-    const html = document.documentElement;
-    if (w === 'system') html.setAttribute('data-theme', window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); else html.setAttribute('data-theme', w);
+    const dunkel = w === 'dark' || (w === 'system' && !!(mq && mq.matches));
+    document.documentElement.setAttribute('data-theme', dunkel ? 'dark' : 'light');
+    const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', dunkel ? '#16233E' : '#E6EDF6');
     const b = document.getElementById('themeBtn');
-    const dunkel = w === 'dark' || (w === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    if (b) b.textContent = dunkel ? '☀' : '☾';
+    if (b) { b.innerHTML = SYMBOL[w]; b.title = 'Darstellung: ' + NAMEN[w]; b.setAttribute('aria-label', 'Darstellung: ' + NAMEN[w] + '. Antippen für ' + NAMEN[FOLGE[w]]); }
   }
-  anwenden(wahl);
-  if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); const neu = () => { const w = localStorage.getItem('einkauf.theme') || 'system'; if (w === 'system') anwenden('system'); }; if (mq.addEventListener) mq.addEventListener('change', neu); }
+  anwenden(lesen());
+  if (mq) { const neu = () => { if (lesen() === 'system') anwenden('system'); }; if (mq.addEventListener) mq.addEventListener('change', neu); else if (mq.addListener) mq.addListener(neu); }
   const b = document.getElementById('themeBtn');
   if (b) b.addEventListener('click', () => {
-    const jetzt = document.documentElement.getAttribute('data-theme');
-    const neu = (jetzt === 'dark') ? 'light' : 'dark';
+    const neu = FOLGE[lesen()];
     try { localStorage.setItem('einkauf.theme', neu); } catch (e) {}
     anwenden(neu);
-    toast(neu === 'dark' ? 'Dunkel' : 'Hell');
+    toast('Darstellung: ' + NAMEN[neu]);
   });
 })();
 
@@ -2115,7 +2285,8 @@ document.getElementById('artikelErgebnis').addEventListener('click', e => {
       status.textContent = offen ? (offen + ' Artikel auf deiner Liste') : (letzter ? 'Letzter Einkauf: ' + letzter.datum : 'Bereit');
     }
   }, 900);
-  const fertig = () => { const rest = Math.max(0, 1500 - (Date.now() - start)); setTimeout(weg, rest); };
+  // v173 (B10/U-N1): Startbild nur beim allerersten Start länger, sonst höchstens 0,3 s
+  const fertig = () => { const rest = Math.max(0, (ersterStart ? 1500 : 300) - (Date.now() - start)); setTimeout(weg, rest); };
   if (document.readyState === 'complete') fertig(); else window.addEventListener('load', fertig);
   setTimeout(weg, 2500);
 })();

@@ -17,7 +17,6 @@ input,select{font:inherit;border:1px solid var(--edge);background:var(--well);co
 .row .name b{display:block;font-size:15px}
 .check{width:26px;height:26px;border-radius:50%;border:2px solid var(--acc);display:grid;place-items:center;cursor:pointer;flex:0 0 auto;background:transparent}
 .check.on{background:var(--acc);color:#fff}
-.done b{text-decoration:line-through;opacity:.5}
 .regal{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc-text);margin:18px 0 6px;display:flex;justify-content:space-between;align-items:center}
 .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--well)}
 .up{color:var(--bad)}
@@ -55,11 +54,11 @@ td.r,th.r{text-align:right}
 .tabs button.on{transform:translateY(-1px)}
 }
 .tabs{border:1px solid rgba(255,255,255,.7) !important}
-:root[data-theme="dark"] .tabs,:root:not([data-theme="light"]) .tabs{border:1px solid rgba(255,255,255,.12) !important}
+:root[data-theme="dark"] .tabs,:root[data-theme="dark"] .tabs{border:1px solid rgba(255,255,255,.12) !important}
 .tabs{background:rgba(255,255,255,.35) !important}
-:root[data-theme="dark"] .tabs,:root:not([data-theme="light"]) .tabs{background:rgba(255,255,255,.07) !important}
+:root[data-theme="dark"] .tabs,:root[data-theme="dark"] .tabs{background:rgba(255,255,255,.07) !important}
 .tabs{backdrop-filter:blur(44px) saturate(200%) !important;-webkit-backdrop-filter:blur(44px) saturate(200%) !important}
-:root:not([data-theme="dark"]) .tabs,:root[data-theme="light"] .tabs{border:1px solid rgba(15,18,36,.16) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 1px rgba(15,18,36,.1),0 18px 34px -12px rgba(30,27,75,.42) !important}
+:root[data-theme="light"] .tabs,:root[data-theme="light"] .tabs{border:1px solid rgba(15,18,36,.16) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 1px rgba(15,18,36,.1),0 18px 34px -12px rgba(30,27,75,.42) !important}
 :root[data-theme="dark"] .tabs,:root[data-theme="dark"] .tabs{background:rgba(18,32,60,.9) !important;border:1px solid rgba(150,185,240,.14) !important;border-radius:999px !important;box-shadow:0 18px 40px -14px rgba(3,8,22,.8) !important}
 :root[data-theme="dark"] .tabs button,:root[data-theme="dark"] .tabs button{color:#8DA2C6 !important;border-radius:999px !important}
 :root[data-theme="dark"] .tabs button.on,:root[data-theme="dark"] .tabs button.on{background:rgba(52,210,224,.14) !important;color:#7FEAF5 !important;box-shadow:inset 0 0 0 1px rgba(52,210,224,.55) !important}
@@ -143,18 +142,18 @@ html body nav.tabs.tabs button.on svg,html[data-theme="light"] body nav.tabs.tab
 html body nav.tabs.tabs button.on::after,html[data-theme="light"] body nav.tabs.tabs button.on::after{display:none !important}
 /* ===== Reiterleiste FINAL: gleiche Form in hell und dunkel, nur Farben angepasst. Keine blauen Hintergründe beim Überfahren. ===== */
 html body nav.tabs.tabs,html[data-theme="light"] body nav.tabs.tabs{background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(240,244,249,.62)) !important;border:1px solid rgba(20,33,61,.12) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),0 16px 30px -14px rgba(20,33,61,.35) !important;border-radius:18px !important;backdrop-filter:blur(10px) !important;-webkit-backdrop-filter:blur(10px) !important}
-html[data-theme="dark"] body nav.tabs.tabs,html:not([data-theme="light"]) body nav.tabs.tabs{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05)) !important;border:1px solid rgba(255,255,255,.22) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.14),0 16px 32px -14px rgba(3,8,22,.6) !important;border-radius:18px !important}
+html[data-theme="dark"] body nav.tabs.tabs,html[data-theme="dark"] body nav.tabs.tabs{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05)) !important;border:1px solid rgba(255,255,255,.22) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.14),0 16px 32px -14px rgba(3,8,22,.6) !important;border-radius:18px !important}
 html body nav.tabs.tabs button,html[data-theme] body nav.tabs.tabs button{border-radius:14px !important;background:transparent !important;background-image:none !important;border:1px solid transparent !important;box-shadow:none !important;transform:none}
 html[data-theme="light"] body nav.tabs.tabs button{color:#3B4A66 !important}
-html[data-theme="dark"] body nav.tabs.tabs button,html:not([data-theme="light"]) body nav.tabs.tabs button{color:#B7C7DE !important}
+html[data-theme="dark"] body nav.tabs.tabs button,html[data-theme="dark"] body nav.tabs.tabs button{color:#B7C7DE !important}
 html[data-theme="light"] body nav.tabs.tabs button:hover{background:rgba(20,33,61,.07) !important;background-image:none !important;color:#14213D !important}
-html[data-theme="dark"] body nav.tabs.tabs button:hover,html:not([data-theme="light"]) body nav.tabs.tabs button:hover{background:rgba(255,255,255,.08) !important;background-image:none !important;color:#EAF1FF !important}
+html[data-theme="dark"] body nav.tabs.tabs button:hover,html[data-theme="dark"] body nav.tabs.tabs button:hover{background:rgba(255,255,255,.08) !important;background-image:none !important;color:#EAF1FF !important}
 html[data-theme="light"] body nav.tabs.tabs button.on{color:#0B7F95 !important}
-html[data-theme="dark"] body nav.tabs.tabs button.on,html:not([data-theme="light"]) body nav.tabs.tabs button.on{color:#EAF1FF !important}
+html[data-theme="dark"] body nav.tabs.tabs button.on,html[data-theme="dark"] body nav.tabs.tabs button.on{color:#EAF1FF !important}
 html body nav.tabs.tabs button.on,html[data-theme] body nav.tabs.tabs button.on{background:transparent !important;background-image:none !important;border:1px solid transparent !important}
 html[data-theme="light"] body nav.tabs.tabs button svg{stroke:currentColor !important}
 html[data-theme="light"] body nav.tabs.tabs button.on svg{stroke:#0B7F95 !important;color:#0B7F95 !important;filter:drop-shadow(0 0 4px rgba(64,224,208,.9)) drop-shadow(0 0 10px rgba(64,224,208,.55)) !important}
-html[data-theme="dark"] body nav.tabs.tabs button.on svg,html:not([data-theme="light"]) body nav.tabs.tabs button.on svg{stroke:#7FF5E6 !important;color:#7FF5E6 !important;filter:drop-shadow(0 0 5px rgba(64,224,208,.95)) drop-shadow(0 0 12px rgba(64,224,208,.6)) !important}
+html[data-theme="dark"] body nav.tabs.tabs button.on svg,html[data-theme="dark"] body nav.tabs.tabs button.on svg{stroke:#7FF5E6 !important;color:#7FF5E6 !important;filter:drop-shadow(0 0 5px rgba(64,224,208,.95)) drop-shadow(0 0 12px rgba(64,224,208,.6)) !important}
 /* ===== Menü wie im Video: runde Glaskapsel, ein gleitender Glanzkreis zeigt den aktiven Reiter ===== */
 html body nav.tabs.tabs,html[data-theme] body nav.tabs.tabs{border-radius:999px !important;overflow:visible !important}
 html body nav.tabs.tabs .ind{position:absolute;left:0;top:0;border-radius:999px;pointer-events:none;z-index:0;background:radial-gradient(circle at 50% 25%,rgba(255,255,255,.42),rgba(255,255,255,.10) 70%);box-shadow:0 0 18px rgba(64,224,208,.45),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -6px 10px rgba(0,0,0,.12);transition:transform .55s cubic-bezier(.2,.8,.2,1),width .55s cubic-bezier(.2,.8,.2,1),height .55s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
@@ -357,7 +356,6 @@ html[data-theme="light"] body nav.tabs.tabs .tabbtns button.on:not(.ghost):not(.
 :root[data-theme="dark"] .row.hat-foto .name b{color:#FFFFFF !important;text-shadow:0 0 8px rgba(10,20,40,.95),0 1px 2px rgba(0,0,0,.9) !important}
 :root[data-theme="dark"] .row.hat-foto .name .muted{text-shadow:0 1px 4px rgba(0,0,0,.9)}
 .row.hat-foto .steuer button.icon{background:rgba(255,255,255,.95) !important;border-color:rgba(20,33,61,.12) !important}
-.row.hat-foto .steuer .anz{background:rgba(255,255,255,.85);border-radius:8px;padding:0 4px}
 :root[data-theme="dark"] .row.hat-foto .steuer button.icon{background:rgba(20,34,60,.95) !important}
 /* Fotos links, halbe Zeile, weich nach rechts ausblendend; Icons bei Fotozeilen weg; Namen als helle Plakette */
 .row.hat-foto .bild{display:none !important}
@@ -371,7 +369,6 @@ html body .row .check{width:20px !important;height:20px !important;border-width:
 html body .row .check.on{background:rgba(79,166,227,.85) !important;border-color:transparent !important}
 html body .row.hat-foto .check{background:rgba(255,255,255,.8) !important;border-color:rgba(60,110,160,.6) !important}
 html body .row .steuer .anz,html body .row.hat-foto .steuer .anz{text-shadow:none !important}
-html[data-theme="dark"] body .row .steuer .anz,html[data-theme="dark"] body .row.hat-foto .steuer .anz{background:rgba(60,76,108,.55) !important}
 html body .row.hat-foto .steuer button.icon{background:rgba(226,231,238,.7) !important;color:#14213D !important;border-color:rgba(20,33,61,.15) !important}
 html[data-theme="dark"] body .row.hat-foto .steuer button.icon{background:rgba(44,58,86,.7) !important;color:#EAF1FF !important}
 /* Ohne Auswahlpunkt, Namen über Fotos weich ausblendend, runde Bedienelemente */
@@ -415,7 +412,6 @@ html[data-theme="dark"] body .row .steuer button,html[data-theme="dark"] body .r
 .kat-zeile .name{margin-left:14px !important;padding-bottom:2px}
 .kat-zeile .kat-punkt{margin-left:auto;align-self:center;width:26px;height:26px;border-radius:999px;display:grid;place-items:center;font-size:15px;font-weight:700;background:#FFFFFF;color:#14213D;border:1px solid rgba(20,33,61,.2);box-shadow:0 1px 3px rgba(20,33,61,.22)}
 .kat-zeile.gewaehlt .kat-punkt{background:#4FA6E3;color:#fff;border-color:transparent}
-.kat-zeile.gewaehlt .name b{text-decoration:line-through;opacity:.6}
 :root[data-theme="dark"] .kat-zeile .kat-punkt{background:#2C3A56;color:#FFFFFF;border-color:rgba(150,185,240,.35)}
 /* Schrift: nur ein feiner Schatten je Buchstabe, kein dunkler Balken */
 html body .row.hat-foto .name b,html body .kat-zeile.hat-foto .name b{text-shadow:0 0 2px rgba(255,255,255,.85) !important;background:none !important;box-shadow:none !important;padding:0 !important;border-radius:0 !important}
@@ -551,7 +547,7 @@ html body nav.tabs.tabs#tabs .tabbtns button{justify-self:stretch!important;marg
 .ziel-zahl{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--acc);color:#06223A;font-size:11px;font-weight:800;display:grid;place-items:center;box-sizing:border-box}
 /* Kopfzeile immer oben, mit den beiden Icons neben dem Titel */
 html body header{position:sticky !important;top:0 !important;z-index:60 !important;display:flex !important;justify-content:space-between !important;align-items:center !important;gap:10px !important;margin:-16px -16px 14px !important;padding:14px 16px 10px !important;background:rgba(230,237,246,.86) !important;backdrop-filter:blur(18px) saturate(180%) !important;-webkit-backdrop-filter:blur(18px) saturate(180%) !important}
-:root:not([data-theme="light"]) html body header,html[data-theme="dark"] body header{background:rgba(22,35,62,.86) !important}
+:root[data-theme="dark"] html body header,html[data-theme="dark"] body header{background:rgba(22,35,62,.86) !important}
 html body header .kopf-icons{display:flex !important;align-items:center !important;gap:8px !important}
 html body header .ziel-icon{width:44px !important;height:44px !important;border-radius:999px !important;padding:0 !important;background:var(--card) !important;border:1px solid var(--edge) !important}
 html body header .ziel-zeile{display:none !important}
@@ -578,11 +574,10 @@ to{opacity:1;transform:none}
 }
 section:not(.hide){animation:einblenden .32s ease-out both}
 @media (prefers-reduced-motion: reduce){section:not(.hide){animation:none}}
-@media (prefers-color-scheme: dark){html:not([data-theme="light"]) body header .ziel-icon{background:rgba(40,56,86,.92)!important;color:#7FD4F0!important}}
 html[data-theme="dark"] body header .ziel-icon{background:rgba(40,56,86,.92) !important;color:#7FD4F0 !important}
 /* Startbildschirm */
 #splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(56px,env(safe-area-inset-top)) 28px max(40px,env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 0%,#F4F8FD 0%,#E3ECF7 55%,#D3E2F4 100%);transition:opacity .5s ease,visibility .5s ease;box-sizing:border-box;text-align:center}
-:root:not([data-theme="light"]) #splash,html[data-theme="dark"] #splash{background:radial-gradient(120% 80% at 50% 0%,#24375C 0%,#16233E 55%,#0E1830 100%)}
+:root[data-theme="dark"] #splash,html[data-theme="dark"] #splash{background:radial-gradient(120% 80% at 50% 0%,#24375C 0%,#16233E 55%,#0E1830 100%)}
 #splash.weg{opacity:0;visibility:hidden;pointer-events:none}
 .ss-inhalt{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:auto;margin-bottom:auto;animation:ssEin .8s cubic-bezier(.2,.8,.2,1) both}
 .ss-logo svg{width:112px;height:112px;display:block;filter:drop-shadow(0 18px 28px rgba(20,33,61,.28))}
@@ -592,11 +587,11 @@ html[data-theme="dark"] body header .ziel-icon{background:rgba(40,56,86,.92) !im
 .ss-fortschritt span{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#78BEF0,#2670BE);transition:width 1.4s cubic-bezier(.4,0,.2,1)}
 .ss-status{margin:10px 0 0;font-size:13px;color:#6B7A93;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:18px}
 .ss-fuss{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8594AD;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-:root:not([data-theme="light"]) .ss-titel,html[data-theme="dark"] .ss-titel{color:#F2F6FC}
-:root:not([data-theme="light"]) .ss-unter,html[data-theme="dark"] .ss-unter{color:#B7C6DE}
-:root:not([data-theme="light"]) .ss-status,html[data-theme="dark"] .ss-status{color:#9FB0CB}
-:root:not([data-theme="light"]) .ss-fuss,html[data-theme="dark"] .ss-fuss{color:#7F92B2}
-:root:not([data-theme="light"]) .ss-fortschritt,html[data-theme="dark"] .ss-fortschritt{background:rgba(255,255,255,.14)}
+:root[data-theme="dark"] .ss-titel,html[data-theme="dark"] .ss-titel{color:#F2F6FC}
+:root[data-theme="dark"] .ss-unter,html[data-theme="dark"] .ss-unter{color:#B7C6DE}
+:root[data-theme="dark"] .ss-status,html[data-theme="dark"] .ss-status{color:#9FB0CB}
+:root[data-theme="dark"] .ss-fuss,html[data-theme="dark"] .ss-fuss{color:#7F92B2}
+:root[data-theme="dark"] .ss-fortschritt,html[data-theme="dark"] .ss-fortschritt{background:rgba(255,255,255,.14)}
 @keyframes ssEin{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.ss-inhalt{animation:none}.ss-fortschritt span{transition:none}}
 /* Startknopf */
@@ -638,15 +633,12 @@ html body .row.done button.icon[data-act="weg"]{position:absolute !important;rig
 /* Knöpfe: heller Rahmen, überall gleich */
 html body #listen .steuer button.icon,html body .kat-werkzeug button,html body .kat-zeile .kat-punkt:not(.gewaehlt .kat-punkt){border-color:#D3DEEE !important}
 html[data-theme="dark"] body #listen .steuer button.icon,html[data-theme="dark"] body .kat-werkzeug button,html[data-theme="dark"] body .kat-zeile .kat-punkt{border-color:rgba(205,225,250,.6) !important}
-@media (prefers-color-scheme: dark){html:not([data-theme="light"]) body #listen .steuer button.icon,html:not([data-theme="light"]) body .kat-werkzeug button,html:not([data-theme="light"]) body .kat-zeile .kat-punkt{border-color:rgba(205,225,250,.6)!important}}
 /* Alle Knöpfe: gleich heller Rahmen (hell und dunkel) */
 html body button:not(.primary):not(.korb-haken):not(.gewaehlt .kat-punkt){border-color:#D3DEEE !important}
 html[data-theme="dark"] body button:not(.primary):not(.korb-haken):not(.gewaehlt .kat-punkt){border-color:rgba(205,225,250,.6) !important}
-@media (prefers-color-scheme: dark){html:not([data-theme="light"]) body button:not(.primary):not(.korb-haken):not(.gewaehlt .kat-punkt){border-color:rgba(205,225,250,.6)!important}}
 /* Liste: Knöpfe in den Zeilen (− + Griff) mit gleich hellem Rahmen */
 html body #listen .card .row button{border-color:#D3DEEE !important}
 html[data-theme="dark"] body #listen .card .row button{border-color:rgba(205,225,250,.6) !important}
-@media (prefers-color-scheme: dark){html:not([data-theme="light"]) body #listen .card .row button{border-color:rgba(205,225,250,.6)!important}}
 /* Zeilenfoto auf 50 % Zoom */
 html body .row.hat-foto::before{background-size:cover !important;background-position:center center !important;background-repeat:no-repeat !important}
 /* Platzhalter-Icon, wenn kein Foto da ist */
@@ -658,7 +650,7 @@ html body .row.hat-foto::before{background-size:cover !important;background-posi
 /* Platzhalter: gleiche Größe und Farbe wie die Fotofläche, Icon mittig */
 html body .row:not(.hat-foto){position:relative !important;height:66px !important;min-height:66px !important;background:none !important;border-radius:0 !important;padding-top:0 !important;padding-bottom:0 !important;overflow:hidden}
 html body .row:not(.hat-foto)::before{content:"" !important;position:absolute !important;left:0 !important;top:1px !important;width:82% !important;height:64px !important;border-radius:14px !important;background:#E4EBF5 !important;z-index:0;pointer-events:none}
-html[data-theme="dark"] body .row:not(.hat-foto)::before,html:not([data-theme="light"]) body .row:not(.hat-foto)::before{background:#34456A !important}
+html[data-theme="dark"] body .row:not(.hat-foto)::before,html[data-theme="dark"] body .row:not(.hat-foto)::before{background:#34456A !important}
 html body .row:not(.hat-foto) .ph-icon{position:absolute !important;left:0 !important;top:1px !important;width:82% !important;height:64px !important;display:flex !important;align-items:center !important;justify-content:center !important;transform:none !important;font-size:30px !important;line-height:1 !important;opacity:1 !important;z-index:1 !important;margin:0 !important;pointer-events:none}
 html body .row:not(.hat-foto) .name{padding-left:14px !important;margin-left:0 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;max-width:58% !important;z-index:2}
 html body .row:not(.hat-foto) > *:not(::before){position:relative;z-index:2}
@@ -670,8 +662,7 @@ html body .kat-zeile .kat-preis{position:absolute !important;margin:0 !important
 html body .kat-zeile .kat-werkzeug{margin:0 !important;z-index:3 !important}
 html body .kat-zeile .kat-punkt{margin:0 !important;width:28px !important;height:28px !important}
 html body .kat-zeile:not(.hat-foto)::before{content:"" !important;position:absolute !important;left:0 !important;top:1px !important;width:82% !important;height:64px !important;border-radius:14px !important;z-index:0 !important}
-html[data-theme="dark"] body .kat-zeile:not(.hat-foto)::before,@media (prefers-color-scheme: dark){html:not([data-theme="light"]) body .kat-zeile:not(.hat-foto)::before{background:#34456A !important}
-}
+html[data-theme="dark"] body .kat-zeile:not(.hat-foto)::before{background:#34456A !important}
 html body .kat-zeile:not(.hat-foto) .ph-icon{position:absolute !important;left:0 !important;top:1px !important;width:82% !important;height:64px !important;display:flex !important;align-items:center !important;justify-content:center !important;font-size:30px !important;line-height:1 !important;margin:0 !important;transform:none !important;z-index:1 !important;pointer-events:none !important}
 html body .kat-zeile.hat-foto{background-position:left center}
 /* Endgültige Angleichung: Beschriftung, Preis und Icon */
@@ -683,7 +674,7 @@ html body #listen .row{position:relative !important;height:66px !important;min-h
 html body #listen .row .name{position:absolute !important;left:0 !important;top:37px !important;margin:0 0 0 14px !important;padding:0 !important;max-width:118px !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;line-height:1.2 !important;z-index:2 !important}
 html body #listen .row .kat-preis{position:absolute !important;left:126px !important;top:40px !important;transform:none !important;margin:0 !important;z-index:2 !important}
 html body #listen .row:not(.hat-foto)::before{content:"" !important;position:absolute !important;left:0 !important;top:1px !important;width:82% !important;height:64px !important;border-radius:14px !important;background:#E4EBF5 !important;z-index:0 !important}
-html[data-theme="dark"] body #listen .row:not(.hat-foto)::before,html:not([data-theme="light"]) body #listen .row:not(.hat-foto)::before{background:#34456A !important}
+html[data-theme="dark"] body #listen .row:not(.hat-foto)::before,html[data-theme="dark"] body #listen .row:not(.hat-foto)::before{background:#34456A !important}
 html body #listen .row:not(.hat-foto) .ph-icon{position:absolute !important;left:0 !important;top:1px !important;width:82% !important;height:44px !important;display:flex !important;align-items:center !important;justify-content:center !important;font-size:26px !important;line-height:1 !important;margin:0 !important;transform:none !important;z-index:1 !important;pointer-events:none !important}
 html body #listen .row .name b,html body .kat-zeile .name b{white-space:nowrap !important;display:block !important;overflow:hidden !important;text-overflow:ellipsis !important;max-width:100% !important;word-break:normal !important}
 /* Layout 3: Icon links mittig hinter dem Namen, Tile bis ganz rechts, rechte Knöpfe einheitlich */
@@ -691,7 +682,7 @@ html body .kat-zeile.hat-foto::before,html body .kat-zeile:not(.hat-foto)::befor
 html body .kat-zeile:not(.hat-foto) .ph-icon{left:14px !important;top:50% !important;transform:translateY(-50%) !important;width:auto !important;height:auto !important;justify-content:flex-start !important;font-size:26px !important;line-height:1 !important}
 html body .kat-zeile .kat-werkzeug{right:56px !important;display:flex !important;gap:8px !important;align-items:center !important}
 html body .kat-zeile .kat-werkzeug button,html body .kat-zeile .kat-punkt{box-sizing:border-box !important;width:34px !important;height:34px !important;min-width:34px !important;min-height:34px !important;max-width:34px !important;max-height:34px !important;padding:0 !important;margin:0 !important;border-radius:999px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;font-size:15px !important;line-height:1 !important;background:var(--card) !important;border:1px solid #D3DEEE !important;box-shadow:0 4px 10px -6px rgba(20,33,61,.45) !important;color:var(--ink) !important}
-html[data-theme="dark"] body .kat-zeile .kat-werkzeug button,html:not([data-theme="light"]) body .kat-zeile .kat-werkzeug button{border-color:rgba(205,225,250,.6) !important}
+html[data-theme="dark"] body .kat-zeile .kat-werkzeug button,html[data-theme="dark"] body .kat-zeile .kat-werkzeug button{border-color:rgba(205,225,250,.6) !important}
 html body .kat-zeile .kat-punkt{right:14px !important;top:50% !important;transform:translateY(-50%) !important;position:absolute !important;z-index:3 !important}
 html body .kat-zeile .kat-werkzeug{top:50% !important;transform:translateY(-50%) !important;position:absolute !important}
 html body .kat-zeile .kat-werkzeug button{transform:none !important}
@@ -699,9 +690,8 @@ html body .kat-zeile .kat-werkzeug button{transform:none !important}
 html body .kat-zeile.hat-foto::before,html body .kat-zeile:not(.hat-foto)::before{width:82% !important;left:0 !important}
 html body .kat-zeile::after{content:"";position:absolute;top:1px;left:82%;right:0;height:64px;border-radius:0 14px 14px 0;background:#EEF2F8;z-index:0;pointer-events:none}
 html[data-theme="dark"] body .kat-zeile::after{background:#34456A}
-@media (prefers-color-scheme: dark){html:not([data-theme="light"]) body .kat-zeile::after{background:#34456A}}
 html body .kat-zeile:not(.hat-foto)::before{background:#E4EBF5 !important}
-html[data-theme="dark"] body .kat-zeile:not(.hat-foto)::before,html:not([data-theme="light"]) body .kat-zeile:not(.hat-foto)::before{background:#34456A !important}
+html[data-theme="dark"] body .kat-zeile:not(.hat-foto)::before,html[data-theme="dark"] body .kat-zeile:not(.hat-foto)::before{background:#34456A !important}
 /* Auswahl wie Einkaufsliste: Foto/Tile 82 % mit Ausblend-Verlauf, kein Extra-Hintergrund */
 html body .kat-zeile::after{content:none !important;display:none !important}
 html body .kat-zeile.hat-foto::before,html body .kat-zeile:not(.hat-foto)::before{width:82% !important;left:0 !important;border-radius:12px 0 0 12px !important;-webkit-mask-image:linear-gradient(to right,#000 68%,rgba(0,0,0,.35) 88%,rgba(0,0,0,0) 100%) !important;mask-image:linear-gradient(to right,#000 68%,rgba(0,0,0,.35) 88%,rgba(0,0,0,0) 100%) !important;height:63px !important;top:1px !important}
@@ -818,14 +808,12 @@ html body #v-liste .lk-bild{display:block;width:100%;height:100%;object-fit:cove
 html body #v-liste .lk-knopf{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center}
 html body #v-liste .lk-knopf button{padding:6px 12px!important;font-size:13px!important;height:auto!important;min-height:0!important;background:rgba(255,255,255,.7)!important;border:1.5px solid rgba(20,33,61,.8)!important;color:#14213D!important;text-shadow:none!important;border-radius:999px!important;white-space:nowrap}
 html body #v-liste .lk-pfeile{position:absolute;left:0;right:0;bottom:-6px;display:flex;justify-content:center;gap:18px}
-html body #v-liste .lk-pfeil{width:44px;height:44px;border-radius:50%;border:0;background:#14213D;color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
 
 html body #v-liste .lk-buehne{position:relative;height:110px;margin:6px -16px 0;touch-action:pan-y;overflow:hidden;perspective:800px;user-select:none}
 html body #v-liste .lk-spur{position:absolute;left:50%;top:0;width:0;height:100px}
 html body #v-liste .lk-karte{position:absolute;left:-44px;top:6px;width:88px;height:88px;border-radius:22px;overflow:hidden;background:var(--card);box-shadow:0 10px 22px rgba(20,33,61,.22);transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .5s ease;cursor:pointer}
 html body #v-liste .lk-bild{display:block;width:100%;height:100%;object-fit:contain;padding:4px;box-sizing:border-box;background:#fff}
 html body #v-liste .lk-pfeile{position:relative;display:flex;justify-content:center;gap:18px;margin-top:4px}
-html body #v-liste .lk-pfeil{width:40px;height:40px;border-radius:50%;border:0;background:#14213D;color:#fff;font-size:24px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
 html body #abschluss-box{margin-top:30px!important}
 
 html body #v-liste .lk-buehne{position:relative;height:150px;margin:6px -16px 0;touch-action:pan-y;overflow:hidden;perspective:800px;user-select:none;cursor:grab;background:none!important}
@@ -833,19 +821,16 @@ html body #v-liste .lk-spur{position:absolute;left:50%;top:0;width:0;height:140p
 html body #v-liste .lk-karte{position:absolute;left:-46px;top:8px;width:92px;height:124px;border-radius:22px;overflow:hidden;background:none;box-shadow:0 10px 22px rgba(20,33,61,.22);will-change:transform,opacity}
 html body #v-liste .lk-bild{display:block;width:100%;height:100%;object-fit:cover;background:none;border:0}
 html body #v-liste .lk-pfeile{position:relative;display:flex;justify-content:center;gap:18px;margin-top:6px}
-html body #v-liste .lk-pfeil{width:40px;height:40px;border-radius:50%;border:0;background:#14213D;color:#fff;font-size:24px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
 
 html body #v-liste .lk-buehne{height:182px!important;margin-top:4px!important}
 html body #v-liste .lk-spur{height:170px!important}
 html body #v-liste .lk-karte{left:-56px!important;top:6px!important;width:112px!important;height:150px!important;border-radius:26px!important;border:1px solid rgba(20,33,61,.16)!important;box-sizing:border-box}
 html body #v-liste .lk-pfeile{margin-top:4px!important}
-html body #v-liste .lk-pfeil{width:44px!important;height:44px!important;font-size:26px!important}
 
 html body #v-liste .lk-kopf{display:flex;justify-content:flex-end;margin:0 0 4px}
 html body #v-liste .lk-kopf .icon{width:36px!important;height:36px!important;min-width:36px!important;max-width:36px!important;min-height:36px!important;max-height:36px!important}
 html body #v-liste .lk-karte{border:1px solid rgba(20,33,61,.18)!important;border-radius:26px!important;background:var(--card)!important;overflow:hidden!important;box-shadow:0 10px 22px rgba(20,33,61,.18)!important;-webkit-mask-image:-webkit-radial-gradient(white,black)}
 html body #v-liste .lk-bild{border-radius:24px!important}
-html body #v-liste .lk-pfeil{width:44px!important;height:44px!important;border-radius:50%!important;background:rgba(255,255,255,.7)!important;border:1px solid rgba(20,33,61,.2)!important;color:#14213D!important;font-size:0!important;padding:0!important;display:flex;align-items:center;justify-content:center}
 html body #v-liste .lk-pfeil .sym{width:16px!important;height:16px!important;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html body #v-liste .laden-liste .laden-karte{margin:0 0 10px!important;padding:0!important;position:relative;overflow:hidden;border-radius:22px!important;height:112px}
 html body #v-liste .laden-liste .laden-bild{height:112px!important;width:100%!important;object-fit:cover!important;position:absolute;left:0;top:0;-webkit-mask-image:linear-gradient(to right,#000 55%,rgba(0,0,0,0) 100%)!important;mask-image:linear-gradient(to right,#000 55%,rgba(0,0,0,0) 100%)!important}
@@ -866,11 +851,11 @@ html body #v-liste .laden-liste .laden-fuss{top:auto!important;bottom:12px!impor
 html body #v-liste .lk-karte{border:0!important;border-radius:16px!important;padding:0!important;box-shadow:0 0 0 2px #b3c3d9,0 10px 22px rgba(20,33,61,.16)!important;background:none!important}
 html body #v-liste .lk-bild{border-radius:16px!important;display:block;width:100%;height:100%;margin:0;padding:0;border:0}
 
-html[data-theme="dark"] body #v-liste .lk-karte,html:not([data-theme="light"]) body #v-liste .lk-karte{box-shadow:0 0 0 2px #3d5a8a,0 10px 22px rgba(0,0,0,.35)!important}
+html[data-theme="dark"] body #v-liste .lk-karte,html[data-theme="dark"] body #v-liste .lk-karte{box-shadow:0 0 0 2px #3d5a8a,0 10px 22px rgba(0,0,0,.35)!important}
 
 html body #v-liste .lk-spur{top:14px!important;height:150px!important}
 html body #v-liste .lk-buehne{height:186px!important;overflow:hidden}
-html[data-theme="dark"] body #v-liste .lk-karte,html:not([data-theme="light"]) body #v-liste .lk-karte{box-shadow:0 0 0 1px #4a6694,0 10px 22px rgba(0,0,0,.35)!important}
+html[data-theme="dark"] body #v-liste .lk-karte,html[data-theme="dark"] body #v-liste .lk-karte{box-shadow:0 0 0 1px #4a6694,0 10px 22px rgba(0,0,0,.35)!important}
 
 html body #v-liste .laden-liste{display:flex;flex-direction:column;gap:6px}
 html body #v-liste .laden-liste .laden-karte{height:66px!important;margin:0!important;border-radius:16px!important}
@@ -908,7 +893,6 @@ section{padding-left:max(16px,calc(50% - 280px)) !important;padding-right:max(16
 
 /* G2: Prospekt-Button im Dunkelmodus lesbar, Toast nach Ausblenden nicht klickbar */
 :root[data-theme="dark"] #v-liste .lk-prospekt{color:#EAF1FF !important;background:rgba(40,56,86,.92) !important;border-color:rgba(234,241,255,.6) !important}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #v-liste .lk-prospekt{color:#EAF1FF !important;background:rgba(40,56,86,.92) !important;border-color:rgba(234,241,255,.6) !important}}
 #toast:not(.on){pointer-events:none !important}
 
 /* G1: Variablen, die vorher nirgends definiert waren */
@@ -987,3 +971,216 @@ html body .laden-wahl-titel{font-size:12px;font-weight:700;opacity:.8;margin-rig
 #startSlot .laden-wahl button.laden-wahl-chip img{width:24px;height:24px;border-radius:999px;object-fit:cover;object-position:50% 18%}
 #startSlot .laden-wahl button.laden-wahl-chip.an{background:#4FA6E3 !important;color:#FFFFFF !important;border-color:transparent !important}
 html[data-theme="dark"] #startSlot .laden-wahl button.laden-wahl-chip:not(.an){background:#2C3A56 !important;color:#FFFFFF !important}
+
+/* ===================================================================== */
+/* v173: Prüfrunde Paket B (Design und Bedienung). Überschreibt ältere Schichten gezielt. */
+/* ===================================================================== */
+
+/* --- Hilfen --- */
+.sr-only{position:absolute !important;width:1px !important;height:1px !important;padding:0 !important;margin:-1px !important;overflow:hidden !important;clip:rect(0 0 0 0) !important;white-space:nowrap !important;border:0 !important}
+.datei-versteckt{position:absolute !important;width:1px !important;height:1px !important;opacity:0 !important;overflow:hidden !important;clip:rect(0 0 0 0) !important}
+.sym.chevron{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+
+/* --- B3: Farben mit ausreichendem Kontrast (hell ≥ 4,5:1), dunkel: --muted heller --- */
+:root{--ok:#147A52;--bad:#C2262C}
+:root[data-theme="dark"]{--ok:#3DD6A0;--bad:#FF7A85;--muted:#A9BBD8}
+.pfeil.up{color:#C2262C}
+.pfeil.down{color:#147A52}
+:root[data-theme="dark"] .pfeil.up{color:#FF7A85}
+:root[data-theme="dark"] .pfeil.down{color:#3DD6A0}
+#preisliste .up,#preisliste .down{font-weight:700}
+
+/* --- B1: Toast in beiden Modi sichtbar, über der Reiterleiste, Rückgängig als echter Knopf --- */
+.toast{z-index:80;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 4px;width:max-content;max-width:calc(100vw - 48px);min-height:40px;padding:8px 16px;border-radius:22px;font-size:14px;line-height:1.3;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+:root[data-theme="dark"] .toast{background:#EAF1FF;color:#14213D;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+html body #toast .toast-btn{display:inline-flex !important;align-items:center;min-height:44px;margin:-8px -8px -8px 0;padding:0 10px !important;background:none !important;border:0 !important;box-shadow:none !important;color:inherit !important;font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border-radius:999px !important}
+html body #toast .toast-btn:focus-visible{outline:3px solid #7CC0F0;outline-offset:-3px}
+:root[data-theme="dark"] body #toast .toast-btn:focus-visible{outline-color:#1A6496}
+
+/* --- B7: sichtbarer Fokus überall --- */
+:focus-visible{outline:3px solid #1A6496;outline-offset:2px}
+:root[data-theme="dark"] :focus-visible{outline-color:#7CC0F0}
+:root html body #tabs .tabbtns button:focus-visible{outline:3px solid #1A6496 !important;outline-offset:-6px !important;border-radius:16px !important}
+:root[data-theme="dark"] html body #tabs .tabbtns button:focus-visible,:root[data-theme="dark"] body #tabs .tabbtns button:focus-visible{outline-color:#7CC0F0 !important}
+
+/* --- B2/D8: Reiterleiste im Dunkelmodus dunkel, Symbole hell --- */
+html[data-theme="dark"] body #tabs .barsvg path{stroke:rgba(150,185,240,.28) !important;stroke-width:1px !important}
+html[data-theme="dark"] body #tabs .tabbtns button,html[data-theme="dark"] body #tabs .tabbtns button span,html[data-theme="dark"] body #tabs .tabbtns button.on span{color:#EAF1FF !important}
+html[data-theme="dark"] body #tabs .tabbtns button svg{stroke:#EAF1FF !important;color:#EAF1FF !important}
+html[data-theme="dark"] body #tabs .tabbtns button.on svg{stroke:#0E2A4F !important;color:#0E2A4F !important}
+
+/* --- B10/D14: Kopfzeile deckend; D13: feste Plätze für die Kopf-Symbole --- */
+html body header{background:var(--bg) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;box-shadow:0 1px 0 rgba(20,33,61,.08)}
+html[data-theme="dark"] body header{background:var(--bg) !important;box-shadow:0 1px 0 rgba(255,255,255,.08)}
+html body header h1{font-size:24px}
+html body header #themeBtn.icon,html body header #einstBtn.icon,html body header #teilen.icon,html body header #zielListe,html body header #zielKorb{width:40px !important;height:40px !important;min-width:40px !important;max-width:40px !important;min-height:40px !important;max-height:40px !important;flex:none}
+html body header #themeBtn.icon{font-size:19px !important;line-height:1 !important;padding:0 !important}
+html body header button#teilen.nur-liste-aus{display:inline-flex !important;visibility:hidden}
+html body header #einstBtn.offen{background:rgba(79,166,227,.22) !important;color:var(--acc-text) !important}
+html body .ziel-zahl[hidden]{display:none !important}
+html body header .ziel-zahl{min-width:22px;width:auto;padding:0 5px;white-space:nowrap}
+
+/* --- B8/U-H4, D23: Einstellungen als eigenes Feld unter dem Kopf --- */
+#einstSlot .einst-karte{text-align:left;margin:0 0 14px}
+#einstSlot .einst-kopf{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px}
+#einstSlot .einst-kopf h2{margin:0}
+#einstSlot .einst-unter{display:block;font-size:14px}
+html body #einstSlot .einst-zeile{display:flex;gap:8px;align-items:stretch;flex-wrap:nowrap}
+html body #einstSlot .einst-zeile input{height:44px;flex:1;min-width:0;max-width:none}
+
+/* --- B3/D2: Schrift bleibt deckend; Status über Haken/Foto-Filter --- */
+html body .row.done .name b,html body .kat-zeile.gewaehlt .name b{opacity:1 !important;text-decoration:none !important}
+html body .row.done.hat-foto::before{filter:saturate(.35) brightness(1.05)}
+html body .row .griff{color:var(--muted) !important;opacity:1 !important}
+
+/* --- B4/D3: Namen auf Fotos: gleichmäßiger Verlauf statt Glow je Buchstabe, weiße Schrift in beiden Modi --- */
+html body .row.hat-foto::before,html body .kat-zeile.hat-foto::before{background-image:linear-gradient(to top,rgba(10,20,40,.68) 0%,rgba(10,20,40,.34) 42%,rgba(10,20,40,0) 72%),var(--foto,none) !important;background-repeat:no-repeat !important}
+html body .row.hat-foto::before{background-size:100% 100%,cover !important;background-position:0 0,center !important}
+html body .kat-zeile.hat-foto::before{background-size:100% 100%,115% auto !important;background-position:0 0,center left !important}
+html[data-theme] body .row.hat-foto .name b,html[data-theme] body .kat-zeile.hat-foto .name b{color:#FFFFFF !important;text-shadow:0 1px 2px rgba(0,0,0,.55) !important}
+html[data-theme] body .row.hat-foto .name .muted{color:#F1F5FB !important;text-shadow:0 1px 2px rgba(0,0,0,.55) !important}
+
+/* --- B7: Listenzeile als Knopf (liegt unter Name und Bedienelementen) --- */
+html body #listen .card .row > button.row-haupt{position:absolute !important;inset:0 !important;width:auto !important;height:auto !important;min-width:0 !important;min-height:0 !important;max-width:none !important;max-height:none !important;margin:0 !important;padding:0 !important;border:0 !important;border-radius:14px !important;background:transparent !important;box-shadow:none !important;z-index:1 !important;cursor:pointer;transform:none !important;display:block !important;-webkit-tap-highlight-color:transparent}
+html body #listen .card .row > button.row-haupt::after{content:none !important}
+html body #listen .card .row > button.row-haupt:focus-visible{outline:3px solid #1A6496 !important;outline-offset:-3px !important}
+:root[data-theme="dark"] body #listen .card .row > button.row-haupt:focus-visible{outline-color:#7CC0F0 !important}
+html body #listen .card .row > .steuer,html body #listen .card .row > .griff,html body #listen .card .row > .kat-rechts{position:relative;z-index:3}
+
+/* --- B6/U-H3: Tippziele ≥ 44 px (sichtbare Größe bleibt klein) --- */
+html body #listen .card .row .steuer button.icon{width:28px !important;height:28px !important;min-width:28px !important;max-width:28px !important;position:relative !important;overflow:visible !important}
+html body #listen .card .row .steuer button.icon::before{content:"";position:absolute;inset:-8px}
+html body #listen .card .row .steuer{gap:8px !important}
+html body #listen .card .row > .griff{width:34px !important;height:44px !important;border-radius:12px;display:grid !important;place-items:center}
+html body #listen .card .row > .griff:focus-visible{outline-offset:-2px}
+html body #listen .row > button.sorte-pill{height:28px !important;min-height:28px !important;max-height:28px !important;padding:0 8px 0 10px !important;display:inline-flex !important;align-items:center;gap:2px;overflow:visible !important;max-width:none !important}
+html body #listen .row > button.sorte-pill .sp-text{display:inline-block;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #listen .row > button.sorte-pill::before{content:"" !important;display:block !important;position:absolute;inset:-8px -6px}
+html body .laden-abbrechen{min-height:44px !important;min-width:158px;justify-content:center;display:inline-flex !important;align-items:center}
+
+/* --- B10/D11: Laden-Banner zweizeilig, springt nicht --- */
+html body .laden-mini{min-height:56px;padding:6px 6px 6px 6px;align-items:center}
+#startSlot .laden-mini button.laden-wechsel{min-height:44px !important;padding:0 6px 0 0 !important;border-radius:999px !important}
+html body .laden-mini-text{white-space:normal;line-height:1.2;overflow:visible;display:block}
+html body .laden-mini-text b{display:block;font-size:15px}
+html body .laden-status{display:inline-flex;align-items:center;gap:2px;font-size:13px;color:var(--muted)}
+html[data-theme="dark"] body .laden-status{color:#C9D6EC}
+
+/* --- B10/D12: ein Prospekt-Knopf für Karussell und Liste --- */
+html body .prospekt-link,html body #v-liste .prospekt-link{display:inline-flex !important;align-items:center;gap:8px;min-height:44px;padding:0 16px !important;border-radius:999px !important;font-size:14px !important;font-weight:700 !important;color:#1A6496 !important;background:rgba(79,166,227,.12) !important;border:1px solid rgba(79,166,227,.4) !important;text-decoration:none !important;width:max-content;max-width:100%;box-sizing:border-box}
+:root[data-theme="dark"] body .prospekt-link.prospekt-link,:root[data-theme="dark"] body #v-liste .prospekt-link.prospekt-link{color:#9ED0F5 !important;background:rgba(79,166,227,.16) !important;border-color:rgba(158,208,245,.4) !important}
+html body .prospekt-link .sym{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+html body .prospekt-link .sym.klein{width:14px;height:14px;opacity:.8}
+html body #v-liste a#lkProspekt.prospekt-link{display:flex !important;margin:12px auto 0 !important}
+html body #v-liste a#lkProspekt.prospekt-link[hidden]{display:none !important}
+html body #v-liste .laden-prospekt.prospekt-link{margin:-2px 0 12px 0 !important}
+
+/* --- B8/D24/U-H6: Start „Wo kaufst du heute ein?“, Segment-Schalter, Karussell-Pfeile (eine Regel) --- */
+html body #v-liste .lk-start{text-align:center;margin:2px 0 2px}
+html body #v-liste .lk-titel{justify-content:center;font-size:20px;margin:0 0 2px}
+html body #v-liste .lk-hinweis{font-size:14px}
+html body #v-liste .lk-modus{display:inline-flex;gap:2px;padding:3px;margin:10px auto 0;border-radius:999px;background:var(--well);border:1px solid rgba(20,33,61,.12)}
+html[data-theme="dark"] body #v-liste .lk-modus{border-color:rgba(150,185,240,.25)}
+html body #v-liste .lk-modus button.lk-seg{display:inline-flex !important;align-items:center;gap:6px;height:38px !important;min-height:38px !important;padding:0 14px !important;border:0 !important;background:transparent !important;color:var(--muted) !important;font-size:13px !important;font-weight:700;border-radius:999px !important;box-shadow:none !important}
+html body #v-liste .lk-modus button.lk-seg.an{background:var(--card) !important;color:var(--ink) !important;box-shadow:0 2px 6px -2px rgba(20,33,61,.35) !important}
+html[data-theme="dark"] body #v-liste .lk-modus button.lk-seg.an{background:#2C3A56 !important}
+html body #v-liste .lk-modus .sym{width:16px !important;height:16px !important;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html body #v-liste .lk-pfeil{width:44px !important;height:44px !important;min-width:44px !important;border-radius:50% !important;background:var(--well) !important;border:1px solid rgba(20,33,61,.18) !important;color:var(--ink) !important;padding:0 !important;font-size:0 !important;display:flex;align-items:center;justify-content:center;box-shadow:none !important}
+html[data-theme="dark"] body #v-liste .lk-pfeil{background:#2C3A56 !important;border-color:rgba(150,185,240,.35) !important}
+html body #v-liste .lk-karte:focus-visible{outline:3px solid #1A6496;outline-offset:3px}
+html[data-theme="dark"] body #v-liste .lk-karte:focus-visible{outline-color:#7CC0F0}
+
+/* --- B8/U-H6: Leerzustand „Deine Liste ist leer“ --- */
+html body .leer-karte{text-align:center;padding:22px 18px}
+html body .leer-karte h2{justify-content:center;margin:4px 0 4px}
+html body .leer-symbol{font-size:34px;line-height:1}
+html body .card.leer-karte button.primary{margin-top:14px;min-width:210px}
+
+/* --- B9/E-4: Rückfrage im Abschluss-Kasten --- */
+html body #abschluss-box.frage{flex-direction:column;align-items:stretch !important;gap:8px;border:1.5px solid rgba(194,38,44,.4)}
+html[data-theme="dark"] body #abschluss-box.frage{border-color:rgba(255,122,133,.5)}
+.abschluss-frage{display:grid;gap:6px}
+.abschluss-frage-text{font-size:16px}
+.abschluss-frage-text:focus{outline:none}
+.abschluss-knoepfe{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+html body .card .abschluss-knoepfe button{flex:1 1 140px}
+
+/* --- B9/D22: „Filialen vergleichen“ kompakt, Knöpfe fett --- */
+html body .vgl-karte{padding:10px 16px !important}
+html body .vgl-karte.vgl-unten{margin-top:18px}
+html body .vgl-kopf{display:flex;justify-content:space-between;align-items:center;gap:8px}
+html body button.mini-chip{font-weight:700 !important}
+html body .faellig-karte{padding:12px 16px !important}
+
+/* --- B9/U-M1: Vorauswahl-Chips mit ✓, abgewählt ruhig statt durchgestrichen --- */
+html body .vorchip:not(.an){text-decoration:none;opacity:1;color:var(--muted);background:transparent;border-style:dashed !important}
+
+/* --- B5/E-2, D4: Auswahl-Zeile nur mit „+“, kleiner Stift in der Ecke, volle Namen (bis zwei Zeilen) --- */
+html body #checkliste .kat-zeile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html body #checkliste .kat-zeile > button.kat-stift{position:absolute !important;top:3px !important;right:3px !important;left:auto !important;bottom:auto !important;width:26px !important;height:26px !important;min-width:26px !important;max-width:26px !important;min-height:26px !important;max-height:26px !important;padding:0 !important;margin:0 !important;border:0 !important;border-radius:999px !important;background:transparent !important;color:var(--muted) !important;box-shadow:none !important;z-index:4 !important;display:flex !important;align-items:center !important;justify-content:center !important;opacity:.8;transform:none !important}
+html body #checkliste .kat-zeile > button.kat-stift .sym{width:14px !important;height:14px !important;stroke-width:2 !important}
+html body #checkliste .kat-zeile > button.kat-stift::after{content:"" !important;position:absolute !important;inset:-3px -3px -2px -6px !important;width:auto !important;height:auto !important;margin:0 !important;background:none !important;animation:none !important}
+html body #checkliste .kat-zeile > button.kat-stift:focus-visible{opacity:1;outline-offset:-2px}
+html body #checkliste .kat-zeile .kat-gruppe{margin-right:30px !important}
+html body #checkliste .kat-zeile .name{top:auto !important;bottom:9px !important;max-width:calc(100% - 96px) !important;white-space:normal !important;overflow:visible !important}
+html body #checkliste .kat-zeile:has(.kat-anz) .name{max-width:calc(100% - 128px) !important}
+html body #checkliste .kat-zeile.mit-angebot .name{max-width:calc(100% - 210px) !important}
+html body #checkliste .kat-zeile .name b{white-space:normal !important;display:-webkit-box !important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden !important;text-overflow:clip !important;line-height:1.15 !important;max-width:100% !important;overflow-wrap:anywhere;hyphens:auto}
+html body #checkliste .kat-zeile.mit-sorten .name b{-webkit-line-clamp:1}
+html body #checkliste .kat-zeile .kat-anz{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:999px;background:rgba(46,173,98,.14);color:#146B3A;font-size:13px;font-weight:800}
+html[data-theme="dark"] body #checkliste .kat-zeile .kat-anz{background:rgba(61,214,160,.18);color:#8EF0C8}
+html body #checkliste .kat-zeile.gewaehlt{box-shadow:inset 4px 0 0 #2EAD62}
+html body #checkliste .kat-zeile > .sorten-hinweis{display:inline-flex;align-items:center;gap:1px;max-width:60%}
+
+/* --- B5: Stift-Formular --- */
+html body #checkliste .kat-form{gap:10px;padding:12px 0 14px}
+html body #checkliste .kat-form-kopf b{font-size:15px}
+html body #checkliste .kat-form-kopf b:focus{outline:none}
+html body #checkliste .kat-form-feld{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+html body #checkliste .kat-form-feld input,html body #checkliste .kat-form-feld select{min-height:44px;color:var(--ink);font-weight:400;font-size:15px}
+html body #checkliste .kat-form-fotos{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html body #checkliste .kat-form-btns{display:flex;gap:8px;flex-wrap:wrap}
+html body #checkliste .kat-form-loeschen{border-top:1px solid var(--edge);padding-top:10px}
+html body #checkliste .kat-form button.kat-btn.primary{background:linear-gradient(180deg,#8FCBF5,#4FA6E3) !important;color:#06223A !important;border:0 !important}
+html body #checkliste .kat-form button.kat-btn.gefahr{background:transparent !important;color:#B42318 !important;border:1px solid rgba(180,35,24,.45) !important}
+html[data-theme="dark"] body #checkliste .kat-form button.kat-btn.gefahr{color:#FF9AA2 !important;border-color:rgba(255,154,162,.5) !important}
+
+/* --- B10/D16: deutsches Dateifeld („Foto wählen“ statt „Choose File“) --- */
+html body .foto-knopf{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #D3DEEE;background:var(--well);color:var(--ink);font-size:14px;font-weight:700;cursor:pointer}
+html[data-theme="dark"] body .foto-knopf{border-color:rgba(205,225,250,.6)}
+html body .foto-knopf .sym{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html body .foto-knopf:focus-within{outline:3px solid #1A6496;outline-offset:2px}
+
+/* --- B10/D10: Kategorie-Chips als eine waagerecht scrollbare Zeile, die oben haftet --- */
+html body #checkliste .kat-menue{flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;position:sticky;top:64px;z-index:6;margin:0 -16px 8px !important;padding:6px 16px 10px !important;background:var(--bg);scrollbar-width:none;overscroll-behavior-x:contain}
+html body #checkliste .kat-menue .kat-chip{flex:0 0 auto;height:40px !important;min-height:40px !important}
+
+/* --- B10/D17: Preise --- */
+html body #preisliste th{white-space:nowrap}
+html body #preisliste .preise-alle{width:100%;margin-top:10px}
+html body #preisliste tr.prow:focus-visible{outline-offset:-3px}
+html body #v-preise .angebot-grid{display:grid;grid-template-columns:1fr auto;gap:8px;margin:8px 0}
+html body #v-preise .angebot-grid select{grid-column:1 / -1}
+html body #v-preise .angebot-grid input{height:44px}
+html body #v-preise #trendWahl{min-height:44px}
+
+/* --- B10/D18, U-N2: Übersicht flacher, Bon-Posten eingeklappt --- */
+html body #einkaeufe .card.einkauf-karte{background:transparent !important;box-shadow:none !important;border:0 !important;border-bottom:1px solid var(--edge) !important;border-radius:0 !important;padding:0 2px !important;margin:0 !important;backdrop-filter:none !important}
+html body #einkaeufe .laden-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:6px 2px}
+html body #einkaeufe details[open] > summary .chevron{transform:rotate(180deg)}
+html body #einkaeufe .zuordnen-gruppe{margin-top:8px;border-top:1px solid var(--edge)}
+html body #einkaeufe .vorsch-frage{font-size:12px;align-self:center;margin-right:2px}
+html body .einkauf-detail{background:var(--well)}
+
+/* --- B10/D25: Sorten-Hinweis und Pill mit SVG-Pfeil --- */
+html body #listen .row > button.sorte-pill .chevron{width:13px;height:13px}
+/* v173 (B5): ohne Preis-Pille darf der Name in der Liste bis an die Mengen-Steuerung reichen */
+html body #listen .row:not(:has(.kat-preis)):not(:has(.preis-tag)):not(:has(.preis-eingabe)) .name{max-width:168px !important}
+html body header #themeBtn.icon svg.theme-sym{width:22px !important;height:22px !important;display:block;margin:auto;stroke:currentColor;stroke-width:1.9}
+/* v173 (B5): Preis im Korb – Knopf bzw. Eingabefeld neben dem Namen (vorher im Namensfeld abgeschnitten) */
+html body #listen .card .row.done > .korb-preis{position:absolute !important;left:126px;top:32px;z-index:4;display:flex;align-items:center;margin:0}
+html body #listen .card .row.done > .korb-preis > button.preis-tag{position:static !important;transform:none !important;height:28px !important;min-height:28px !important;max-height:28px !important;width:auto !important;min-width:0 !important;max-width:none !important;padding:0 12px !important;margin:0 !important;font-size:13px !important;font-weight:700 !important;border-radius:999px !important;background:rgba(255,255,255,.9) !important;color:#14213D !important;border:1px dashed rgba(20,33,61,.35) !important;box-shadow:none !important}
+html body #listen .card .row.done > .korb-preis > button.preis-tag::before{content:"";position:absolute;inset:-8px -4px}
+html body #listen .card .row.done > .korb-preis > .preis-eingabe{margin:0 !important;width:96px !important;height:32px;padding:0 10px !important;font-size:16px !important;background:var(--card,#fff) !important;color:var(--ink) !important;border:2px solid var(--acc) !important}
+html[data-theme="dark"] body #listen .card .row.done > .korb-preis > button.preis-tag{background:rgba(20,33,61,.9) !important;color:#EAF1FF !important;border-color:rgba(234,241,255,.4) !important}
+html body #abschluss-box{margin-top:16px !important}
