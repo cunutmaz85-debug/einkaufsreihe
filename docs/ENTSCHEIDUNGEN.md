@@ -44,3 +44,10 @@
 - **Katalog-Namen (E-3):** Nur richtig schreiben: „Brauenbeuren“ → „Braeburn“ als Sorte (mit vorhandener Braeburn-Sorte zusammen), „gewürfelt schicken“ → „Schinken (Würfel)“.
 - **Abschluss ohne Preis (E-4):** Als „Preis fehlt“ speichern; Summen zeigen das an, alte Einkäufe bleiben unverändert.
 - **Einzahl-Namen und Spracheingabe (E-5):** nicht gefragt, Empfehlung übernommen: später.
+
+## 11.12.2026 (v174, Rückmeldung nach v173)
+
+- **Bald wieder fällig:** Klein auf der Liste lassen – eine zugeklappte Zeile „N Artikel bald fällig ›“ zum Aufklappen.
+- **Neue Fotos:** Alle 9 über Figma erzeugen (Mais (Dose), Mayonnaise, Mehl, Nudeln, Zucker, Backmischung, Waschmittel, Butterkäse, Rinder-Minutensteaks); nur passende einbauen.
+- **Übersicht:** Umschalter Woche / Monat / Gesamt, je Zeitraum eine Zeile mit Summe („KW 49 · 2.–8. Dez · 84,20 €“), Aufklappen zeigt Ausgaben nach Regal. Zwei-Wochen-Ansicht und getrennter Regal-Block entfallen.
+- **Weitere Wünsche (ohne Rückfrage umgesetzt):** kein grüner Rand links an gewählten Auswahl-Kacheln; Korb-Zeile aufgeräumt (einheitliche Knöpfe, Preis klar beschriftet); Sorten lassen sich entfernen, ohne Sorten verschwindet das Sorten-Menü; Wurst und Aufschnitt (Wiener Würstchen, Salami, Schinken, Mettwurst, Leberwurst, Fleischwurst, Bockwurst, Bacon) ins Regal Fleisch; Fleisch-Fotos nochmals geprüft.
