@@ -137,7 +137,7 @@ function katalogErgaenzen(d){
     const t = d.preise[q.name].find(x => x.datum === e.datum && x.preis === q.preis && !x.bon);
     if (t) t.bon = q.bon;
   }));
-  if (!(d.migriert || []).includes('phantom0412')) { const lidlNamen = new Set(LIDL_0412.map(([n]) => n.toLowerCase())); Object.keys(d.preise || {}).forEach(nm => { d.preise[nm] = (d.preise[nm] || []).filter(x => !(x.datum === '2026-12-04' && !lidlNamen.has(String(x.bon || '').toLowerCase()))); }); d.migriert = (d.migriert || []).concat(['phantom0412']); }
+  if (!(d.migriert || []).includes('phantom0412')) { const lidlNamen = new Set(LIDL_0412.map(([n]) => n.toLowerCase())); Object.keys(d.preise || {}).forEach(nm => { d.preise[nm] = (d.preise[nm] || []).filter(x => !(x.datum === '2026-12-04' && x.bon && !lidlNamen.has(String(x.bon).toLowerCase()))); }); d.migriert = (d.migriert || []).concat(['phantom0412']); }
   (d.einkaeufe || []).forEach(e => { if (['bon2026-12-04','bon2026-12-08'].includes(e.id) && !e.laden) e.laden = 'Lidl'; });
   (d.einkaeufe || []).forEach(e => e.positionen.forEach(q => { if (q.bon && !d.katalog.some(k => k.name === q.name)) { const z = bonNameFuer(q.bon, d.katalog, d.zuordnung || {}); if (z && z !== q.name) { q.name = z; d.preise = d.preise || {}; d.preise[z] = (d.preise[z] || []).concat([{ datum: e.datum, preis: q.preis, bon: q.bon }]); } } }));
   if (!(d.einkaeufe || []).some(e => e.id === 'bon2026-12-08') && !(d.importiert || []).includes('bon2026-12-08')) {
@@ -699,7 +699,7 @@ function renderCheck(){
     : '<div class="card"><div class="muted">Keine Treffer.</div></div>');
 }
 document.getElementById('auswahlSuche').addEventListener('input', () => renderCheck());
-document.getElementById('auswahlSuche').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { const treffer = document.querySelectorAll('.kat-zeile[data-kat]'); if (treffer.length === 1) { treffer[0].click(); return; } const b = document.getElementById('neuKatBtn'); if (b) b.click(); } });
+document.getElementById('auswahlSuche').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { const sf = document.getElementById('auswahlSuche'); const treffer = document.querySelectorAll('.kat-zeile[data-kat]'); if (treffer.length === 1) { if (!treffer[0].classList.contains('gewaehlt')) treffer[0].click(); if (sf) sf.value = ''; renderCheck(); return; } const b = document.getElementById('neuKatBtn'); if (b) b.click(); } });
 document.getElementById('auswahlSuche').addEventListener('focus', e => { setTimeout(() => { const k = e.target.closest('.suche-sticky') || e.target; k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350); });
 document.getElementById('checkliste').addEventListener('click', e => {
   const alleBtn = e.target.closest('[data-kat-alle]');
@@ -712,7 +712,7 @@ document.getElementById('checkliste').addEventListener('click', e => {
 function zuListe(name, regal){
   if (S.artikel.some(a => a.name === name)) return false;
   const verl = (S.preise || {})[name] || [];
-  const neu = { id: uid(), name, anzahl: 1, menge: '', regal, erledigt: false, preise: [], letzterPreis: verl.length ? verl[verl.length - 1].preis : null };
+  const neu = { id: uid(), name, anzahl: 1, menge: '', regal, erledigt: false, preise: [], letzterPreis: verl.length ? [...verl].sort((x, y) => String(x.datum || '').localeCompare(String(y.datum || ''))).pop().preis : null };
   const idx = S.regale.indexOf(regal);
   let pos = 0;
   for (let i = S.artikel.length - 1; i >= 0; i--) { if (regalIndex(S.artikel[i].regal) <= idx) { pos = i + 1; break; } }
@@ -809,7 +809,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v160';
+const APP_VERSION = 'v161';
 function renderAll(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
@@ -901,6 +901,7 @@ document.getElementById('checkliste').addEventListener('click', e => {
   if (vorhanden) { vorhanden.anzahl = (Number(vorhanden.anzahl) || 1) + 1; }
   else zuListe(k.name, k.regal);
   flieg(z, document.getElementById('zielListe'), k.name);
+  const sfTap = document.getElementById('auswahlSuche'); if (sfTap) sfTap.value = '';
   save(); renderAll();
 });
 document.getElementById('alleAuswahlBtn').addEventListener('click', () => {
