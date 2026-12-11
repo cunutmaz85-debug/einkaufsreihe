@@ -519,6 +519,20 @@ fotoEingabe.addEventListener('change', async () => {
   catch (e) { toast('Foto konnte nicht gelesen werden'); }
   fotoZiel = null;
 });
+// Günstigerer Laden: nur aus eigenen Filialpreisen der letzten 60 Tage, ab 10 Cent Unterschied
+function guenstigerAnderswo(name, laden){
+  const fp = (S.filialPreise || {})[name]; if (!fp || typeof fp !== 'object') return null;
+  const grenze = new Date(); grenze.setDate(grenze.getDate() - 60);
+  const frisch = Object.entries(fp).filter(([, v]) => v && v.preis > 0 && (!v.datum || new Date(v.datum + 'T00:00:00') >= grenze));
+  if (frisch.length < 2) return null;
+  const hier = laden ? frisch.find(([l]) => l === laden) : null;
+  const vergleich = hier ? Number(hier[1].preis) : letzterPreisVon(name);
+  if (vergleich == null) return null;
+  const best = frisch.filter(([l]) => l !== laden).sort((x, y) => x[1].preis - y[1].preis)[0];
+  if (!best || vergleich - best[1].preis < 0.10) return null;
+  return { laden: best[0], preis: Number(best[1].preis), ersparnis: Math.round((vergleich - best[1].preis) * 100) / 100 };
+}
+function guenstigerHinweis(name){ const g = guenstigerAnderswo(name, S.laden || null); return g ? `<span class="guenstiger" title="bei ${esc(g.laden)} ${eur(g.ersparnis)} günstiger">${esc(g.laden)} −${eur(g.ersparnis)}</span>` : ''; }
 function rowHtml(a, mitSteuerung){
   const mitKreis = false;
   const n = a.anzahl || 1;
@@ -531,7 +545,7 @@ function rowHtml(a, mitSteuerung){
   const hint = FOTO(a) ? ` style="--foto:url(${esc(FOTO(a))})"` : '';
   const fotoKlasse = FOTO(a) ? ' hat-foto' : '';
   const preisTeil = a.erledigt ? (uiPreis === a.id ? `<input class="preis-eingabe" data-preis-input="${esc(a.id)}" type="text" inputmode="decimal" placeholder="0,00" value="${a.letzterPreis != null && !isNaN(Number(a.letzterPreis)) ? esc(String(Number(a.letzterPreis)).replace('.', ',')) : ''}" aria-label="Preis in Euro">` : `<button class="preis-tag" data-act="preis" data-id="${esc(a.id)}">${a.letzterPreis != null ? eur(a.letzterPreis) + preisPfeil(a.name) : '+ Preis'}</button>`) : '';
-  return `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}"${hint} data-row="${esc(a.id)}">${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${a.erledigt ? '<span class="korb-haken" aria-hidden="true">✓</span>' : ''}${bild}<div class="name"><b>${esc(a.name)}</b>${preisTeil}${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${!a.erledigt && letzterPreisVon(a.name) != null ? `<span class="kat-preis kat-rechts">${eur(letzterPreisVon(a.name))}</span>` : '<span class="kat-rechts kat-leer"></span>'}${rechts}</div>`;
+  return `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}"${hint} data-row="${esc(a.id)}">${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${a.erledigt ? '<span class="korb-haken" aria-hidden="true">✓</span>' : ''}${bild}<div class="name"><b>${esc(a.name)}</b>${preisTeil}${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${a.erledigt ? '' : guenstigerHinweis(a.name)}${!a.erledigt && letzterPreisVon(a.name) != null ? `<span class="kat-preis kat-rechts">${eur(letzterPreisVon(a.name))}</span>` : '<span class="kat-rechts kat-leer"></span>'}${rechts}</div>`;
 }
 function anzahlAendern(id, d){
   const a = S.artikel.find(x => x.id === id); if (!a) return;
@@ -574,7 +588,31 @@ function grundpreisText(bonName, preis){
   const bezug = (einheit === 'g' || einheit === 'kg') ? '/kg' : '/l';
   return ' <span class="muted">· ' + eur(preisProBasis) + bezug + '</span>';
 }
+// Persönliche Teuerung: eigener Warenkorb heute gegen vor 3 Monaten (nur Artikel mit Preisen aus beiden Zeiträumen)
+function teuerung(tage){
+  tage = tage || 90;
+  const grenze = new Date(heute() + 'T00:00:00'); grenze.setDate(grenze.getDate() - tage);
+  const g = grenze.toISOString().slice(0, 10);
+  let alt = 0, neu = 0, n = 0;
+  Object.keys(S.preise || {}).forEach(name => {
+    const v = (S.preise[name] || []).filter(q => q && q.preis > 0 && q.datum).slice().sort((a, b) => a.datum.localeCompare(b.datum));
+    const vorher = v.filter(q => q.datum <= g).pop();
+    const jetzt = v.filter(q => q.datum > g).pop();
+    if (!vorher || !jetzt) return;
+    const wert = q => q.kgPreis && vorher.kgPreis && jetzt.kgPreis ? q.kgPreis : q.preis;
+    alt += wert(vorher); neu += wert(jetzt); n++;
+  });
+  return n ? { n, prozent: (neu - alt) / alt * 100 } : { n: 0, prozent: null };
+}
+function renderTeuerung(){
+  const el = document.getElementById('teuerung'); if (!el) return;
+  const t = teuerung(90);
+  el.innerHTML = `<h2>Deine Teuerung</h2>` + (t.n >= 3
+    ? `<div style="font-size:15px">Deine Artikel kosten <b class="${t.prozent > 0 ? 'up' : 'down'}">${pct(Math.abs(t.prozent)).replace('+', '')}</b> ${t.prozent >= 0 ? 'mehr' : 'weniger'} als vor 3 Monaten.</div><div class="muted" style="font-size:13px">Verglichen: ${t.n} Artikel aus deinen eigenen Preisen.</div>`
+    : `<div class="muted">Noch zu wenige Preise. Ab drei Artikeln mit Preisen von vor 3 Monaten und von jetzt erscheint hier deine Teuerung.</div>`);
+}
 function renderPreise(){
+  try { renderTeuerung(); } catch (e) { console.error(e); }
   const namen = [...new Set([...Object.keys(S.preise || {}), ...Object.keys(KASSENPREISE)])].sort((x, y) => x.localeCompare(y, 'de'));
   const zeilen = [];
   namen.forEach(n => {
@@ -587,7 +625,7 @@ function renderPreise(){
     const info = auswahlPreisInfo(n);
     const aend = info.aenderung ? info.aenderung.prozent : null;
     const cls = aend == null ? '' : aend > 0 ? 'up' : aend < 0 ? 'down' : '';
-    zeilen.push(`<tr class="prow" data-preis-art="${esc(n)}"><td><b>${esc(n)}</b>${info.wartet ? `<div class="muted" style="font-size:12px">Neuer Bon-Preis ${eur(info.wartet.preis)}, wird beim 2. gleichen Bon übernommen</div>` : ''}</td><td class="r"><b>${eur(info.preis)}</b></td><td class="r ${cls}">${aend == null ? '–' : pct(aend)}</td></tr>`);
+    zeilen.push(`<tr class="prow" data-preis-art="${esc(n)}"><td><b>${esc(n)}</b>${info.wartet ? `<div class="muted" style="font-size:12px">Bon zuletzt ${eur(info.wartet.preis)} · wartet auf 2. Bon</div>` : ''}</td><td class="r"><b>${eur(info.preis)}</b></td><td class="r ${cls}">${aend == null ? '–' : pct(aend)}</td></tr>`);
     if (uiPreisAuf === n) {
       const eintraege = p.slice().sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
       const detail = eintraege.map(q => {
@@ -840,12 +878,38 @@ document.addEventListener('pointerup', endeZiehen);
 document.addEventListener('pointercancel', endeZiehen);
 
 // Vorschläge: regelmäßig gekaufte Artikel, die gerade nicht auf der Liste stehen
+function kaufRhythmus(name){
+  const tage = [...new Set((S.einkaeufe || []).filter(e => e.datum && /^\d{4}-\d{2}-\d{2}$/.test(e.datum) && (e.positionen || []).some(p => p.name === name)).map(e => e.datum))].sort();
+  if (tage.length < 3) return null;
+  const ms = tage.map(d => new Date(d + 'T00:00:00').getTime());
+  const abstaende = ms.slice(1).map((t, i) => (t - ms[i]) / 86400000).filter(x => x > 0);
+  if (abstaende.length < 2) return null;
+  abstaende.sort((x, y) => x - y);
+  const abstand = Math.round(abstaende[Math.floor(abstaende.length / 2)]); // Median, robust gegen Ausreißer
+  const seit = Math.round((new Date(heute() + 'T00:00:00') - ms[ms.length - 1]) / 86400000);
+  return { abstand, seit };
+}
+function baldFaellig(){
+  const auf = new Set((S.artikel || []).map(a => a.name));
+  const namen = new Set(); (S.einkaeufe || []).forEach(e => (e.positionen || []).forEach(p => { if (p.name && p.name !== 'Sonstiges') namen.add(p.name); }));
+  return [...namen].filter(n => !auf.has(n) && (S.katalog || []).some(k => k.name === n)).map(n => ({ name: n, r: kaufRhythmus(n) }))
+    .filter(x => x.r && x.r.abstand >= 2 && x.r.seit >= Math.floor(x.r.abstand * 0.85) && x.r.seit <= x.r.abstand * 3)
+    .sort((x, y) => (y.r.seit / y.r.abstand) - (x.r.seit / x.r.abstand));
+}
+function faelligBlock(){
+  if (!S.aktiv) return '';
+  const f = baldFaellig().slice(0, 8);
+  if (!f.length) return '';
+  return `<div class="card faellig-karte" style="padding:10px 16px"><b>Bald wieder fällig</b><div class="muted" style="font-size:13px;margin:2px 0 8px">Nach deinem Kaufrhythmus</div><div style="display:flex;flex-wrap:wrap;gap:6px">${f.map(x => `<button class="mini-chip" data-faellig="${esc(x.name)}" title="alle ${x.r.abstand} Tage, zuletzt vor ${x.r.seit} Tagen">${esc(x.name)} <span class="muted">· alle ${x.r.abstand} T.</span></button>`).join('')}</div></div>`;
+}
 function vorschlaege(){
   const acht = new Date(); acht.setDate(acht.getDate() - 56);
   const zaehl = {};
   S.einkaeufe.filter(e => new Date(e.datum + 'T00:00:00') >= acht).forEach(e => e.positionen.forEach(p => { zaehl[p.name] = (zaehl[p.name] || 0) + 1; }));
   const auf = new Set(S.artikel.map(a => a.name));
-  return Object.entries(zaehl).filter(([n, c]) => c >= 3 && !auf.has(n)).sort((a, b) => b[1] - a[1]).map(([n]) => n);
+  const haeufig = Object.entries(zaehl).filter(([n, c]) => c >= 3 && !auf.has(n)).sort((a, b) => b[1] - a[1]).map(([n]) => n);
+  const faellig = baldFaellig().map(x => x.name);
+  return [...new Set([...faellig, ...haeufig])];
 }
 function listenWechseln(id){
   if (id === S.listenId) return;
@@ -861,7 +925,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v169';
+const APP_VERSION = 'v170';
 // Bildschirm bleibt an, solange ein Einkauf läuft und Artikel offen sind (falls der Browser es kann)
 let wachSperre = null;
 async function wachHalten(){
@@ -882,7 +946,7 @@ function renderAll(){
   if (typeof moveInd === 'function') requestAnimationFrame(moveInd);
   const vs = vorschlaege();
   const vb = document.getElementById('vorschlag-box');
-  if (vb) vb.innerHTML = vergleichBlock();
+  if (vb) vb.innerHTML = faelligBlock() + vergleichBlock();
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.ui.tab));
   { const tb = document.getElementById('teilen'); if (tb) tb.classList.toggle('nur-liste-aus', S.ui.tab !== 'liste'); }
   ['liste','check','preise','ueber'].forEach(t => document.getElementById('v-' + t).classList.toggle('hide', S.ui.tab !== t));
@@ -1069,6 +1133,8 @@ document.addEventListener('click', e => { if (!e.target.closest || !e.target.clo
 });
 document.getElementById('abschluss').addEventListener('click', abschliessen);
 document.getElementById('vorschlag-box').addEventListener('click', e => {
+  const fb = e.target.closest('[data-faellig]');
+  if (fb) { const k = (S.katalog || []).find(x => x.name === fb.dataset.faellig); if (k && zuListe(k.name, k.regal)) { save(); renderAll(); toast(k.name + ' auf die Liste gesetzt'); } return; }
   const el = e.target.closest('[data-act="vorschlag"]'); if (!el) return;
   const n = el.dataset.name; const r = erkenneRegal(n);
   S.artikel.push({ id: uid(), name: n, menge: '', regal: r, erledigt: false, neu: false, preise: [], letzterPreis: null });
@@ -2021,3 +2087,39 @@ renderAll();
 verbinde();
 
 document.getElementById('bonZwischen').addEventListener('click', async () => { try { const t = await navigator.clipboard.readText(); document.getElementById('bonText').value = t; toast('Eingefügt'); } catch(e) { toast('Zwischenablage nicht erlaubt, bitte von Hand einfügen'); } });
+
+// ---------- Spracheingabe (nur wenn der Browser sie anbietet) ----------
+// Gesagtes wie „Milch, Butter und Bananen“ wird zerlegt; bekannte Artikel kommen auf die Liste, der Rest ins Suchfeld.
+function sprachTextVerarbeiten(text){
+  const teile = String(text || '').split(/,|\bund\b|\bsowie\b/i).map(t => t.trim()).filter(Boolean);
+  const dazu = [], unbekannt = [];
+  teile.forEach(t => {
+    const exakt = (S.katalog || []).find(k => k.name.toLowerCase() === t.toLowerCase());
+    const name = exakt ? exakt.name : bonNameFuer(t, S.katalog || [], {});
+    const k = name ? (S.katalog || []).find(x => x.name === name) : null;
+    if (k) { zuListe(k.name, k.regal); dazu.push(k.name); } else unbekannt.push(t);
+  });
+  return { dazu, unbekannt };
+}
+(function(){
+  const Erk = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btn = document.getElementById('sprachBtn');
+  if (!Erk || !btn) return;
+  btn.classList.remove('hide');
+  btn.addEventListener('click', () => {
+    let erk;
+    try { erk = new Erk(); } catch (e) { toast('Spracheingabe nicht verfügbar'); return; }
+    erk.lang = 'de-DE'; erk.interimResults = false; erk.maxAlternatives = 1;
+    btn.classList.add('an'); toast('Ich höre zu …');
+    erk.onresult = ev => {
+      const text = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+      const r = sprachTextVerarbeiten(text);
+      save(); renderAll();
+      if (r.unbekannt.length) { const f = document.getElementById('auswahlSuche'); if (f) { f.value = r.unbekannt[0]; f.dispatchEvent(new Event('input', { bubbles: true })); } }
+      toast((r.dazu.length ? r.dazu.length + ' auf die Liste: ' + r.dazu.join(', ') : 'Nichts erkannt') + (r.unbekannt.length ? ' · nicht gefunden: ' + r.unbekannt.join(', ') : ''));
+    };
+    erk.onerror = () => toast('Spracheingabe abgebrochen');
+    erk.onend = () => btn.classList.remove('an');
+    erk.start();
+  });
+})();

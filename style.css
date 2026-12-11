@@ -927,3 +927,9 @@ html body .laden-label{background:rgba(15,25,46,.72)!important;border-color:rgba
 /* v168: größere Trefferfläche bei kleinen Knöpfen (Icons bleiben klein, Entscheidung 11.12.) */
 html body .steuer button.icon, html body .row .check, html body .row button[data-act="weg"]{position:relative}
 html body .steuer button.icon::before, html body .row .check::before, html body .row button[data-act="weg"]::before{content:"";position:absolute;inset:-8px -4px;}
+/* v170: Hinweis günstigerer Laden als kleines Etikett */
+html body .row .guenstiger{display:inline-block;font-size:12px;font-weight:600;padding:1px 6px;border-radius:999px;background:rgba(20,122,82,.14);color:#147A52;white-space:nowrap;width:max-content}
+html[data-theme="dark"] body .row .guenstiger{background:rgba(31,169,113,.2);color:#7FE0B5}
+html body .row{position:relative}
+html body .row .guenstiger{position:absolute;top:8px;left:12px;z-index:2;background:rgba(255,255,255,.92);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+html[data-theme="dark"] body .row .guenstiger{background:rgba(15,25,46,.88)}

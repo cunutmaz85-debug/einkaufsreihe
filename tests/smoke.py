@@ -135,6 +135,21 @@ with sync_playwright() as p:
     pruefe("Aldi Nord / Süd Prospekt-Link", "aldi-nord" in r[0] and "aldi-sued" in r[1], str(r))
     pruefe("Bildschirm-an-Funktion ohne Fehler", pg.evaluate("() => { S.laden = 'Lidl'; renderAll(); S.laden = null; renderAll(); return typeof wachHalten === 'function'; }"))
 
+    # --- v170: weitere neue Funktionen ---
+    r = pg.evaluate("""() => { const alt = S.einkaeufe; const tag = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+      S.einkaeufe = [30, 20, 10].map((n, i) => ({ id: 'rt' + i, datum: tag(n), positionen: [{ name: 'Butter', preis: 2 }] })); S.artikel = [];
+      const rh = kaufRhythmus('Butter'); const f = baldFaellig().map(x => x.name); S.einkaeufe = alt; return [rh, f.includes('Butter')]; }""")
+    pruefe("Bald fällig nach Kaufrhythmus", r[0] == {"abstand": 10, "seit": 10} and r[1], str(r))
+    r = pg.evaluate("""() => { const alt = S.filialPreise; S.filialPreise = { Butter: { Lidl: { preis: 2.29, datum: heute() }, Aldi: { preis: 1.99, datum: heute() } } };
+      const g = guenstigerAnderswo('Butter', 'Lidl'); S.filialPreise = alt; return g; }""")
+    pruefe("Günstigerer Laden erkannt", r and r["laden"] == "Aldi" and abs(r["ersparnis"] - 0.30) < 0.001, str(r))
+    r = pg.evaluate("""() => { const alt = S.preise; const tag = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+      S.preise = { A: [{ datum: tag(120), preis: 1 }, { datum: tag(5), preis: 1.1 }], B: [{ datum: tag(100), preis: 2 }, { datum: tag(3), preis: 2.2 }], C: [{ datum: tag(95), preis: 1 }, { datum: tag(1), preis: 1.1 }] };
+      const t = teuerung(90); S.preise = alt; return t; }""")
+    pruefe("Persönliche Teuerung (+10 %)", r["n"] == 3 and abs(r["prozent"] - 10) < 0.01, str(r))
+    r = pg.evaluate("() => { S.artikel = []; const r = sprachTextVerarbeiten('Butter, Bananen und Quatschwort'); return [r.dazu, r.unbekannt]; }")
+    pruefe("Spracheingabe zerlegt und ordnet zu", r == [["Butter", "Bananen"], ["Quatschwort"]], str(r))
+
     b.close()
 
 print(f"\n{sum(ergebnis)} von {len(ergebnis)} Prüfungen bestanden")

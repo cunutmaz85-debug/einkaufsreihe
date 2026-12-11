@@ -34,11 +34,12 @@
 
 <section id="v-check" class="hide">
   <div id="vorwahlSlot"></div>
-  <div class="card"><h2>Auswahl</h2><div class="muted" style="margin-bottom:8px">Antippen legt den Artikel auf deine Einkaufsliste.</div><input id="auswahlSuche" placeholder="Artikel suchen oder neu eingeben" autocomplete="off" aria-label="Artikel suchen oder neu eingeben"><div id="anlegenZeile"></div></div>
+  <div class="card"><h2>Auswahl</h2><div class="muted" style="margin-bottom:8px">Antippen legt den Artikel auf deine Einkaufsliste.</div><div style="display:flex;gap:8px;align-items:center"><input id="auswahlSuche" placeholder="Artikel suchen oder neu eingeben" autocomplete="off" aria-label="Artikel suchen oder neu eingeben" style="flex:1"><button class="icon hide" id="sprachBtn" aria-label="Per Sprache hinzufügen" title="Per Sprache hinzufügen"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div><div id="anlegenZeile"></div></div>
   <div id="checkliste"></div>
 </section>
 
 <section id="v-preise" class="hide">
+  <div class="card" id="teuerung"></div>
   <div class="card"><h2>Preise je Artikel</h2><div class="muted">Veränderung zum vorherigen Preis.</div><div id="preisliste" style="margin-top:8px"></div></div>
   <div class="card"><h2>Preisverlauf</h2><select id="trendWahl" style="width:100%;margin-bottom:10px" aria-label="Trend wählen"></select><div id="trendBox"></div></div>
   <div class="card"><h2>Angebote</h2><div class="muted">Angebotspreis eintragen, dann siehst du den Unterschied zum normalen Preis.</div>
@@ -59,7 +60,7 @@
     <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px"><input id="budgetEingabe" inputmode="decimal" placeholder="z. B. 120" value="" aria-label="Wochenbudget in Euro"><button id="budgetSpeichern">Speichern</button></div>
     <div id="budgetAnzeige"></div></div>
   <div class="card"><h2>Ausgaben nach Regal</h2><div id="ausgabenRegal"></div></div>
-  <div class="muted" id="versionStand" style="text-align:center;font-size:11px;margin:0 0 12px">Version v169</div>
+  <div class="muted" id="versionStand" style="text-align:center;font-size:11px;margin:0 0 12px">Version v170</div>
   <div class="card"><h2>Sicherung</h2><div class="muted" style="margin-bottom:8px">Kopiere den Text und bewahre ihn auf. Mit „Wiederherstellen“ spielst du ihn später wieder ein.</div>
     <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap"><button id="dateiSichern">Als Datei sichern</button><button id="csvSichern">Als CSV sichern</button><button id="dateiLaden">Aus Datei laden</button><input type="file" id="dateiInput" accept=".json,application/json" hidden><button id="sichernBtn">Sicherung anzeigen</button><button id="wiederBtn">Wiederherstellen</button><button id="alleAuswahlBtn">Ganze Auswahl wiederherstellen</button></div>
     <textarea id="sicherungText" rows="5" style="width:100%;font:inherit;font-size:12px;border:1px solid var(--edge);background:var(--well);color:var(--ink);border-radius:12px;padding:8px" aria-label="Text der Sicherung"></textarea></div>

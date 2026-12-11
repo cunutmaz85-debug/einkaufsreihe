@@ -79,3 +79,16 @@ Alles andere steht in `docs/OFFENE-FRAGEN.md`.
 
 Noch offen aus den Entscheidungen: persönliche Start-Bons aus app.js nehmen (vorhandene Daten auf dem Handy bleiben),
 danach die neuen Funktionen (Bildschirm an, Laden aus Bon, bald fällig, günstigerer Laden, Teuerung, gültig bis, Sprache, CSV/Aldi Nord).
+
+# v169 / v170 – freigegebene neue Funktionen
+
+- **Bildschirm bleibt an** (Wake Lock), solange ein Einkauf in einem Laden läuft und Artikel offen sind. Browser ohne Unterstützung: keine Änderung.
+- **Laden aus dem Bon erkannt**: Lidl, Aldi, Rewe, Edeka usw. in den ersten Zeilen wählen den Laden beim Bon-Import vor.
+- **Angebote mit „gültig bis“** (optional). Abgelaufene Angebote verschwinden aus der Auswahl und sind in der Liste als „abgelaufen“ markiert. Ohne Datum gelten sie wie bisher 7 Tage.
+- **Aldi Nord / Süd** in den Einstellungen wählbar (Prospekt-Link). CSV-Export gab es schon.
+- **Bald wieder fällig**: Vorschläge nach eigenem Kaufrhythmus (Median der Abstände, mindestens 3 Einkäufe), oben in der Liste zum Antippen; fließt auch in die Vorauswahl ein.
+- **Günstigerer Laden**: Etikett „Aldi −0,30 €“ am Artikel, nur aus eigenen Filialpreisen der letzten 60 Tage, ab 10 Cent.
+- **Persönliche Teuerung**: Karte oben in „Preise“ – eigene Artikel heute gegen vor 3 Monaten (ab 3 Artikeln; bei Gewichtsware mit Kilopreis).
+- **Spracheingabe**: Mikrofon neben der Suche (nur wenn der Browser es anbietet). „Milch, Butter und Bananen“ → bekannte Artikel auf die Liste, Unbekanntes ins Suchfeld.
+  Hinweis: Bei Chrome wird die Sprache vom Browser-Hersteller ausgewertet; die App selbst sendet nichts.
+- Tests: 41 von 41.
