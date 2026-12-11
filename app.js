@@ -578,8 +578,8 @@ function renderUeber(){
         if (offenDetail) {
           const sortiert = e.positionen.map((p, idx) => ({ p, idx })).sort((x, y) => (regalVon(x.p.name).localeCompare(regalVon(y.p.name), 'de')) || x.p.name.localeCompare(y.p.name, 'de'));
           detail = sortiert.map(({ p, idx }) => posZeile(e, p, idx, true)).join('')
-            + `<div class="epos epos-summe"><span class="ename"><b>Summe der Positionen</b></span><b>${eur(einkaufSumme(e))}</b></div>`
-            + (e.summe != null ? `<div class="epos"><span class="ename">Bon-Summe</span><b>${eur(e.summe)}</b></div>` + (Math.abs(e.summe - einkaufSumme(e)) > 0.005 ? `<div class="muted" style="margin:4px 0 8px">${e.summe < einkaufSumme(e) ? 'Abzüge' : 'Nicht übernommen'}: ${eur(Math.abs(e.summe - einkaufSumme(e)))}</div>` : '') : '')
+            + `<div class="epos epos-summe"><span class="ename"><b>Einkaufswert (ohne Rabatt und Pfand)</b></span><b>${eur(einkaufSumme(e))}</b></div>`
+            + (e.summe != null ? `<div class="epos"><span class="ename"><b>Rechnungssumme (bezahlt)</b></span><b>${eur(e.summe)}</b></div>` + (Math.abs(e.summe - einkaufSumme(e)) > 0.005 ? `<div class="muted" style="margin:4px 0 8px">${e.summe < einkaufSumme(e) ? 'Rabatte und Pfand' : 'Nicht übernommen'}: ${eur(Math.abs(e.summe - einkaufSumme(e)))}</div>` : '') : '')
             + `<div style="margin:10px 0">${e.bonFoto ? `<details class="bonfoto"><summary class="mini-chip">Original-Bon anzeigen</summary><img src="${e.bonFoto}" alt="Original-Bon" style="width:100%;border-radius:12px;display:block;margin-top:8px"></details>` : ''}<label class="kat-foto-zeile">${e.bonFoto ? 'Bon-Foto ändern' : 'Bon-Foto hinzufügen'} <input type="file" id="bonBild" accept="image/*" data-einkauf="${esc(e.id)}"></label></div>`
             + `<div style="margin-top:8px"><button class="mini-chip" data-bon-act="loeschen" data-id="${esc(e.id)}">${uiBonDel === e.id ? 'Sicher löschen?' : 'Bon löschen'}</button></div>`;
         }
