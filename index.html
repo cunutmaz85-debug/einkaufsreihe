@@ -49,10 +49,10 @@
 
 <section id="v-ueber" class="hide">
   <div class="card ausgaben-karte"><h2>Ausgaben</h2><div id="ausgaben"></div></div>
-  <div class="card"><h2>Artikelsuche</h2><div class="muted" style="margin-bottom:8px">Artikel eingeben, dann siehst du alle Einkäufe und den Preisverlauf.</div><input id="artikelSuche" placeholder="z. B. Milch oder Banane" autocomplete="off" style="width:100%;font:inherit;border:1px solid var(--edge);background:var(--well);color:var(--ink);border-radius:14px;padding:10px 12px;box-sizing:border-box"><div id="artikelErgebnis" style="margin-top:10px"></div></div>
+  <div class="card"><h2>Artikelsuche</h2><div class="muted" style="margin-bottom:8px">Artikel eingeben, dann siehst du alle Einkäufe und den Preisverlauf.</div><input id="artikelSuche" aria-label="Artikel suchen" placeholder="z. B. Milch oder Banane" autocomplete="off" style="width:100%;font:inherit;border:1px solid var(--edge);background:var(--well);color:var(--ink);border-radius:14px;padding:10px 12px;box-sizing:border-box"><div id="artikelErgebnis" style="margin-top:10px"></div></div>
   <div class="card"><h2>Letzte Einkäufe</h2><div id="einkaeufe"></div></div>
   <div class="card"><h2>Kassenbon einfügen</h2><div class="muted" style="margin-bottom:8px">Den Text vom Bon hier einfügen. Die App erkennt die Positionen und ordnet sie den Artikeln zu.</div>
-    <select id="bonFiliale" class="ein" aria-label="Filiale des Bons"></select><textarea id="bonText" rows="6" placeholder="Bontext hier einfügen" style="width:100%;font:inherit;font-size:13px;border:1px solid var(--edge);background:var(--well);color:var(--ink);border-radius:14px;padding:10px"></textarea>
+    <select id="bonFiliale" class="ein" aria-label="Filiale des Bons"></select><textarea id="bonText" rows="6" aria-label="Text des Kassenbons" placeholder="Bontext hier einfügen" style="width:100%;font:inherit;font-size:13px;border:1px solid var(--edge);background:var(--well);color:var(--ink);border-radius:14px;padding:10px"></textarea>
     <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap"><button id="bonPruefen">Prüfen</button><button id="bonZwischen">Aus Zwischenablage</button><button class="primary" id="bonUebernehmen">Übernehmen</button></div>
     <div id="bonVorschau"></div></div>
   <div class="card"><h2>Wochenbudget</h2><div class="muted" style="margin-bottom:8px">Wie viel willst du pro Woche ausgeben?</div>

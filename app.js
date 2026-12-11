@@ -13,6 +13,10 @@ Object.assign(NEU_FOTOS, {"Tomatenmark": "images/833e541b62d6.jpg", "Tomatensauc
 const STD_REGALE = ['Obst','Gemüse','Brot & Backwaren','Trockenware','Eier','Milchprodukte','Käse & Aufschnitt','Fleisch & Fisch','Tiefkühl','Getränke','Drogerie & Haushalt'];
 const KEY = 'einkauf.v1';
 let S;
+// v176 (F1): Text in localStorage, den dieses Fenster zuletzt gelesen oder geschrieben hat (Basis für das Zusammenführen mit anderen Fenstern)
+let basisRoh = null;
+// v176 (F6): Fotos im Gerät (IndexedDB) – in S steht nur dieser Schlüssel
+const IDB_REF = /^idb:[A-Za-z0-9_-]+$/;
 const PROTO_NAMEN = ['__proto__','constructor','prototype','tostring','valueof','hasownproperty','isprototypeof','propertyisenumerable','tolocalestring'];
 function protoName(n){ return PROTO_NAMEN.includes(String(n || '').trim().toLowerCase()); }
 // Feldprüfung: nur bekannte Felder mit passendem Typ werden übernommen
@@ -22,7 +26,7 @@ const FELD_ARRAY = ['artikel','katalog','einkaeufe','listen','regale','geloescht
 const FELD_OBJ = ['preise','filialPreise','eigeneFotos','angebote','zuordnung','reiheProLaden','ui','standort','sortenAus']; // v174: sortenAus = {Basis: [entfernte Sorten]}
 const FELD_STR = ['listenId','listenName','ladenModus'];
 const FELD_BOOL = ['aktiv','wiederherV1','ladenAuto','lieblingeZu'];
-const FELD_ANY = ['laden','budget','reiheAktuell','migriert','importiert'];
+const FELD_ANY = ['laden','budget','reiheAktuell','migriert','importiert','rev']; // v176: rev = Revisionszähler (jede Speicherung +1, für mehrere offene Fenster)
 function typSauber(d){ if (!d || typeof d !== 'object' || Array.isArray(d)) return {}; Object.keys(d).forEach(k => { const v = d[k]; let ok = false; if (FELD_ARRAY.includes(k)) ok = Array.isArray(v); else if (FELD_OBJ.includes(k)) ok = !!v && typeof v === 'object' && !Array.isArray(v); else if (FELD_STR.includes(k)) ok = typeof v === 'string'; else if (FELD_BOOL.includes(k)) ok = typeof v === 'boolean'; else if (FELD_ANY.includes(k)) ok = v === null || ['string','number','object'].includes(typeof v); if (!ok) delete d[k]; }); return d; }
 function leer(){ return { regale: STD_REGALE.slice(), artikel: [], listenId: 'l1', listenName: 'Einkauf', listen: [], angebote: {}, katalog: [], geloescht: [], wiederherV1: true, aktiv: false, einkaeufe: [], preise: {}, ui: { tab: 'liste' } }; }
 
@@ -82,31 +86,87 @@ function regaleNormalisieren(d){
   return d;
 }
 const UMBENENNUNG = {"Gauda mittelreif": "Gouda mittelreif", "Käse Schnitt Butterkäse oder gauda": "Käse Schnitt Butterkäse oder Gouda", "weich käse türkische": "Weichkäse türkisch", "Lachs 4 Portion": "Lachs (4 Portionen)", "Rinder Minuten Schnitzel": "Rinder-Minutensteaks", "Creme fresh": "Crème fraîche", "H Milch 2x": "H-Milch 2x", "piccolini": "Piccolini", "Magerquark 750g": "Magerquark 750 g", "Zahlstocher": "Zahnstocher", "türkische Fladenbrot 2-3": "türkisches Fladenbrot 2–3", "Puten oder Hähnchen Schinken": "Puten- oder Hähnchenschinken"};
-function umbenennen(d){
-  const r = n => umName(n);
-  if (d.zuordnung) Object.keys(d.zuordnung).forEach(b => { d.zuordnung[b] = r(d.zuordnung[b]); });
+// v176 (F2/F3): EINE Stelle für alle namensbasierten Daten. r bildet einen Namen auf den neuen ab
+// (Migration: umName für UMBENENNUNG/SORTEN_ZUSAMMEN; Umbenennen im Formular: nameAendern). Für bereits migrierte Daten ist r die
+// Identität – dann ändert sich nichts (keine Umsortierung, kein Zusammenlegen ohne Doppelte).
+// opt.quelleGewinnt: beim Umbenennen gewinnt das Foto des umbenannten Artikels; bei der Migration gewinnt der Eintrag unter dem neuen Namen.
+// opt.ohneGeloescht: geloescht nicht abbilden (nameAendern pflegt es selbst).
+function namenAbbilden(d, r, opt){
+  opt = opt || {};
+  const rn = n => typeof n === 'string' ? r(n) : n;
+  const liste = l => { if (!Array.isArray(l)) return l; const neu = l.map(rn); return neu.some((x, i) => x !== l[i]) ? neu.filter((x, i) => typeof x !== 'string' || neu.indexOf(x) === i) : l; }; // Doppelte nur entfernen, wenn sich etwas geändert hat
+  if (istObj(d.zuordnung)) Object.keys(d.zuordnung).forEach(b => { d.zuordnung[b] = rn(d.zuordnung[b]); });
   // v173 (A7/C-M9): Der Eintrag unter dem eigenen Namen gewinnt immer (auch der Marker '' = Foto bewusst entfernt).
   // Unter alten Namen schlägt ein echtes Foto einen ''-Marker.
-  if (d.eigeneFotos) { const neu = {}, eigen = new Set(); Object.keys(d.eigeneFotos).forEach(k => { const t = r(k), v = d.eigeneFotos[k]; if (t === k) { neu[t] = v; eigen.add(t); return; } if (eigen.has(t)) return; if (!Object.prototype.hasOwnProperty.call(neu, t) || (neu[t] === '' && v)) neu[t] = v; }); d.eigeneFotos = neu; }
-  if (d.filialPreise) { const neu = {}; Object.keys(d.filialPreise).forEach(k => { const t = r(k); neu[t] = Object.assign({}, d.filialPreise[k], neu[t] || {}); }); d.filialPreise = neu; }
-  (d.katalog||[]).forEach(k => { k.name = r(k.name); });
-  (d.artikel||[]).forEach(a => { a.name = r(a.name); });
-  if (d.preise) { const neu = {}; Object.keys(d.preise).forEach(k => { const t = r(k); const alt = neu[t] || []; const schluessel = x => (x.datum || '') + '|' + x.preis + '|' + (x.bon || ''); const gesehen = new Set(alt.map(schluessel)); neu[t] = alt.concat((d.preise[k] || []).filter(x => !gesehen.has(schluessel(x)))); }); d.preise = neu; }
-  (d.einkaeufe||[]).forEach(e => (e.positionen||[]).forEach(p => { p.name = r(p.name); }));
-  if (d.angebote) { const neu = {}; Object.keys(d.angebote).forEach(k => { const t = r(k), v = d.angebote[k]; if (!neu[t] || String((v && v.datum) || '') > String((neu[t] && neu[t].datum) || '')) neu[t] = v; }); d.angebote = neu; } // v173 (A7): das neuere Angebot gewinnt
-  if (d.vorwahlAus) d.vorwahlAus = d.vorwahlAus.map(r);
-  (d.reiheVerlauf||[]).forEach((rr,i,arr) => { arr[i] = rr.map(r); });
-  if (d.reiheAktuell) d.reiheAktuell = d.reiheAktuell.map(r);
-  if (d.geloescht) d.geloescht = d.geloescht.map(r);
+  if (istObj(d.eigeneFotos)) { const neu = {}, eigen = new Set(); Object.keys(d.eigeneFotos).forEach(k => { const t = rn(k), v = d.eigeneFotos[k];
+    if (opt.quelleGewinnt) { if (t !== k) { neu[t] = v; eigen.add(t); } else if (!eigen.has(t)) neu[t] = v; return; }
+    if (t === k) { neu[t] = v; eigen.add(t); return; } if (eigen.has(t)) return; if (!hatEig(neu, t) || (neu[t] === '' && v)) neu[t] = v; }); d.eigeneFotos = neu; }
+  // Filialpreise: je Filiale gewinnt der neuere Eintrag
+  if (istObj(d.filialPreise)) { const neu = {}; Object.keys(d.filialPreise).forEach(k => { const t = rn(k), v = d.filialPreise[k]; if (!hatEig(neu, t)) { neu[t] = Object.assign({}, v); return; } if (!istObj(v) || !istObj(neu[t])) return; Object.keys(v).forEach(fil => { const x = v[fil], y = neu[t][fil]; if (!y || String((x && x.datum) || '') > String((y && y.datum) || '')) neu[t][fil] = x; }); }); d.filialPreise = neu; }
+  (d.katalog || []).forEach(k => { if (k) k.name = rn(k.name); });
+  (d.artikel || []).forEach(a => { if (a) a.name = rn(a.name); });
+  (Array.isArray(d.listen) ? d.listen : []).forEach(l => (l && Array.isArray(l.artikel) ? l.artikel : []).forEach(a => { if (a) a.name = rn(a.name); })); // F3: auch inaktive Listen
+  if (istObj(d.preise)) { const neu = {}; Object.keys(d.preise).forEach(k => { const t = rn(k); const alt = neu[t] || []; const schluessel = x => (x.datum || '') + '|' + x.preis + '|' + (x.bon || ''); const gesehen = new Set(alt.map(schluessel)); neu[t] = alt.concat((d.preise[k] || []).filter(x => !gesehen.has(schluessel(x)))); }); d.preise = neu; }
+  (d.einkaeufe || []).forEach(e => ((e && e.positionen) || []).forEach(p => { if (p) p.name = rn(p.name); }));
+  if (istObj(d.angebote)) { const neu = {}; Object.keys(d.angebote).forEach(k => { const t = rn(k), v = d.angebote[k]; if (!neu[t] || String((v && v.datum) || '') > String((neu[t] && neu[t].datum) || '')) neu[t] = v; }); d.angebote = neu; } // v173 (A7): das neuere Angebot gewinnt
+  if (Array.isArray(d.vorwahlAus)) d.vorwahlAus = liste(d.vorwahlAus);
+  if (Array.isArray(d.reiheVerlauf)) d.reiheVerlauf = d.reiheVerlauf.map(liste);
+  if (Array.isArray(d.reiheAktuell)) d.reiheAktuell = liste(d.reiheAktuell);
+  if (istObj(d.reiheProLaden)) Object.keys(d.reiheProLaden).forEach(l => { if (Array.isArray(d.reiheProLaden[l])) d.reiheProLaden[l] = d.reiheProLaden[l].map(liste); }); // gelernte Reihenfolge
+  if (Array.isArray(d.sortenBasis)) d.sortenBasis = liste(d.sortenBasis);
+  if (istObj(d.sortenAus)) { const neu = {}; Object.keys(d.sortenAus).forEach(k => { const t = rn(k), v = d.sortenAus[k]; neu[t] = hatEig(neu, t) && Array.isArray(neu[t]) && Array.isArray(v) ? neu[t].concat(v.filter(x => !neu[t].includes(x))) : v; }); d.sortenAus = neu; }
+  if (!opt.ohneGeloescht && Array.isArray(d.geloescht)) d.geloescht = d.geloescht.map(rn);
   return d;
+}
+function umbenennen(d){ return namenAbbilden(d, umName); }
+// doppelte Listeneinträge nach Umbenennung zusammenlegen, Anzahlen addieren (im Korb nur, wenn beide im Korb)
+function listeZusammenlegen(l){
+  if (!Array.isArray(l)) return l;
+  const aufListe = new Map();
+  return l.filter(a => { if (!a || typeof a !== 'object') return true; const da = aufListe.get(a.name); if (da) { da.anzahl = (Number(da.anzahl) || 1) + (Number(a.anzahl) || 1); da.erledigt = !!(da.erledigt && a.erledigt); return false; } aufListe.set(a.name, a); return true; });
+}
+// v176 (F2): Umbenennen im Formular und in der Bon-Übersicht. Deckt alle Stellen ab (über namenAbbilden) und dazu:
+// – Grundartikel mit Sorten: alle „alt (Sorte)“ werden zu „neu (Sorte)“; eingebaute Sorten (SORTEN) werden zu eigenen Sorten des neuen Namens.
+// – geloescht: alte Namen hinein (damit Start-/Sortimentsartikel nicht als Dublette zurückkommen), neue heraus.
+// – Fotos aus der Listenzeile (localStorage 'einkauf.fotos').
+function nameAendern(alt, neu, d){
+  d = d || S;
+  if (typeof alt !== 'string' || typeof neu !== 'string' || !alt || !neu || alt === neu) return false;
+  const basisAlt = hatEig(SORTEN, alt) || (Array.isArray(d.sortenBasis) && d.sortenBasis.includes(alt));
+  const vor = alt + ' (';
+  const r = n => n === alt ? neu : (basisAlt && n.startsWith(vor) && n.endsWith(')') && n.length > vor.length + 1 ? neu + ' (' + n.slice(vor.length) : n);
+  d.katalog = Array.isArray(d.katalog) ? d.katalog : [];
+  // eingebaute Sorten des alten Grundartikels bleiben als eigene Sorten erhalten (ohne die entfernten)
+  if (hatEig(SORTEN, alt) && !hatEig(SORTEN, neu)) {
+    const kAlt = d.katalog.find(k => k && k.name === alt);
+    const aus = istObj(d.sortenAus) && Array.isArray(d.sortenAus[alt]) ? d.sortenAus[alt] : [];
+    SORTEN[alt].filter(x => !aus.includes(x)).forEach(x => { const n = vor + x + ')'; if (!d.katalog.some(k => k && k.name === n)) d.katalog.push({ id: 'sorte-' + neu + ' (' + x + ')', name: n, regal: kAlt ? kAlt.regal : '' }); });
+  }
+  const alteNamen = new Set([alt]);
+  const sammle = n => { if (typeof n === 'string' && r(n) !== n) alteNamen.add(n); };
+  d.katalog.forEach(k => k && sammle(k.name)); (d.artikel || []).forEach(a => a && sammle(a.name)); Object.keys(d.preise || {}).forEach(sammle);
+  namenAbbilden(d, r, { quelleGewinnt: true, ohneGeloescht: true });
+  if (basisAlt) {
+    let sb = (Array.isArray(d.sortenBasis) ? d.sortenBasis : []).filter(x => x !== alt && x !== neu);
+    if (!hatEig(SORTEN, neu)) sb = sb.concat([neu]);
+    d.sortenBasis = sb;
+  }
+  const gesehen = new Set(); d.katalog = d.katalog.filter(k => { if (!k || gesehen.has(k.name)) return false; gesehen.add(k.name); return true; });
+  d.artikel = listeZusammenlegen(d.artikel);
+  (Array.isArray(d.listen) ? d.listen : []).forEach(l => { if (l && Array.isArray(l.artikel)) l.artikel = listeZusammenlegen(l.artikel); });
+  const neueNamen = new Set([...alteNamen].map(r));
+  d.geloescht = (Array.isArray(d.geloescht) ? d.geloescht : []).filter(x => !neueNamen.has(x));
+  alteNamen.forEach(n => { if (!d.geloescht.includes(n)) d.geloescht.push(n); });
+  if (d === S && typeof FOTOS === 'object' && FOTOS) { let geaendert = false; Object.keys(FOTOS).forEach(k => { const t = r(k); if (t !== k) { if (!FOTOS[t]) FOTOS[t] = FOTOS[k]; delete FOTOS[k]; geaendert = true; } }); if (geaendert) fotoSpeichern(); }
+  return true;
 }
 function katalogBereinigen(d){
   const gesehen = new Set();
   (d.katalog || []).slice().forEach(k => { const t = sorteTeile(k.name); if (t && !(d.katalog || []).some(x => x.name === t.basis) && !(d.geloescht || []).includes(t.basis)) d.katalog.push({ id: 'sort-' + t.basis, name: t.basis, regal: k.regal }); });
   d.katalog = (d.katalog || []).filter(k => { if (gesehen.has(k.name)) return false; gesehen.add(k.name); return true; });
   // v173 (A7/C-M9): doppelte Listeneinträge nach Umbenennung zusammenlegen, Anzahlen addieren (im Korb nur, wenn beide im Korb)
-  const aufListe = new Map();
-  d.artikel = (d.artikel || []).filter(a => { const da = aufListe.get(a.name); if (da) { da.anzahl = (Number(da.anzahl) || 1) + (Number(a.anzahl) || 1); da.erledigt = !!(da.erledigt && a.erledigt); return false; } aufListe.set(a.name, a); return true; });
+  d.artikel = listeZusammenlegen(d.artikel || []);
+  (Array.isArray(d.listen) ? d.listen : []).forEach(l => { if (l && Array.isArray(l.artikel)) l.artikel = listeZusammenlegen(l.artikel); }); // v176 (F3): auch inaktive Listen
   return d;
 }
 const NEU_ARTIKEL = [
@@ -263,11 +323,11 @@ function loadRoh(){
       if (!d.katalog || !d.katalog.length) { d.katalog = katalogAus(d.artikel && d.artikel.length ? d.artikel : startArtikel()); d.artikel = []; }
       // Alle Startartikel sind immer in der Auswahl (fehlende werden ergänzt)
       const weg = d.geloescht || [];
-      const fehlend = startArtikel().filter(x => !d.katalog.some(k => k.name === x.name) && !weg.includes(x.name));
+      const fehlend = startArtikel().filter(x => !d.katalog.some(k => k.name === x.name || k.name === umName(x.name)) && !weg.includes(x.name) && !weg.includes(umName(x.name))); // v176: auch unter neuem Namen vorhanden/gelöscht zählt
       fehlend.forEach(x => d.katalog.push({ id: uid(), name: x.name, regal: x.regal }));
       EXTRA_KATALOG_R4.concat(EXTRA_KATALOG_R5).forEach(x => { if (!d.katalog.some(k => k.name === x.name) && !weg.includes(x.name)) d.katalog.push({ id: uid(), name: x.name, regal: x.regal }); });
       d.preise = d.preise || {};
-      Object.entries(KASSENPREISE).forEach(([n, p]) => { const nn = umName(n); if (!d.preise[nn] || !d.preise[nn].length) d.preise[nn] = [{ datum: KASSEN_DATUM, preis: p }]; });
+      Object.entries(KASSENPREISE).forEach(([n, p]) => { const nn = umName(n); if ((!d.preise[nn] || !d.preise[nn].length) && !weg.includes(nn)) d.preise[nn] = [{ datum: KASSEN_DATUM, preis: p }]; }); // v176: nicht für umbenannte/gelöschte Artikel
       return d;
     }
   } catch(e){ console.error(e); ladeFehler = true; defektSichern(); }
@@ -283,7 +343,97 @@ function speicherWarnungZeigen(an){ const w = document.getElementById('speicherW
 const REITER = ['liste', 'check', 'preise', 'ueber'];
 let schmutzig = new Set(REITER);
 // v173: save() meldet Erfolg zurück (true/false); { nurUi: true } speichert nur, ohne Reiter als veraltet zu markieren.
-function save(opt){ let ok = true; try { localStorage.setItem(KEY, JSON.stringify(S)); speicherWarnungZeigen(false); } catch(e){ ok = false; speicherWarnungZeigen(true); toast('Speichern fehlgeschlagen, der Speicher ist voll. Bitte jetzt eine Sicherung machen.'); } if (!(opt && opt.nurUi)) REITER.forEach(t => schmutzig.add(t)); sendeAn(); return ok; }
+// v176 (F1): Mehrere offene Fenster (PWA + Browser-Tab). Vor dem Schreiben wird geprüft, ob ein anderes Fenster inzwischen
+// gespeichert hat (anderer Text bzw. höhere Revision S.rev). Dann wird dreiseitig zusammengeführt – Basis (zuletzt gelesen),
+// eigener Stand, fremder Stand –, statt den fremden Stand zu überschreiben. Gleiche Regeln beim storage-Ereignis.
+function istObj(v){ return !!v && typeof v === 'object' && !Array.isArray(v); }
+function gleich(a, b){ if (a === b) return true; try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; } }
+function hatEig(o, k){ return Object.prototype.hasOwnProperty.call(o, k); }
+function mitIds(listen){ let n = 0; for (const l of listen) for (const x of l) { if (!istObj(x) || (typeof x.id !== 'string' && typeof x.id !== 'number')) return false; n++; } return n > 0; }
+function zusammen3(b, m, f){
+  if (gleich(m, f)) return m;
+  if (gleich(m, b)) return f;
+  if (gleich(f, b)) return m;
+  if (istObj(m) && istObj(f)) {
+    const bb = istObj(b) ? b : {}; const mk = Object.keys(m), fk = Object.keys(f);
+    mk.forEach(k => {
+      if (['__proto__', 'constructor', 'prototype'].includes(k)) return;
+      if (hatEig(f, k)) m[k] = zusammen3(bb[k], m[k], f[k]);
+      else if (hatEig(bb, k) && gleich(bb[k], m[k])) delete m[k]; // dort gelöscht, hier unverändert
+    });
+    fk.forEach(k => {
+      if (['__proto__', 'constructor', 'prototype'].includes(k) || mk.includes(k)) return;
+      if (!hatEig(bb, k) || !gleich(bb[k], f[k])) m[k] = f[k]; // dort neu oder geändert (hier gelöscht: Änderung gewinnt)
+    });
+    return m;
+  }
+  if (Array.isArray(m) && Array.isArray(f)) { const bb = Array.isArray(b) ? b : []; return mitIds([bb, m, f]) ? listeNachId(bb, m, f) : listeAlsMenge(bb, m, f); }
+  return m; // beide haben denselben Einzelwert verschieden geändert: die eigene (jüngste) Änderung gewinnt
+}
+function listeNachId(b, m, f){
+  const k = x => String(x.id);
+  const bM = new Map(b.map(x => [k(x), x])), mM = new Map(m.map(x => [k(x), x])), fM = new Map(f.map(x => [k(x), x]));
+  const erg = [];
+  m.forEach(x => { const id = k(x); if (fM.has(id)) erg.push(zusammen3(bM.get(id), x, fM.get(id))); else if (!(bM.has(id) && gleich(bM.get(id), x))) erg.push(x); });
+  f.forEach((x, i) => {
+    const id = k(x); if (mM.has(id) || (bM.has(id) && gleich(bM.get(id), x))) return; // schon da bzw. hier gelöscht
+    let pos = i === 0 ? 0 : erg.length;
+    for (let j = i - 1; j >= 0; j--) { const idx = erg.findIndex(y => k(y) === k(f[j])); if (idx >= 0) { pos = idx + 1; break; } }
+    erg.splice(pos, 0, x);
+  });
+  return erg;
+}
+function listeAlsMenge(b, m, f){
+  const sch = x => { try { return JSON.stringify(x); } catch (e) { return String(x); } };
+  const zahl = l => l.reduce((z, x) => { const s = sch(x); z.set(s, (z.get(s) || 0) + 1); return z; }, new Map());
+  const zb = zahl(b), zm = zahl(m), zf = zahl(f), genommen = new Map(), erg = [];
+  const nimm = x => { const s = sch(x); const ziel = Math.max(0, (zm.get(s) || 0) + (zf.get(s) || 0) - (zb.get(s) || 0)); const g = genommen.get(s) || 0; if (g < ziel) { erg.push(x); genommen.set(s, g + 1); } };
+  m.forEach(nimm); f.forEach(nimm);
+  return erg;
+}
+// fremden Stand f (mit Basis b) in S einmischen; S bleibt dasselbe Objekt, die Oberfläche (S.ui) bleibt die eigene
+function fremdEinmischen(b, f){
+  const ui = S.ui, rev = Math.max(Number(S.rev) || 0, Number(f.rev) || 0);
+  const ff = typSauber(JSON.parse(JSON.stringify(f))), bb = typSauber(istObj(b) ? b : {});
+  delete ff.ui; delete bb.ui; delete ff.rev; delete bb.rev; delete S.rev; delete S.ui;
+  const erg = zusammen3(bb, S, ff);
+  if (erg !== S) { Object.keys(S).forEach(k => { delete S[k]; }); Object.assign(S, erg); }
+  // nach dem Zusammenführen keine doppelten Namen in Auswahl und Liste
+  if (Array.isArray(S.katalog)) { const ges = new Set(); S.katalog = S.katalog.filter(x => { if (!x || ges.has(x.name)) return false; ges.add(x.name); return true; }); }
+  if (Array.isArray(S.artikel)) { const ges = new Set(); S.artikel = S.artikel.filter(x => { const s = x && (x.name + '|' + !!x.erledigt); if (!x || ges.has(s)) return false; ges.add(s); return true; }); } // offen und im Korb dürfen gleich heißen
+  S.ui = ui || { tab: 'liste' }; S.rev = rev;
+}
+function abgleichVorSpeichern(){
+  let roh; try { roh = localStorage.getItem(KEY); } catch (e) { return false; }
+  if (roh === null || roh === basisRoh) return false;
+  let f; try { f = JSON.parse(roh); } catch (e) { return false; }
+  if (!istObj(f)) return false;
+  // höhere fremde Revision oder ein Fenster einer älteren Version (ohne rev) hat geschrieben
+  let b = {}; try { b = basisRoh ? JSON.parse(basisRoh) : {}; } catch (e) { b = {}; }
+  fremdEinmischen(b, f);
+  REITER.forEach(t => schmutzig.add(t));
+  return true;
+}
+function eingabeAktiv(){ const a = document.activeElement; return !!a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !['button', 'checkbox', 'radio', 'file'].includes(a.type))); }
+let fremdZeichnenWartet = false;
+function fremdZeichnen(){
+  REITER.forEach(t => schmutzig.add(t));
+  if (eingabeAktiv() || uiEdit) { if (!fremdZeichnenWartet) { fremdZeichnenWartet = true; const los = () => { setTimeout(() => { if (eingabeAktiv() || uiEdit) { document.addEventListener('focusout', los, { once: true }); return; } fremdZeichnenWartet = false; renderAll(); }, 50); }; document.addEventListener('focusout', los, { once: true }); } return; }
+  renderAll();
+}
+window.addEventListener('storage', e => {
+  if (e.storageArea && e.storageArea !== localStorage) return;
+  if (e.key === 'einkauf.fotos') { try { FOTOS = JSON.parse(e.newValue || '{}') || {}; } catch (er) {} fremdZeichnen(); return; }
+  if (e.key !== KEY || !e.newValue || e.newValue === basisRoh || ladeFehler) return;
+  let f; try { f = JSON.parse(e.newValue); } catch (er) { return; }
+  if (!istObj(f)) return;
+  let b = {}; try { b = basisRoh ? JSON.parse(basisRoh) : {}; } catch (er) { b = {}; }
+  try { fremdEinmischen(b, f); } catch (er) { console.error(er); return; }
+  basisRoh = e.newValue; S.rev = Math.max(Number(S.rev) || 0, Number(f.rev) || 0);
+  if (typeof fotoCacheLaden === 'function') fotoCacheLaden();
+  fremdZeichnen();
+});
+function save(opt){ let ok = true; try { abgleichVorSpeichern(); S.rev = (Number(S.rev) || 0) + 1; const roh = JSON.stringify(S); localStorage.setItem(KEY, roh); basisRoh = roh; speicherWarnungZeigen(false); } catch(e){ ok = false; speicherWarnungZeigen(true); toast('Speichern fehlgeschlagen, der Speicher ist voll. Bitte jetzt eine Sicherung machen.'); } if (!(opt && opt.nurUi)) REITER.forEach(t => schmutzig.add(t)); sendeAn(); return ok; }
 function gemeinsam(){ const { ui, ...rest } = S; return rest; }
 async function sendeAn(){
   if (!dbRef) return;
@@ -337,6 +487,7 @@ function startArtikel(){ return SEED_NAMEN.map(n => ({ id: uid(), name: n, menge
 const uid = () => Math.random().toString(36).slice(2, 9);
 const heute = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const ersterStart = (() => { try { return localStorage.getItem(KEY) === null; } catch (e) { return false; } })();
+try { basisRoh = localStorage.getItem(KEY); } catch (e) { basisRoh = null; }
 S = load();
 // v173 (X4): Browser bitten, die Daten nicht bei Speicherknappheit oder Nichtnutzung zu räumen (Safari)
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
@@ -495,7 +646,7 @@ function renderListe(){
 }
 let uiEdit = null, uiDel = null, uiFotoNeu = null;
 function preisPfeil(name){
-  const alle = ((S.preise || {})[name] || []).slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || ''));
+  const alle = bisHeute(((S.preise || {})[name] || []).slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || '')));
   if (alle.length < 2) return '';
   const letzter = alle[alle.length - 1];
   const v = alle.filter(x => (x.bon || '') === (letzter.bon || ''));
@@ -506,7 +657,10 @@ function preisPfeil(name){
   if (Math.abs(pr) < 5) return '';
   return pr > 0 ? ` <span class="pfeil up" aria-label="teurer geworden">▲ ${Math.round(pr)} %</span>` : ` <span class="pfeil down" aria-label="günstiger geworden">▼ ${Math.round(-pr)} %</span>`;
 }
-function letzterPreisVon(name){ const v = ((S.preise || {})[name] || []).slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || '')); if (v.length) return v[v.length - 1].preis; return Object.prototype.hasOwnProperty.call(KASSENPREISE, name) ? KASSENPREISE[name] : null; }
+// v176 (F5): Für „letzter Preis“ zählen Einträge mit Datum in der Zukunft (z. B. alter Bon mit falsch erkanntem Datum) nicht –
+// außer es gibt nur solche. Die Einträge selbst bleiben unverändert.
+function bisHeute(v){ const h = heute(); const ok = v.filter(x => !(x && String(x.datum || '') > h)); return ok.length ? ok : v; }
+function letzterPreisVon(name){ const v = bisHeute(((S.preise || {})[name] || []).slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || ''))); if (v.length) return v[v.length - 1].preis; return Object.prototype.hasOwnProperty.call(KASSENPREISE, name) ? KASSENPREISE[name] : null; }
 const PH_ICON = {'Obst':'🍎','Gemüse':'🥕','Brot & Backwaren':'🥖','Trockenware':'🥫','Eier':'🥚','Milchprodukte':'🥛','Käse & Aufschnitt':'🧀','Fleisch & Fisch':'🍗','Tiefkühl':'❄️','Getränke':'🥤','Drogerie & Haushalt':'🧴'};
 function phIcon(regal, name){ return `<span class="ph-icon" aria-hidden="true">${NAME_ICON[name] || PH_ICON[regal] || '🛒'}</span>`; }
 // v166: Sorten
@@ -571,7 +725,7 @@ function listeSorteSetzen(id, sorte){
   if (sorte && !(S.katalog || []).some(x => x.name === n)) S.katalog.push({ id: 'sorte-' + n, name: n, regal: a.regal });
   const da = S.artikel.find(x => x.name === n && x !== a && !x.erledigt); // v173 (A6/C-M4): nicht mit einem Artikel im Korb zusammenlegen
   if (da) { da.anzahl = (Number(da.anzahl) || 1) + (Number(a.anzahl) || 1); S.artikel = S.artikel.filter(x => x !== a); }
-  else { a.name = n; const v = ((S.preise || {})[n] || []).slice().sort((x, y) => String(x.datum || '').localeCompare(String(y.datum || ''))); a.letzterPreis = v.length ? v[v.length - 1].preis : null; }
+  else { a.name = n; const v = bisHeute(((S.preise || {})[n] || []).slice().sort((x, y) => String(x.datum || '').localeCompare(String(y.datum || '')))); a.letzterPreis = v.length ? v[v.length - 1].preis : null; }
   save(); renderAll(); toast(sorte ? basis + ': ' + sorte : basis + ': Sorte egal');
 }
 function sorteUmschalten(kb, sorte, el){
@@ -602,7 +756,7 @@ function gruppenPreisName(basis){
   if (!hatSorten(basis)) return basis;
   const namen = [basis, ...sortenAlle(basis).map(x => sortenName(basis, x))];
   let best = basis, bestDatum = '';
-  namen.forEach(n => { const v = (S.preise || {})[n] || []; v.forEach(x => { if ((x.datum || '') > bestDatum) { bestDatum = x.datum || ''; best = n; } }); });
+  const h = heute(); namen.forEach(n => { const v = (S.preise || {})[n] || []; v.forEach(x => { if ((x.datum || '') > bestDatum && (x.datum || '') <= h) { bestDatum = x.datum || ''; best = n; } }); });
   return best;
 }
 function sortenWahlHtml(k){
@@ -706,7 +860,7 @@ Object.assign(KACHELN_R3, {"Klopapier": D[402], "Spargel": D[403], "Baguette": D
 let FOTO_FIX = {};
 function FOTO(a){
   const n = a && a.name;
-  if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, n)) return S.eigeneFotos[n] || null;
+  if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, n)) return fotoUrl(S.eigeneFotos[n]) || null; // v176: 'idb:…' aus dem Speicher-Cache
   // v174: Bei Sorten zählt die grobe Namens-Regel (kachelFuer, oft kleine Bon-Ausschnitte) erst ganz zum Schluss –
   // vorher kommen ein eigenes Bild der Sorte, ihr alter Name und das Bild des Grundartikels.
   const st = sorteTeile(n);
@@ -730,7 +884,7 @@ function fotoAusListe(n){
 const FOTO_174 = {"Mais (Dose)": "images/7013b87238a7.jpg", "Mayonnaise": "images/a3d61d22940c.jpg", "Mehl": "images/917af6e856fe.jpg", "Nudeln": "images/0fdcb4f47d28.jpg", "Zucker": "images/7580e4f54df4.jpg", "Backmischung": "images/e4440648b57b.jpg", "Waschmittel": "images/3002a93ec8d8.jpg", "Butterkäse": "images/eabae26a498b.jpg", "Rinder-Minutensteaks": "images/de311ecd0374.jpg"};
 // v175: Rohschinken, Räucherlachs, Schinkenwürfel und ein neutraler Kochschinken (auch für den Grundartikel Schinken) – gleiche Vorrangstufe wie FOTO_174
 Object.assign(FOTO_174, {"Schinken (roh)": "images/c8fa8f4e2722.jpg", "Lachs (Räucherlachs)": "images/98c6cc03fe63.jpg", "Schinken (Würfel)": "images/28783f869d6c.jpg", "Schinken (gekocht)": "images/1176f973106b.jpg", "Schinken": "images/1176f973106b.jpg"});
-function fotoRoh(a, ohneRegel){ if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, a.name)) return S.eigeneFotos[a.name] || null; { const ef = fotoAusListe(a.name); if (ef) return ef; } if (Object.prototype.hasOwnProperty.call(FOTO_174, a.name)) return FOTO_174[a.name]; if (Object.prototype.hasOwnProperty.call(NEU_FOTOS, a.name)) return NEU_FOTOS[a.name]; if (Object.prototype.hasOwnProperty.call(FOTO_FIX, a.name)) return FOTO_FIX[a.name]; return NEU_FOTOS[a.name] || EINGEBETTET[a.name] || KACHELN_R3[a.name] || KACHELN[a.name] || (ohneRegel ? null : kachelFuer(a.name)) || KI_BILDER[a.name] || null; }
+function fotoRoh(a, ohneRegel){ if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, a.name)) return fotoUrl(S.eigeneFotos[a.name]) || null; { const ef = fotoAusListe(a.name); if (ef) return ef; } if (Object.prototype.hasOwnProperty.call(FOTO_174, a.name)) return FOTO_174[a.name]; if (Object.prototype.hasOwnProperty.call(NEU_FOTOS, a.name)) return NEU_FOTOS[a.name]; if (Object.prototype.hasOwnProperty.call(FOTO_FIX, a.name)) return FOTO_FIX[a.name]; return NEU_FOTOS[a.name] || EINGEBETTET[a.name] || KACHELN_R3[a.name] || KACHELN[a.name] || (ohneRegel ? null : kachelFuer(a.name)) || KI_BILDER[a.name] || null; }
 let FOTOS = {};
 try { FOTOS = JSON.parse(localStorage.getItem('einkauf.fotos') || '{}'); } catch (e) { FOTOS = {}; }
 function fotoSpeichern(){ try { localStorage.setItem('einkauf.fotos', JSON.stringify(FOTOS)); } catch (e) { toast('Speicher voll – Foto zu groß'); } }
@@ -761,7 +915,7 @@ fotoEingabe.addEventListener('change', async () => {
 function rowHtml(a, mitSteuerung){
   const mitKreis = false;
   const n = a.anzahl || 1;
-  const bild = FOTO(a) ? `<span class="bild" data-foto="${esc(a.id)}" role="button" aria-label="Foto wählen"><img src="${esc(FOTO(a))}" alt=""></span>` : '';
+  const bild = FOTO(a) ? `<span class="bild" data-foto="${esc(a.id)}" role="button" tabindex="0" aria-label="${esc(a.name)}: Foto wählen"><img src="${esc(FOTO(a))}" alt=""></span>` : '';
   const check = `<div class="check ${a.erledigt ? 'on' : ''}" data-act="haken" data-id="${esc(a.id)}">${a.erledigt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : ''}</div>`;
   const offen = mitSteuerung && !a.erledigt;
   const rechts = offen
@@ -789,7 +943,7 @@ function anzahlAendern(id, d){
 let uiPreis = null;
 function haken(id){
   const a = S.artikel.find(x => x.id === id); if (!a) return;
-  if (!a.erledigt) { flieg(document.querySelector('[data-row="' + id + '"]'), document.getElementById('zielKorb'), a.name); S.reiheAktuell = (S.reiheAktuell || []).concat([a.name]); }
+  if (!a.erledigt) { flieg(document.querySelector('[data-row="' + CSS.escape(String(id)) + '"]'), document.getElementById('zielKorb'), a.name); S.reiheAktuell = (S.reiheAktuell || []).concat([a.name]); }
   else { S.reiheAktuell = (S.reiheAktuell || []).filter(n => n !== a.name); }
   a.erledigt = !a.erledigt;
   if (a.erledigt && preisFuerArtikel(a) == null) uiPreis = a.id;
@@ -840,7 +994,7 @@ function renderPreise(){
   const zeilen = [];
   Object.keys(gruppe).sort((x, y) => x.localeCompare(y, 'de')).forEach(n => {
     const p = gruppe[n].slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || ''));
-    const last = p[p.length - 1]; const prev = p.length > 1 ? p[p.length - 2] : null;
+    const pv = bisHeute(p); const last = pv[pv.length - 1]; const prev = pv.length > 1 ? pv[pv.length - 2] : null; // v176 (F5)
     const aend = prev && prev.preis > 0 ? (last.preis - prev.preis) / prev.preis * 100 : null;
     const cls = aend == null ? '' : aend > 0 ? 'up' : aend < 0 ? 'down' : '';
     zeilen.push(`<tr class="prow" data-preis-art="${esc(n)}" tabindex="0" aria-expanded="${uiPreisAuf === n}"><td><b>${esc(n)}</b></td><td class="r"><b>${eur(last.preis)}</b></td><td class="r ${cls}">${aend == null ? '–' : pct(aend)}</td></tr>`);
@@ -1047,7 +1201,7 @@ document.getElementById('checkliste').addEventListener('click', e => {
 function zuListe(name, regal){
   if (S.artikel.some(a => a.name === name)) return false;
   const verl = (S.preise || {})[name] || [];
-  const neu = { id: uid(), name, anzahl: 1, menge: '', regal, erledigt: false, preise: [], letzterPreis: verl.length ? [...verl].sort((x, y) => String(x.datum || '').localeCompare(String(y.datum || ''))).pop().preis : null };
+  const neu = { id: uid(), name, anzahl: 1, menge: '', regal, erledigt: false, preise: [], letzterPreis: verl.length ? bisHeute([...verl].sort((x, y) => String(x.datum || '').localeCompare(String(y.datum || '')))).pop().preis : null };
   const idx = S.regale.indexOf(regal);
   let pos = 0;
   for (let i = S.artikel.length - 1; i >= 0; i--) { if (regalIndex(S.artikel[i].regal) <= idx) { pos = i + 1; break; } }
@@ -1155,6 +1309,8 @@ function griffSchritt(id, d){
   toast(offen[alt].name + ': Platz ' + (sicht.indexOf(id) + 1) + ' von ' + sicht.length);
 }
 document.getElementById('listen').addEventListener('keydown', e => {
+  // v176 (F9): Fotofläche (role=button) per Tastatur – Enter/Leertaste wie Antippen
+  if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('.bild[data-foto]')) { e.preventDefault(); e.target.click(); return; }
   const g = e.target && e.target.closest && e.target.closest('.griff[data-griff]'); if (!g) return;
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); griffSchritt(g.dataset.griff, e.key === 'ArrowUp' ? -1 : 1); }
 });
@@ -1212,7 +1368,7 @@ function listenWechseln(id){
   S.listen = (S.listen || []).filter(x => x.id !== S.listenId).concat([{ id: S.listenId, name: S.listenName, artikel: S.artikel }]);
   const ziel = S.listen.find(x => x.id === id); if (!ziel) return;
   S.listen = S.listen.filter(x => x.id !== id);
-  S.artikel = ziel.artikel; S.listenId = ziel.id; S.listenName = ziel.name; S.aktiv = true;
+  S.artikel = Array.isArray(ziel.artikel) ? ziel.artikel.filter(a => a && typeof a === 'object' && typeof a.name === 'string') : []; S.listenId = ziel.id; S.listenName = ziel.name; S.aktiv = true; // v176 (F4): kaputte Einträge nicht in die aktive Liste
 }
 function renderListenWahl(){
   const karte = document.getElementById('listenKarte'); if (karte) karte.classList.toggle('zu', !!S.aktiv && !uiVerwOffen);
@@ -1291,14 +1447,18 @@ document.getElementById('checkliste').addEventListener('click', e => {
       if (!neuName) return;
       const alt = k.name;
       if (alt !== neuName && sorteTeile(neuName) && !sorteTeile(alt)) { toast('Namen wie „' + sorteTeile(neuName).basis + ' (…)“ sind für Sorten reserviert'); return; } // v173 (A6/C-N1)
-      if (alt !== neuName) { if (protoName(neuName) || (S.katalog || []).some(x => x.name === neuName && x !== k)) { toast('Dieser Name ist nicht erlaubt oder existiert schon'); return; } katUmbenennen(alt, neuName); sortenBasisUmbenennen(alt, neuName); }
+      if (alt !== neuName) {
+        if (protoName(neuName) || (S.katalog || []).some(x => x.name === neuName && x !== k)) { toast('Dieser Name ist nicht erlaubt oder existiert schon'); return; }
+        if (umName(neuName) !== neuName) { toast('„' + neuName + '“ wird automatisch zu „' + umName(neuName) + '“ – bitte einen anderen Namen wählen'); return; } // v176: würde beim nächsten Start zurückbenannt
+        nameAendern(alt, neuName); // v176 (F2): alle Stellen, inkl. Sorten, zweiter Listen, Angebote, Reihenfolge
+      }
       k.name = neuName; k.regal = neuRegal; const gEl = document.getElementById('edGruppe'); if (gEl) k.gruppe = gEl.value.trim();
-      if (alt !== neuName) { S.geloescht = (S.geloescht || []).concat([alt]); }
-      S.artikel.forEach(a => { if (a.name === alt) { a.name = neuName; a.regal = neuRegal; } });
+      S.artikel.forEach(a => { if (a.name === neuName) a.regal = neuRegal; });
       S.eigeneFotos = S.eigeneFotos || {};
-      if (alt !== neuName && Object.prototype.hasOwnProperty.call(S.eigeneFotos, alt)) { S.eigeneFotos[neuName] = S.eigeneFotos[alt]; delete S.eigeneFotos[alt]; }
-      if (uiFotoNeu && uiFotoNeu.id === k.id) { S.eigeneFotos[neuName] = uiFotoNeu.uri; }
+      const mitFoto = !!(uiFotoNeu && uiFotoNeu.id === k.id);
+      if (mitFoto) { S.eigeneFotos[neuName] = uiFotoNeu.uri; }
       uiFotoNeu = null; uiEdit = null; uiEditEntwurf = null; save(); renderAll(); toast('Gespeichert');
+      if (mitFoto) fotosAuslagern(); // v176 (F6): Foto ins Gerät (IndexedDB) verschieben
       return;
     }
     if (act === 'loeschen' && k) {
@@ -1366,14 +1526,6 @@ function hinzuToast(name, vor){
 }
 function artikelZurueck(pos){ pos.forEach(x => { if (!S.artikel.some(a => a.id === x.a.id)) S.artikel.splice(Math.min(x.i, S.artikel.length), 0, x.a); }); save(); renderAll(); }
 function katPunktFokus(id){ const z = document.querySelector('#checkliste .kat-zeile[data-kat="' + CSS.escape(id) + '"] .kat-tap'); if (z && document.activeElement === document.body) z.focus({ preventScroll: true }); }
-// v175: Grundartikel mit eigenen Sorten umbenannt – Sorten-Einträge ziehen mit
-function sortenBasisUmbenennen(alt, neu){
-  if (!Array.isArray(S.sortenBasis) || !S.sortenBasis.includes(alt) || Object.prototype.hasOwnProperty.call(SORTEN, neu)) return;
-  S.sortenBasis = S.sortenBasis.map(x => x === alt ? neu : x);
-  const vor = alt + ' (';
-  (S.katalog || []).forEach(x => { if (x.name.startsWith(vor) && x.name.endsWith(')')) { const n = neu + ' (' + x.name.slice(vor.length); if (!S.katalog.some(y => y.name === n)) { S.artikel.forEach(a => { if (a.name === x.name) a.name = n; }); x.name = n; } } });
-  if (S.sortenAus && S.sortenAus[alt]) { S.sortenAus[neu] = S.sortenAus[alt]; delete S.sortenAus[alt]; }
-}
 function katStiftFokus(id){ if (!id) return; const z = document.querySelector('#checkliste .kat-zeile[data-kat="' + CSS.escape(id) + '"] .kat-stift'); if (z) z.focus({ preventScroll: true }); }
 // v173 (B5/E-2): Stift-Formular öffnen (Stift oder langes Drücken)
 function katFormOeffnen(id){
@@ -1409,7 +1561,7 @@ function sicherungBereinigen(d){
   typSauber(d);
   if (!Array.isArray(d.einkaeufe)) d.einkaeufe = [];
   if (!Array.isArray(d.katalog)) d.katalog = [];
-  const istBild = v => typeof v === 'string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) || /^images\/[A-Za-z0-9._-]+$/.test(v));
+  const istBild = v => typeof v === 'string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) || /^images\/[A-Za-z0-9._-]+$/.test(v) || IDB_REF.test(v)); // v176: 'idb:…' = Foto im Gerät
   const sauber = o => Object.keys(o).filter(k => !['__proto__', 'constructor', 'prototype'].includes(k)).reduce((r, k) => { r[k] = o[k]; return r; }, {});
   d = sauber(d);
   d.katalog = d.katalog.filter(k => k && typeof k.name === 'string').map(k => sauber(k));
@@ -1427,7 +1579,8 @@ function sicherungBereinigen(d){
   if (d.preise) { d.preise = sauber(d.preise); Object.keys(d.preise).forEach(k => { const v = d.preise[k]; if (!Array.isArray(v)) { if (v && typeof v === 'object' && v.preis != null) d.preise[k] = [v]; else { delete d.preise[k]; return; } } d.preise[k] = d.preise[k].filter(x => x && typeof x === 'object').map(x => { const q = sauber(x); q.preis = Number(q.preis) || 0; return q; }); }); }
   if (d.geloescht && !Array.isArray(d.geloescht)) d.geloescht = [];
   // v173 (A4, aus da338ad): Listenartikel normalisieren (Anzahl als Zahl, keine HTML-Einschleusung über Felder)
-  if (Array.isArray(d.artikel)) d.artikel = d.artikel.filter(a => a && typeof a === 'object' && !Array.isArray(a)).map(a => {
+  // v176 (F4): dieselbe Prüfung für die Artikel jeder weiteren Liste (d.listen[].artikel); Listen ohne id/Namen werden repariert
+  const artikelSauber = l => (Array.isArray(l) ? l : []).filter(a => a && typeof a === 'object' && !Array.isArray(a)).map(a => {
     const x = sauber(a);
     if (typeof x.name !== 'string') x.name = x.name == null ? 'Ohne Namen' : String(x.name);
     x.id = typeof x.id === 'string' || typeof x.id === 'number' ? String(x.id) : Math.random().toString(36).slice(2, 9);
@@ -1436,6 +1589,14 @@ function sicherungBereinigen(d){
     x.erledigt = x.erledigt === true;
     if (typeof x.menge !== 'string') x.menge = '';
     if (typeof x.regal !== 'string') x.regal = '';
+    return x;
+  });
+  if (Array.isArray(d.artikel)) d.artikel = artikelSauber(d.artikel);
+  if (Array.isArray(d.listen)) d.listen = d.listen.filter(l => l && typeof l === 'object' && !Array.isArray(l)).map((l, i) => {
+    const x = sauber(l);
+    x.id = typeof x.id === 'string' || typeof x.id === 'number' ? String(x.id) : 'lrep' + i + Math.random().toString(36).slice(2, 7);
+    if (typeof x.name !== 'string' || !x.name.trim()) x.name = 'Liste ' + (i + 2);
+    x.artikel = artikelSauber(x.artikel);
     return x;
   });
   if (d.standort != null) {
@@ -1453,10 +1614,18 @@ function sicherungBereinigen(d){
 }
 // v173 (A4): Import übernimmt nur bekannte Felder (typSauber in sicherungBereinigen), speichert und lädt neu,
 // damit die Migrationskette (Umbenennungen, Sorten) auch auf die eingespielten Daten läuft.
-function sicherungEinspielen(roh, meldung){
+// v176 (F7): async – Fotos aus fotoDaten werden zuerst ins Gerät geschrieben; was dort nicht ankommt, bleibt als Bild in den Daten (Rückfallebene)
+async function sicherungEinspielen(roh, meldung){
   // Fotos aus der Liste (einkauf.fotos) vor typSauber herausnehmen, sonst gehen sie verloren
   const fotosRoh = roh && roh.fotos && typeof roh.fotos === 'object' && !Array.isArray(roh.fotos) ? roh.fotos : null;
+  const fotoDaten = roh && istObj(roh.fotoDaten) ? roh.fotoDaten : null;
   const d = sicherungBereinigen(roh);
+  if (fotoDaten) {
+    let geschrieben = new Set(); try { geschrieben = await fotoDatenEinspielen(fotoDaten); } catch (e) { console.warn(e); }
+    const zurueck = v => (typeof v === 'string' && IDB_REF.test(v) && !geschrieben.has(v) && typeof fotoDaten[v] === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(fotoDaten[v])) ? fotoDaten[v] : v;
+    if (istObj(d.eigeneFotos)) Object.keys(d.eigeneFotos).forEach(k => { d.eigeneFotos[k] = zurueck(d.eigeneFotos[k]); });
+    (d.einkaeufe || []).forEach(e => { if (e && e.bonFoto) e.bonFoto = zurueck(e.bonFoto); });
+  }
   const fotos = fotosRoh ? sicherungBereinigen({ eigeneFotos: fotosRoh }).eigeneFotos || {} : null;
   if (fotos) Object.keys(fotos).forEach(k => { if (fotos[k] === '') delete fotos[k]; });
   const vorher = JSON.stringify(S);
@@ -1468,12 +1637,17 @@ function sicherungEinspielen(roh, meldung){
   location.reload();
   return true;
 }
-function sicherungsDaten() {
+// v176 (F7): async – die Fotos aus dem Gerät (eigene Produktfotos, Bon-Fotos) kommen als fotoDaten {Schlüssel: Datenadresse} mit in die Datei
+async function sicherungsDaten() {
   let fotos = {}; try { fotos = JSON.parse(localStorage.getItem('einkauf.fotos') || '{}'); } catch (e) {}
-  return { ...gemeinsam(), version: APP_VERSION, erstellt: new Date().toISOString(), fotos: fotos };
+  const d = { ...gemeinsam(), version: APP_VERSION, erstellt: new Date().toISOString(), fotos: fotos };
+  try { await (window.__fotoUmzug || Promise.resolve()); } catch (e) {}
+  const fotoDaten = await fotoDatenSammeln(); if (Object.keys(fotoDaten).length) d.fotoDaten = fotoDaten;
+  return d;
 }
-document.getElementById('dateiSichern').addEventListener('click', () => {
-  const datei = new Blob([JSON.stringify(sicherungsDaten())], { type: 'application/json' });
+document.getElementById('dateiSichern').addEventListener('click', async () => {
+  let inhalt; try { inhalt = await sicherungsDaten(); } catch (e) { console.error(e); toast('Sicherung fehlgeschlagen'); return; }
+  const datei = new Blob([JSON.stringify(inhalt)], { type: 'application/json' });
   const url = URL.createObjectURL(datei);
   const a = document.createElement('a');
   a.href = url; a.download = 'einkaufsreihe-sicherung-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -1750,11 +1924,21 @@ document.getElementById('angebotBtn').addEventListener('click', () => {
 // ---------- Vorschläge als Chips (höchstens 5) ----------
 // ---------- Kassenbon einfügen ----------
 let bonErgebnis = null;
+// v176 (F5): Bon-Datum nur übernehmen, wenn es ein echtes Kalenderdatum ist, nicht in der Zukunft liegt und höchstens ~2 Jahre alt ist
+// (sonst landen z. B. „Coupon gültig bis 31.12.2027“ oder Telefonnummern als Kaufdatum im Preisverlauf).
+function datumVorTagen(n){ const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function datumGueltig(s){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); if (!m) return false; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]; }
+function datumPlausibel(s){ return datumGueltig(s) && s <= heute() && s >= datumVorTagen(731); }
+function bonDatumFinden(text){
+  const kand = [...String(text || '').matchAll(/(?<![\d.])(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})(?![\d.,])/g)]
+    .map(m => (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'))
+    .filter(datumPlausibel);
+  return kand.length ? kand[kand.length - 1] : null; // das Kaufdatum steht unten auf dem Bon: letzter gültiger Treffer
+}
 function bonParsen(text){
   const zeilen = text.split(/\r?\n/).map(z => z.replace(/\s+$/, ''));
-  let datum = heute();
-  const dm = text.match(/(\d{2})\.(\d{2})\.(\d{4})/);
-  if (dm) datum = dm[3] + '-' + dm[2] + '-' + dm[1];
+  const gefunden = bonDatumFinden(text);
+  const datum = gefunden || heute();
   const positionen = [];
   let summe = null;
   for (let i = 0; i < zeilen.length; i++) {
@@ -1774,7 +1958,7 @@ function bonParsen(text){
     if (isNaN(preis) || preis <= 0) continue;
     positionen.push({ bon: name, preis });
   }
-  return { datum, positionen, summe };
+  return { datum, datumErkannt: !!gefunden, positionen, summe };
 }
 function bonZuordnen(positionen){
   const norm = x => x.toLowerCase().replace(/[^a-zäöüß0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -1791,15 +1975,25 @@ function bonZuordnen(positionen){
 function bonZeigen(erg){
   const el = document.getElementById('bonVorschau');
   if (!erg || !erg.positionen.length) { el.innerHTML = '<div class="muted">Keine Positionen erkannt. Bitte den Text prüfen.</div>'; return; }
-  el.innerHTML = `<div class="muted" style="margin:6px 0">${erg.positionen.length} Positionen, Datum ${esc(erg.datum)}</div>` + erg.positionen.map(p => `<div class="row"><span class="name"><b>${esc(p.bon)}</b><span class="muted">${p.name ? '→ ' + esc(p.name) : '→ Sonstiges (nur als Ausgabe gezählt)'}</span></span><span>${eur(p.preis)}</span></div>`).join('');
+  el.innerHTML = `<div class="muted" style="margin:6px 0">${erg.positionen.length} Positionen, <label>Datum <input type="date" id="bonDatum" class="ein" value="${esc(erg.datum)}" max="${esc(heute())}" aria-label="Datum des Bons${erg.datumErkannt === false ? ' (nicht erkannt, heute eingesetzt)' : ''}" style="width:auto;padding:4px 8px"></label>${erg.datumErkannt === false ? ' (nicht erkannt)' : ''}</div>` + erg.positionen.map(p => `<div class="row"><span class="name"><b>${esc(p.bon)}</b><span class="muted">${p.name ? '→ ' + esc(p.name) : '→ Sonstiges (nur als Ausgabe gezählt)'}</span></span><span>${eur(p.preis)}</span></div>`).join('');
 }
 document.getElementById('bonPruefen').addEventListener('click', () => {
   const t = document.getElementById('bonText').value; const base = bonParsen(t);
-  bonErgebnis = { datum: base.datum, summe: base.summe, positionen: bonZuordnen(base.positionen) };
+  bonErgebnis = { datum: base.datum, datumErkannt: base.datumErkannt, summe: base.summe, positionen: bonZuordnen(base.positionen) };
   bonZeigen(bonErgebnis);
 });
+// v176 (F5): Datum in der Vorschau korrigierbar (kein Datum in der Zukunft)
+function bonDatumAusFeld(){
+  const f = document.getElementById('bonDatum'); if (!f || !bonErgebnis) return true;
+  const v = f.value;
+  if (v === bonErgebnis.datum) return true;
+  if (datumGueltig(v) && v <= heute()) { bonErgebnis.datum = v; bonErgebnis.datumErkannt = true; return true; }
+  f.value = bonErgebnis.datum; toast('Bitte ein Datum bis heute wählen'); return false;
+}
+document.getElementById('bonVorschau').addEventListener('change', e => { if (e.target && e.target.id === 'bonDatum') bonDatumAusFeld(); });
 document.getElementById('bonUebernehmen').addEventListener('click', () => {
   if (!bonErgebnis || !bonErgebnis.positionen.length) { toast('Erst prüfen'); return; }
+  if (!bonDatumAusFeld()) return;
   if (bonErgebnis.summe == null && (S.einkaeufe || []).some(x => x.datum === bonErgebnis.datum && (x.positionen || []).some(q => bonErgebnis.positionen.some(p => (p.bon || p.name || '').toLowerCase() === (q.bon || q.name || '').toLowerCase()))) && !confirm('Am selben Tag gibt es schon einen ähnlichen Bon. Trotzdem übernehmen?')) return;
   if ((S.einkaeufe || []).some(x => x.datum === bonErgebnis.datum && bonAehnlich(x, { summe: bonErgebnis.summe, positionen: bonErgebnis.positionen }))) { toast('Dieser Bon ist schon vorhanden'); return; }
   S.preise = S.preise || {};
@@ -1894,7 +2088,7 @@ function zuordnen(key, ziel){
   const [eid, idx] = key.split('|');
   const e = (S.einkaeufe || []).find(x => x.id === eid); if (!e) return;
   const p = e.positionen[Number(idx)]; if (!p) return;
-  const inp = document.querySelector('[data-preis="' + key + '"]');
+  const inp = document.querySelector('[data-preis="' + CSS.escape(String(key)) + '"]');
   const roh = inp ? inp.value.trim().replace(',', '.') : '';
   const preis = roh ? Number(roh) : p.preis;
   if (isNaN(preis)) { toast('Preis prüfen'); return; }
@@ -1914,7 +2108,7 @@ function preisSpeichern(key){
   const [eid, idx] = key.split('|');
   const e = (S.einkaeufe || []).find(x => x.id === eid); if (!e) return;
   const p = e.positionen[Number(idx)]; if (!p) return;
-  const inp = document.querySelector('[data-preis="' + key + '"]');
+  const inp = document.querySelector('[data-preis="' + CSS.escape(String(key)) + '"]');
   const roh = inp ? inp.value.trim().replace(',', '.') : '';
   const preis = Number(roh);
   if (!roh || isNaN(preis)) { toast('Preis eingeben, z. B. 1,99'); return; }
@@ -2028,7 +2222,7 @@ document.getElementById('preisliste').addEventListener('click', e => {
 });
 document.getElementById('einkaeufe').addEventListener('input', e => {
   const k = e.target.dataset.suche; if (k === undefined) return;
-  const box = document.querySelector('[data-vorschlag="' + k + '"]');
+  const box = document.querySelector('[data-vorschlag="' + CSS.escape(String(k)) + '"]');
   if (box) box.innerHTML = vorschlagHtml(k, e.target.value.trim(), null);
 });
 
@@ -2063,8 +2257,10 @@ function fotoEinlesen(file, cb){
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       cb(c.toDataURL('image/jpeg', 0.8));
     };
+    img.onerror = () => toast('Dieses Bild kann der Browser nicht lesen (bitte JPEG oder PNG)'); // v176 (F8): z. B. HEIC oder beschädigte Datei
     img.src = reader.result;
   };
+  reader.onerror = () => toast('Die Datei konnte nicht gelesen werden');
   reader.readAsDataURL(file);
 }
 document.getElementById('checkliste').addEventListener('change', e => {
@@ -2172,16 +2368,21 @@ document.getElementById('einkaeufe').addEventListener('change', e => {
         const max = 800, fk = Math.min(1, max / Math.max(img.width, img.height));
         const c = document.createElement('canvas'); c.width = Math.round(img.width * fk); c.height = Math.round(img.height * fk);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        const ziel = (S.einkaeufe || []).find(x => x.id === eid);
-        if (ziel) {
+        const url = c.toDataURL('image/jpeg', 0.6);
+        // v176 (F6): zuerst ins Gerät (IndexedDB) schreiben und prüfen; nur wenn das nicht geht, wie bisher in den Daten speichern
+        fotoInsGeraet(url, 'bon').then(ref => {
+          const ziel = (S.einkaeufe || []).find(x => x.id === eid);
+          if (!ziel) return;
           const hatte = Object.prototype.hasOwnProperty.call(ziel, 'bonFoto'), vorher = ziel.bonFoto;
-          ziel.bonFoto = c.toDataURL('image/jpeg', 0.6);
+          ziel.bonFoto = ref || url;
           if (save()) { renderUeber(); toast('Bon-Foto gespeichert'); }
           else { if (hatte) ziel.bonFoto = vorher; else delete ziel.bonFoto; save(); renderUeber(); toast('Kein Platz mehr für das Bon-Foto. Bitte eine Sicherung als Datei machen.'); }
-        }
+        });
       };
+      img.onerror = () => toast('Dieses Bild kann der Browser nicht lesen (bitte JPEG oder PNG)'); // v176 (F8)
       img.src = reader.result;
     };
+    reader.onerror = () => toast('Die Datei konnte nicht gelesen werden');
     reader.readAsDataURL(f);
     return;
   }
@@ -2247,18 +2448,13 @@ function katUmbenennen(alt, neu, bon){
   neu = (neu || '').trim(); if (!neu || alt === neu || protoName(neu)) return;
   const k = (S.katalog || []).find(x => x.name === alt); if (!k) return;
   if ((S.katalog || []).some(x => x.name === neu && x !== k)) { toast('Name existiert schon'); return; }
-  k.name = neu;
-  S.artikel.forEach(a => { if (a.name === alt) a.name = neu; });
-  (S.einkaeufe || []).forEach(e => e.positionen.forEach(q => { if (q.name === alt) q.name = neu; }));
-  if (S.preise && S.preise[alt]) { S.preise[neu] = (S.preise[neu] || []).concat(S.preise[alt]); delete S.preise[alt]; }
-  if (S.filialPreise && S.filialPreise[alt]) { S.filialPreise[neu] = Object.assign({}, S.filialPreise[alt], S.filialPreise[neu] || {}); delete S.filialPreise[alt]; }
-  if (S.eigeneFotos && S.eigeneFotos[alt] !== undefined) { S.eigeneFotos[neu] = S.eigeneFotos[alt]; delete S.eigeneFotos[alt]; }
-  if (S.zuordnung) Object.keys(S.zuordnung).forEach(b => { if (S.zuordnung[b] === alt) S.zuordnung[b] = neu; });
+  if (umName(neu) !== neu) { toast('„' + neu + '“ wird automatisch zu „' + umName(neu) + '“ – bitte einen anderen Namen wählen'); return; }
+  nameAendern(alt, neu); // v176 (F2): alle Stellen
   if (bon && bon !== neu) { S.zuordnung = S.zuordnung || {}; S.zuordnung[bon] = neu; }
   uiPosEdit = null; save(); renderAll(); toast('Umbenannt: ' + neu);
 }
 function artikelAnlegen(key){
-  const name = ((document.querySelector('[data-suche="' + key + '"]') || {}).value || '').trim();
+  const name = ((document.querySelector('[data-suche="' + CSS.escape(String(key)) + '"]') || {}).value || '').trim();
   const regal = document.getElementById('anlRegal').value;
   if (!name) { toast('Name eingeben'); return; }
   if (protoName(name)) { toast('Dieser Name ist nicht erlaubt'); return; }
@@ -2266,6 +2462,7 @@ function artikelAnlegen(key){
   if (uiBonFoto && uiBonFoto.key === key) { S.eigeneFotos = S.eigeneFotos || {}; S.eigeneFotos[name] = uiBonFoto.uri; }
   uiBonFoto = null;
   zuordnen(key, name);
+  fotosAuslagern(); // v176 (F6)
 }
 document.getElementById('einkaeufe').addEventListener('click', e => {
   const un = e.target.closest('[data-kat-umb]');
@@ -2513,7 +2710,9 @@ Object.assign(FOTO_FIX, { "Kiwi": "images/33770f947a54.jpg", "Gouda": "images/ca
 // dient als Schlüssel; „Original-Bon anzeigen“ liest zuerst aus dem Gerät. Die Dateien selbst werden erst in einer späteren
 // Version gelöscht, wenn das Flag 'bonfotoGeraet' in S.migriert steht.
 const BONFOTO_DB = 'einkaufsreihe', BONFOTO_STORE = 'bonfotos';
-function bonFotoQuelle(pfad){ const m = window.__bonFotoUrls; return (m && typeof pfad === 'string' && m[pfad]) || pfad; }
+function bonFotoQuelle(pfad){ const m = window.__bonFotoUrls; if (typeof pfad === 'string' && IDB_REF.test(pfad)) return (m && m[pfad]) || ''; return (m && typeof pfad === 'string' && m[pfad]) || pfad; }
+// v176: Bild-Adresse für einen gespeicherten Wert (Datenadresse, images/…, oder 'idb:…' aus dem Cache; noch nicht geladen → null)
+function fotoUrl(v){ if (typeof v !== 'string' || !IDB_REF.test(v)) return v; const m = window.__bonFotoUrls; return (m && m[v]) || null; }
 function bonFotoDbOeffnen(){
   return new Promise((ok, fail) => {
     try {
@@ -2559,12 +2758,100 @@ async function bonFotosUebernehmen(){
   if (imGeraet) { schmutzig.add('ueber'); if (S.ui.tab === 'ueber') renderTab('ueber'); }
   return { pfade: pfade.length, imGeraet, neu };
 }
+// ---------- Eigene Fotos und selbst aufgenommene Bon-Fotos im Gerät (v176, F6/F7) ----------
+// Gleicher Speicher wie oben (Datenbank 'einkaufsreihe', Bereich 'bonfotos'), Schlüssel 'idb:foto-…' bzw. 'idb:bon-…'.
+// In S.eigeneFotos[name] bzw. e.bonFoto steht nur dieser Schlüssel; window.__bonFotoUrls hält die Bild-Adressen (blob:) im Speicher.
+// Umzug aus localStorage mit Rückfallebene: erst ins Gerät schreiben, zurücklesen und vergleichen, dann in S ersetzen und speichern.
+// Klappt etwas nicht, bleibt das Foto, wo es war. Alte Sätze im Gerät werden nicht gelöscht.
+function dataUrlTeile(u){
+  const m = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i.exec(String(u || '')); if (!m) return null;
+  const bin = atob(m[2]); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return { typ: m[1].toLowerCase(), daten: a.buffer };
+}
+function pufferZuDataUrl(typ, daten){ return new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => fail(r.error || new Error('lesen')); r.readAsDataURL(new Blob([daten], { type: typ || 'image/jpeg' })); }); }
+async function fotoSatzSchreiben(db, schluessel, url, art){
+  const t = dataUrlTeile(url); if (!t || !t.daten.byteLength) return false;
+  await bonFotoDbAktion(db, 'readwrite', st => st.put({ typ: t.typ, daten: t.daten, art, angelegt: new Date().toISOString() }, schluessel));
+  const satz = await bonFotoDbAktion(db, 'readonly', st => st.get(schluessel));
+  if (!satz || !satz.daten || satz.daten.byteLength !== t.daten.byteLength) return false;
+  window.__bonFotoUrls = window.__bonFotoUrls || {};
+  if (window.__bonFotoUrls[schluessel]) { try { URL.revokeObjectURL(window.__bonFotoUrls[schluessel]); } catch (e) {} }
+  window.__bonFotoUrls[schluessel] = URL.createObjectURL(new Blob([satz.daten], { type: satz.typ || t.typ }));
+  return true;
+}
+// ein Foto (Datenadresse) ins Gerät schreiben; Ergebnis: Schlüssel 'idb:…' oder null (dann bleibt es, wo es ist)
+async function fotoInsGeraet(url, art){
+  let db; try { db = await bonFotoDbOeffnen(); } catch (e) { return null; }
+  try { const ref = 'idb:' + art + '-' + Date.now().toString(36) + uid(); return (await fotoSatzSchreiben(db, ref, url, art)) ? ref : null; }
+  catch (e) { console.warn('Foto nicht ins Gerät geschrieben:', e); return null; }
+  finally { try { db.close(); } catch (e) {} }
+}
+let auslagernLauf = null, auslagernNochmal = false;
+function fotosAuslagern(){
+  if (auslagernLauf) { auslagernNochmal = true; return auslagernLauf; }
+  auslagernLauf = (async () => { let erg = null; try { do { auslagernNochmal = false; erg = await fotosAuslagernEinmal(); } while (auslagernNochmal); } catch (e) { console.warn(e); } auslagernLauf = null; return erg; })();
+  return auslagernLauf;
+}
+async function fotosAuslagernEinmal(){
+  if (ladeFehler) return { neu: 0 };
+  const istDaten = v => typeof v === 'string' && /^data:image\//.test(v);
+  const stellen = [];
+  Object.keys(S.eigeneFotos || {}).forEach(n => { const v = S.eigeneFotos[n]; if (istDaten(v)) stellen.push({ art: 'foto', wert: v, ist: () => !!S.eigeneFotos && S.eigeneFotos[n] === v, setzen: ref => { S.eigeneFotos[n] = ref; } }); });
+  (S.einkaeufe || []).forEach(e => { if (!e || !istDaten(e.bonFoto)) return; const id = e.id, v = e.bonFoto; const finde = () => (S.einkaeufe || []).find(x => x && x.id === id && x.bonFoto === v); stellen.push({ art: 'bon', wert: v, ist: () => !!finde(), setzen: ref => { finde().bonFoto = ref; } }); });
+  if (!stellen.length) return { neu: 0 };
+  let db; try { db = await bonFotoDbOeffnen(); } catch (e) { return { neu: 0, fehler: String(e) }; }
+  let neu = 0; const fertig = new Map(); // gleiche Datenadresse → ein Satz
+  for (const st of stellen) {
+    try {
+      let ref = fertig.get(st.wert);
+      if (!ref) { const r = 'idb:' + st.art + '-' + Date.now().toString(36) + uid(); if (!(await fotoSatzSchreiben(db, r, st.wert, st.art))) continue; ref = r; fertig.set(st.wert, ref); }
+      if (st.ist()) { st.setzen(ref); neu++; }
+    } catch (e) { console.warn('Foto bleibt in den Daten:', e); }
+  }
+  try { db.close(); } catch (e) {}
+  if (neu && !save({ nurUi: true })) console.warn('Speichern nach Foto-Umzug fehlgeschlagen');
+  return { neu, stellen: stellen.length };
+}
+// Bild-Adressen für alle 'idb:'-Schlüssel in S laden (Start, Änderung aus anderem Fenster)
+async function fotoCacheLaden(){
+  window.__bonFotoUrls = window.__bonFotoUrls || {};
+  const refs = new Set(); Object.values(S.eigeneFotos || {}).forEach(v => { if (typeof v === 'string' && IDB_REF.test(v)) refs.add(v); }); (S.einkaeufe || []).forEach(e => { if (e && typeof e.bonFoto === 'string' && IDB_REF.test(e.bonFoto)) refs.add(e.bonFoto); });
+  const fehlt = [...refs].filter(r => !window.__bonFotoUrls[r]); if (!fehlt.length) return 0;
+  let db; try { db = await bonFotoDbOeffnen(); } catch (e) { return 0; }
+  let n = 0;
+  for (const r of fehlt) { try { const satz = await bonFotoDbAktion(db, 'readonly', st => st.get(r)); if (satz && satz.daten && satz.daten.byteLength && !window.__bonFotoUrls[r]) { window.__bonFotoUrls[r] = URL.createObjectURL(new Blob([satz.daten], { type: satz.typ || 'image/jpeg' })); n++; } } catch (e) { console.warn(e); } }
+  try { db.close(); } catch (e) {}
+  if (n) fremdZeichnen();
+  return n;
+}
+// Sicherung: alle Fotos aus dem Gerät, auf die S verweist ('idb:…' und die Bon-Fotos 'images/…'), als Datenadressen
+async function fotoDatenSammeln(){
+  const keys = new Set();
+  Object.values(S.eigeneFotos || {}).forEach(v => { if (typeof v === 'string' && IDB_REF.test(v)) keys.add(v); });
+  (S.einkaeufe || []).forEach(e => { const v = e && e.bonFoto; if (typeof v === 'string' && (IDB_REF.test(v) || /^images\/[A-Za-z0-9._-]+$/.test(v))) keys.add(v); });
+  const daten = {}; if (!keys.size) return daten;
+  let db; try { db = await bonFotoDbOeffnen(); } catch (e) { return daten; }
+  for (const k of keys) { try { const satz = await bonFotoDbAktion(db, 'readonly', st => st.get(k)); if (satz && satz.daten && satz.daten.byteLength) daten[k] = await pufferZuDataUrl(satz.typ, satz.daten); } catch (e) { console.warn(e); } }
+  try { db.close(); } catch (e) {}
+  return daten;
+}
+// Wiederherstellen: Fotos aus der Sicherung ins Gerät; Ergebnis: Menge der geschriebenen Schlüssel
+async function fotoDatenEinspielen(fotoDaten){
+  const ok = new Set(); const keys = Object.keys(fotoDaten || {}).filter(k => (IDB_REF.test(k) || /^images\/[A-Za-z0-9._-]+$/.test(k)) && typeof fotoDaten[k] === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(fotoDaten[k]));
+  if (!keys.length) return ok;
+  let db; try { db = await bonFotoDbOeffnen(); } catch (e) { return ok; }
+  for (const k of keys) { try { if (await fotoSatzSchreiben(db, k, fotoDaten[k], IDB_REF.test(k) ? 'import' : 'bon')) ok.add(k); } catch (e) { console.warn(e); } }
+  try { db.close(); } catch (e) {}
+  return ok;
+}
 // v173 (A12/U-M11): Erstlauf einmal speichern, damit Bon-Übernahme und Startpreise beim Neuladen gleich bleiben
 if (ersterStart && !ladeFehler) save();
 renderAll();
 if (ladeFehler) toast('Gespeicherte Daten waren beschädigt. Eine Kopie wurde gesichert.');
 else { try { const m = sessionStorage.getItem('einkauf.meldung'); if (m) { sessionStorage.removeItem('einkauf.meldung'); toast(m); } } catch (e) {} }
 window.__bonFotoUebernahme = new Promise(ok => setTimeout(() => { bonFotosUebernehmen().then(ok, e => { console.warn(e); ok(null); }); }, 1200));
+// v176 (F6): Fotos aus dem Gerät laden, danach noch eingebettete Fotos ins Gerät umziehen
+window.__fotoUmzug = fotoCacheLaden().catch(e => { console.warn(e); }).then(() => fotosAuslagern());
 verbinde();
 
 document.getElementById('bonZwischen').addEventListener('click', async () => { try { const t = await navigator.clipboard.readText(); document.getElementById('bonText').value = t; toast('Eingefügt'); } catch(e) { toast('Zwischenablage nicht erlaubt, bitte von Hand einfügen'); } });
