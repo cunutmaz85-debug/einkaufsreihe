@@ -183,8 +183,10 @@ with sync_playwright() as p:
     pg.evaluate("() => localStorage.clear()"); pg.reload(); pg.wait_for_timeout(3000)
     r = pg.evaluate("() => ['Bananen','Zitronen','Äpfel','Eier','Kekse'].filter(n => S.katalog.some(k => k.name === n)).concat(['Banane','Zitrone','Apfel','Ei','Keks'].filter(n => !S.katalog.some(k => k.name === n)))")
     pruefe("v176: Namen in Einzahl", r == [], str(r))
-    r = pg.evaluate("() => [S.einkaeufe.length, S.katalog.length > 200, letzterPreisVon('Banane') > 0, vorwahlKandidaten().length >= 8, JSON.stringify(S.einkaeufe).includes('bon2026')]")
-    pruefe("Neuer Nutzer: keine Einkäufe, voller Katalog, Startpreise, Vorauswahl", r == [0, True, True, True, False], str(r))
+    r = pg.evaluate("() => [['Apfel Braeburn','Lachs (4 Portionen)','Joghurt Natur','Gouda mittelreif'].filter(n => S.katalog.some(k => k.name === n)), (S.preise['Gouda'] || []).length > 0]")
+    pruefe("v179: Sorten unter Grundartikel, Preise wandern mit", r == [[], True], str(r))
+    r = pg.evaluate("() => [S.einkaeufe.length, S.katalog.length > 200, letzterPreisVon('Banane') > 0, Object.keys(S.preise).length > 40, vorwahlKandidaten().length >= 8, JSON.stringify(S.einkaeufe).includes('bon2026')]")
+    pruefe("Neuer Nutzer: keine Einkäufe, voller Katalog, Startpreise, Vorauswahl", r == [0, True, True, True, True, False], str(r))
 
     b.close()
 

@@ -96,6 +96,8 @@ Object.assign(UMBENENNUNG, {"Birnen": "Birne", "Limetten": "Limette", "Tiefkühl
 Object.keys(KASSENPREISE).forEach(k => { const t = UMBENENNUNG[k]; if (!t) return; if (!(t in KASSENPREISE)) KASSENPREISE[t] = KASSENPREISE[k]; delete KASSENPREISE[k]; });
 // v176: Artikelnamen immer in Einzahl (Entscheidung 11.12.2026); Ketten auflösen
 Object.assign(UMBENENNUNG, {"Zwiebeln": "Zwiebel", "Kartoffeln": "Kartoffel", "Karotten": "Karotte", "Tomaten": "Tomate", "Mandarinen": "Mandarine", "Orangen": "Orange", "Zitronen": "Zitrone", "Bananen": "Banane", "Äpfel Sorte (Brauenbeuren)": "Apfel Braeburn", "Äpfel": "Apfel", "Eier": "Ei", "Auberginen 4x": "Aubergine 4x", "Trauben": "Weintraube", "Erdbeeren": "Erdbeere", "Heidelbeeren": "Heidelbeere", "Himbeeren": "Himbeere", "Kirschen": "Kirsche", "Pflaumen": "Pflaume", "Brombeeren": "Brombeere", "Johannisbeeren": "Johannisbeere", "Feigen": "Feige", "Süßkartoffeln": "Süßkartoffel", "Champignons": "Champignon", "Oliven": "Olive", "Frühlingszwiebeln": "Frühlingszwiebel", "Walnüsse": "Walnuss", "Mandeln": "Mandel", "Vanilleschoten": "Vanilleschote", "Butterkekse": "Butterkeks", "Kekse": "Keks", "Garnelen": "Garnele", "Rinder-Minutensteaks": "Rinder-Minutensteak", "Wraps": "Wrap", "Spülmaschinentabs": "Spülmaschinentab", "Batterien": "Batterie", "Salzstangen": "Salzstange", "Maultaschen": "Maultasche", "Nüsse": "Nuss"});
+// v179: Sorten/Größen unter dem Grundartikel zusammenfassen (Bon-Namen bleiben im Preisverlauf sichtbar)
+Object.assign(UMBENENNUNG, {"Apfel Braeburn": "Apfel", "Aubergine 4x": "Aubergine", "Lachs (4 Portionen)": "Lachs", "Hackfleisch Bio Rind": "Hackfleisch", "Toastbrot Dinkel oder Vollkorn": "Toastbrot", "türkisches Fladenbrot 2–3": "Fladenbrot", "Weichkäse türkisch": "Weichkäse", "Gouda mittelreif": "Gouda", "H-Milch 2x": "H-Milch", "Joghurt Natur": "Joghurt", "Vanilleschote": "Vanille", "Käse Schnitt Butterkäse oder Gouda": "Butterkäse"});
 Object.keys(UMBENENNUNG).forEach(k => { let v = UMBENENNUNG[k], n = 0; while (UMBENENNUNG[v] && UMBENENNUNG[v] !== v && n++ < 5) v = UMBENENNUNG[v]; UMBENENNUNG[k] = v; });
 Object.keys(KASSENPREISE).forEach(k => { const t = UMBENENNUNG[k]; if (!t) return; if (!(t in KASSENPREISE)) KASSENPREISE[t] = KASSENPREISE[k]; delete KASSENPREISE[k]; });
 const REGAL_FEST_168 = {"Thunfisch (Dose)": "Trockenware", "Frischkäse": "Milchprodukte", "Kinderpunsch": "Getränke", "Speckwürfel": "Fleisch & Fisch", "Chips": "Snacks", "Keks": "Snacks", "Gummibärchen": "Snacks", "Schokolade": "Snacks", "Nuss": "Snacks", "Salzstange": "Snacks"};
@@ -204,6 +206,17 @@ function katalogErgaenzen(d){
   });
   NEU_ARTIKEL.forEach(a => { if (!d.katalog.some(k => k.name === a.name) && !istWeg(d.geloescht || [], a.name)) d.katalog.push({ id: 'neu-' + a.name, name: a.name, regal: a.regal }); });
   d.katalog.forEach(k => { if (!k.id) k.id = 'neu-' + k.name; });
+  // v179: Neue Nutzer bekommen pro Artikel den letzten bekannten Preis als Startpreis (ohne Einkäufe/Bons)
+  if (!(d.migriert || []).includes('startpreise179')) {
+    if (!(d.einkaeufe || []).length) {
+      d.preise = d.preise || {};
+      const quellen = BONS_2026.map(b => [b.datum, b.pos]).concat([['2026-12-04', LIDL_0412], ['2026-12-08', BON_0812]]).sort((x, y) => x[0] < y[0] ? -1 : 1);
+      const letzter = {};
+      quellen.forEach(([datum, pos]) => pos.forEach(([n, pr]) => { if (/pfand/i.test(n) || !(pr > 0)) return; const a = bonNameFuer(n, d.katalog, d.zuordnung || {}); if (a) letzter[a] = { datum, preis: pr }; }));
+      Object.entries(letzter).forEach(([a, x]) => { if (!(d.preise[a] || []).length) d.preise[a] = [x]; });
+    }
+    d.migriert = (d.migriert || []).concat(['startpreise179']);
+  }
   return d;
 }
 function load(){ return regaleFest168(katalogBereinigen(umbenennen(katalogErgaenzen(umbenennen(bonsEinpflegen(regaleNormalisieren(loadRoh()))))))); }
@@ -965,7 +978,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v178';
+const APP_VERSION = 'v179';
 // Bildschirm bleibt an, solange ein Einkauf läuft und Artikel offen sind (falls der Browser es kann)
 let wachSperre = null;
 async function wachHalten(){

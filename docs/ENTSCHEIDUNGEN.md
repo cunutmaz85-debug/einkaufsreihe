@@ -46,3 +46,5 @@ Diese Antworten gelten für alle Runden. Das Team setzt sie um und fragt nicht e
 
 - **Artikelnamen (11.12.2026):** immer Einzahl (Banane, Apfel, Zitrone, Ei). Sammelbegriffe ohne sinnvolle Einzahl bleiben (Nudeln, Haferflocken, Linsen, Bohnen, Kichererbsen, Chips, Gummibärchen, Gewürze, Kräuter, Taschentücher, Cornflakes).
 - **Alle bisherigen Einkäufe:** Lidl.
+
+- **Sorten (11.12.2026):** Sorten/Größen erscheinen nicht als eigene Artikel, sondern unter dem Grundartikel (z. B. Apfel Braeburn → Apfel). Die Bon-Namen bleiben im Preisverlauf sichtbar.

@@ -110,3 +110,7 @@ behoben werden. Die Fehlerquelle liegt in der Übergabe, nicht im Anzeigen.
 
 ## v178
 - Bilder bleiben bei neuen Versionen im Offline-Speicher (kein erneutes Laden von über 500 Bildern nach jedem Update).
+
+## v179
+- 12 Sorten/Größen unter dem Grundartikel zusammengefasst (Apfel Braeburn→Apfel, Lachs (4 Portionen)→Lachs, Gouda mittelreif→Gouda, Joghurt Natur→Joghurt, H-Milch 2x→H-Milch u. a.).
+- Neue Nutzer: letzter bekannter Preis pro Artikel als Startpreis (über 40 Artikel statt 22).
