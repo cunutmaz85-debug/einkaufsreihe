@@ -951,3 +951,7 @@ section{padding-left:max(16px,calc(50% - 280px)) !important;padding-right:max(16
 .zr-wahl{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
 .zr-btn{padding:6px 12px;font-size:13px;min-height:44px}
 .zr-btn.on{background:linear-gradient(180deg,#8FCBF5,#4FA6E3);color:#06223A;border:0}
+
+/* G2: Prospekt-Button im Dunkelmodus lesbar, Toast nach Ausblenden nicht klickbar */
+:root[data-theme="dark"] #v-liste .lk-prospekt,:root:not([data-theme="light"]) #v-liste .lk-prospekt{color:#EAF1FF !important;border-color:rgba(234,241,255,.6) !important}
+#toast:not(.on){pointer-events:none !important}
