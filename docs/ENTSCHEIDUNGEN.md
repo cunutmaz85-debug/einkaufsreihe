@@ -32,3 +32,7 @@
 
 - **Ein Oberbegriff je Artikelgruppe:** Milch umfasst jetzt frische Milch, H-Milch, Hafermilch, Sojamilch, Mandeldrink, Kondensmilch usw. als Sorten. Ebenso zusammengelegt: Hähnchen (Brust, Innenfilet, Flügel, Schenkel), Öl (Oliven-, Raps-, Sonnenblumenöl), Nüsse, Müsli, Müsliriegel, Zucker, Kekse, Vanille, Toastbrot, Fladenbrot, Aubergine, TK-Obst, Lachs.
 - **Preise:** In der Auswahl stehen keine Preise mehr. Auf der Einkaufsliste (und im Korb) wird der Preis angezeigt.
+
+## 11.12.2026 (v172)
+
+- **Fehlende Bilder:** Die 45 bereits früher über Figma erzeugten Produktbilder (Zweig `claude/quirky-archimedes-95407c`, v174) wurden übernommen. Alle Kacheln in der Auswahl haben jetzt ein Bild.

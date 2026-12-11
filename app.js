@@ -532,7 +532,9 @@ function FOTO(a){
   const st = sorteTeile(n); if (st) return FOTO({ name: st.basis });
   return null;
 }
-function fotoRoh(a){ if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, a.name)) return S.eigeneFotos[a.name] || null; if (Object.prototype.hasOwnProperty.call(NEU_FOTOS, a.name)) return NEU_FOTOS[a.name]; if (Object.prototype.hasOwnProperty.call(FOTO_FIX, a.name)) return FOTO_FIX[a.name]; return FOTOS[a.name] || NEU_FOTOS[a.name] || EINGEBETTET[a.name] || KACHELN_R3[a.name] || KACHELN[a.name] || kachelFuer(a.name) || null; }
+// v172: KI-Bilder (Figma) für Artikel ohne Bild, aus dem früheren Zweig übernommen
+const KI_BILDER = {"Rotkohl": "images/49c00fbe7b65.jpg", "Ciabatta": "images/1b4839e5bc09.jpg", "Zahnpasta": "images/17fcff099ccb.jpg", "Äpfel": "images/b234d5ee0207.jpg", "Feldsalat": "images/e6070488431d.jpg", "Ingwer": "images/8271beb01e8d.jpg", "Frühlingszwiebeln": "images/435322513932.jpg", "Fenchel": "images/6ddc3b7346e7.jpg", "Mangold": "images/8fed11ec2b94.jpg", "Kürbis": "images/e00961c30f84.jpg", "Fladenbrot": "images/d2735a3a02a0.jpg", "Brezel": "images/289a4b76adb9.jpg", "Grissini": "images/3143ed7dacf9.jpg", "Kuchen": "images/4dd0004ce3c8.jpg", "Pudding": "images/c1529802cd47.jpg", "Margarine": "images/fe6a8d9656d1.jpg", "Pflanzendrink": "images/2fb092b9db54.jpg", "Weichkäse": "images/84521260523e.jpg", "Stracciatella-Käse": "images/6c969e5fbc24.jpg", "Fleischwurst": "images/f8255fa46147.jpg", "Mettwurst": "images/9dc819366326.jpg", "Hähnchenschenkel": "images/ab8c0c1a83e4.jpg", "TK-Obst": "images/2790291e3df5.jpg", "Eis": "images/b06129d6bb21.jpg", "Öl": "images/fb12d3621ed7.jpg", "Passierte Tomaten": "images/d893711e037f.jpg", "Linsen": "images/077d9e72305f.jpg", "Kichererbsen": "images/d95dfb52cb28.jpg", "Bohnen": "images/aa54762c3169.jpg", "Mais (Dose)": "images/f51fd37ecd23.jpg", "Vanille": "images/e27c968e7884.jpg", "Multivitaminsaft": "images/f8fec443667e.jpg", "Isogetränk": "images/eca2d2bb4775.jpg", "Bier": "images/7a7fe3cc69c1.jpg", "Wein": "images/1a911b489589.jpg", "Weichspüler": "images/5fdb5b272f62.jpg", "Spülmaschinentabs": "images/ba24ff94da1c.jpg", "Müllbeutel": "images/cbde5bdb4012.jpg", "Alufolie": "images/acb999f8d249.jpg", "Shampoo": "images/bd48f673a66b.jpg", "Duschgel": "images/44f4182abeb5.jpg", "Deo": "images/8e3ddace9167.jpg", "Schwamm": "images/cfa082303d74.jpg", "Kinderpunsch": "images/a686acab3a63.jpg", "Ahornsirup": "images/583856c17c6c.jpg"};
+function fotoRoh(a){ if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, a.name)) return S.eigeneFotos[a.name] || null; if (Object.prototype.hasOwnProperty.call(NEU_FOTOS, a.name)) return NEU_FOTOS[a.name]; if (Object.prototype.hasOwnProperty.call(FOTO_FIX, a.name)) return FOTO_FIX[a.name]; return FOTOS[a.name] || NEU_FOTOS[a.name] || EINGEBETTET[a.name] || KACHELN_R3[a.name] || KACHELN[a.name] || kachelFuer(a.name) || KI_BILDER[a.name] || null; }
 let FOTOS = {};
 try { FOTOS = JSON.parse(localStorage.getItem('einkauf.fotos') || '{}'); } catch (e) { FOTOS = {}; }
 function fotoSpeichern(){ try { localStorage.setItem('einkauf.fotos', JSON.stringify(FOTOS)); } catch (e) { toast('Speicher voll – Foto zu groß'); } }
@@ -915,7 +917,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v171';
+const APP_VERSION = 'v172';
 function renderAll(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
