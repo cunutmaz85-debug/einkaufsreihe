@@ -38,6 +38,8 @@ function bonNameFuer(bonName, katalog, zuordnung){
   const endwort = letztesWort(bonName || '');
   if (zuordnung && endwort && zuordnung['*' + endwort] && katalog.some(k => k.name === zuordnung['*' + endwort])) return zuordnung['*' + endwort];
   if (katalog.some(k => k.name === bonName)) return bonName;
+  // v173 (A12/U-M11): feste Bon-Schreibweisen (z. B. „Bio Passierte Tomat.“ → Passierte Tomaten) vor der unscharfen Suche
+  { const bl = String(bonName || '').toLowerCase(); const syn = SORTIMENT_NEU.find(e => (e[2] || []).some(w => String(w).toLowerCase() === bl)); if (syn) { const z = umName(syn[0]); if (katalog.some(k => k.name === z)) return z; } }
   const norm = x => x.toLowerCase().replace(/[^a-zäöüß0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
   const stamm = w => w.replace(/\d+/g, '').replace(/(en|n|e|s)$/, '');
   const wortTeile = x => norm(x).split(' ').map(stamm).filter(w => w.length >= 4);
@@ -194,13 +196,6 @@ function katalogErgaenzen(d){
   if (!d.regale.includes('Snacks')) d.regale.push('Snacks');
   d.zuordnung = d.zuordnung || {};
   Object.entries(SORTEN_ZUSAMMEN).forEach(([alt, neu0]) => { const neu = umName(neu0); if (!d.zuordnung[alt] || d.zuordnung[alt] === sorteTeile(neu)?.basis) d.zuordnung[alt] = neu; }); // v173: Ketten (a → b → c) bis zum Ende auflösen
-  // v173 (A8/Da10): Regale nur umziehen, wo noch der alte Startwert steht (eigene Zuordnungen bleiben)
-  if (!(d.migriert || []).includes('regal173')) {
-    const um = n => REGAL_173.find(([name, alt]) => name === n.name && n.regal === alt);
-    (d.katalog || []).forEach(k => { const z = um(k); if (z) k.regal = z[2]; });
-    (d.artikel || []).forEach(a => { const z = um(a); if (z) a.regal = z[2]; });
-    d.migriert = (d.migriert || []).concat(['regal173']);
-  }
   SORTIMENT_NEU.forEach(([n, r, syn]) => {
     if (!d.katalog.some(k => k.name === n) && !(d.geloescht || []).includes(n)) d.katalog.push({ id: 'sort-' + n, name: n, regal: r });
     d.zuordnung = d.zuordnung || {};
@@ -209,6 +204,26 @@ function katalogErgaenzen(d){
   });
   NEU_ARTIKEL.forEach(a => { if (!d.katalog.some(k => k.name === a.name) && !(d.geloescht || []).includes(a.name)) d.katalog.push({ id: 'neu-' + a.name, name: a.name, regal: a.regal }); });
   d.katalog.forEach(k => { if (!k.id) k.id = 'neu-' + k.name; });
+  // (am Ende, damit auch eben ergänzte Katalogeinträge erfasst sind)
+  // v173 (A12/U-M11): „Bio Passierte Tomat.“ war den frischen Tomaten zugeordnet. Position und Preis umziehen (nichts löschen).
+  if (!(d.migriert || []).includes('passiert173') && d.katalog.some(k => k.name === 'Passierte Tomaten')) {
+    d.preise = d.preise || {};
+    (d.einkaeufe || []).forEach(e => (e.positionen || []).forEach(q => {
+      if (q.name !== 'Tomaten' || !/passierte\s+tomat/i.test(String(q.bon || ''))) return;
+      q.name = 'Passierte Tomaten';
+      const alt = d.preise['Tomaten'] || []; const i = alt.findIndex(x => x.datum === e.datum && x.preis === q.preis && x.bon === q.bon);
+      if (i >= 0) { const [x] = alt.splice(i, 1); d.preise['Passierte Tomaten'] = (d.preise['Passierte Tomaten'] || []).concat([x]); }
+    }));
+    if (d.zuordnung && d.zuordnung['Bio Passierte Tomat.'] === 'Tomaten') d.zuordnung['Bio Passierte Tomat.'] = 'Passierte Tomaten';
+    d.migriert = (d.migriert || []).concat(['passiert173']);
+  }
+  // v173 (A8/Da10): Regale nur umziehen, wo noch der alte Startwert steht (eigene Zuordnungen bleiben)
+  if (!(d.migriert || []).includes('regal173')) {
+    const um = n => REGAL_173.find(([name, alt]) => name === n.name && n.regal === alt);
+    (d.katalog || []).forEach(k => { const z = um(k); if (z) k.regal = z[2]; });
+    (d.artikel || []).forEach(a => { const z = um(a); if (z) a.regal = z[2]; });
+    d.migriert = (d.migriert || []).concat(['regal173']);
+  }
   return d;
 }
 // v173 (A1): Ein Fehler in der Migrationskette darf die App nicht lahmlegen. Die Rohdaten werden gesichert
@@ -908,7 +923,10 @@ document.getElementById('listen').addEventListener('change', e => {
   const wert = Number(String(inp.value).replace(',', '.'));
   uiPreis = null;
   if (!isNaN(wert) && wert >= 0 && inp.value.trim() !== '') {
-    S.preise[a.name] = (S.preise[a.name] || []).concat([{ datum: heute(), preis: wert }]);
+    // v173 (A12/C-N6): eine Korrektur am selben Tag ersetzt den eigenen Eintrag (ohne Bon) statt einen neuen anzuhängen
+    const liste = (S.preise[a.name] || []).slice(); const i = liste.findIndex(x => x && x.datum === heute() && !x.bon);
+    if (i >= 0) liste[i] = { datum: heute(), preis: wert }; else liste.push({ datum: heute(), preis: wert });
+    S.preise[a.name] = liste;
     a.letzterPreis = wert;
   }
   save(); renderAll();
@@ -1035,11 +1053,11 @@ function renderListenWahl(){
 }
 const APP_VERSION = 'v172';
 // v173 (A13, aus bb3b37d): Bildschirm bleibt an, solange ein Einkauf läuft und Artikel offen sind (falls der Browser es kann)
-let wachSperre = null;
+let wachSperre = null, wachAnfrage = false;
 async function wachHalten(){
   try {
     const noetig = !!S.aktiv && !!S.laden && (S.artikel || []).some(a => !a.erledigt) && document.visibilityState === 'visible';
-    if (noetig && !wachSperre && navigator.wakeLock) { wachSperre = await navigator.wakeLock.request('screen'); wachSperre.addEventListener('release', () => { wachSperre = null; }); }
+    if (noetig && !wachSperre && !wachAnfrage && navigator.wakeLock) { wachAnfrage = true; try { wachSperre = await navigator.wakeLock.request('screen'); wachSperre.addEventListener('release', () => { wachSperre = null; }); } finally { wachAnfrage = false; } }
     else if (!noetig && wachSperre) { const w = wachSperre; wachSperre = null; await w.release(); }
   } catch (e) { wachSperre = null; }
 }
@@ -2045,24 +2063,37 @@ document.getElementById('listen').addEventListener('click', e => {
 
 // ---------- Artikelsuche über alle Einkäufe ----------
 let artikelSucheMax = 6;
+// v173 (A12/U-M7): dieselbe Trefferlogik wie in der Auswahl (Anfang > Wortanfang > Teil, Sorten zählen mit).
+// Sorten wie „Milch (frisch 3,5 %)“ stehen unter ihrem Grundartikel, Preise und Käufe werden zusammengefasst.
+function suchBewertung(n, q){ const nl = String(n || '').toLowerCase(); if (nl.startsWith(q)) return 0; if (nl.split(/[\s()\-\/,]+/).some(w => w.startsWith(q))) return 1; if (nl.includes(q)) return 2; return 9; }
 function artikelSucheRender(){
   const el = document.getElementById('artikelErgebnis'); if (!el) return;
   const q = (document.getElementById('artikelSuche').value || '').trim().toLowerCase();
   if (!q) { el.innerHTML = ''; return; }
-  const namen = [...new Set([...(S.katalog || []).map(k => k.name), ...Object.keys(S.preise || {}), ...(S.einkaeufe || []).flatMap(e => e.positionen.map(p => p.name))])]
-    .filter(n => n.toLowerCase().includes(q)).sort((a, b) => a.localeCompare(b, 'de'));
-  const alleTreffer = namen.length; const namenZeigen = namen.slice(0, artikelSucheMax);
+  const alle = [...new Set([...(S.katalog || []).map(k => k.name), ...Object.keys(S.preise || {}), ...(S.einkaeufe || []).flatMap(e => (e.positionen || []).map(p => p.name))])].filter(n => typeof n === 'string' && n);
+  const gruppen = new Map();
+  alle.forEach(n => { const b = basisName(n); if (!gruppen.has(b)) gruppen.set(b, new Set([b])); gruppen.get(b).add(n); });
+  const treffer = [...gruppen.entries()].map(([b, set]) => {
+    const namen = [...set];
+    const sorten = hatSorten(b) ? sortenAlle(b) : [];
+    const s = Math.min(suchBewertung(b, q), ...namen.map(n => suchBewertung(n, q)), ...sorten.map(x => suchBewertung(x, q) < 9 ? 1 : 9));
+    return { b, namen, s };
+  }).filter(x => x.s < 9).sort((x, y) => x.s - y.s || x.b.localeCompare(y.b, 'de'));
+  const alleTreffer = treffer.length;
   if (!alleTreffer) { el.innerHTML = '<div class="muted">Kein Treffer.</div>'; return; }
-  el.innerHTML = namenZeigen.map(n => {
-    const verlauf = [...((S.preise || {})[n] || [])].sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
-    const einkaeufe = (S.einkaeufe || []).filter(e => e.positionen.some(p => p.name === n)).sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
+  el.innerHTML = treffer.slice(0, artikelSucheMax).map(({ b, namen }) => {
+    const verlauf = namen.flatMap(n => ((S.preise || {})[n] || []).map(v => Object.assign({}, v, { _n: n }))).filter(v => v && v.preis != null).sort((x, y) => String(y.datum).localeCompare(String(x.datum)));
+    const set = new Set(namen);
+    const einkaeufe = (S.einkaeufe || []).filter(e => (e.positionen || []).some(p => set.has(p.name)));
     const letzter = verlauf[0] ? verlauf[0].preis : null;
     const zeilen = verlauf.slice(0, 8).map((v, i) => {
       const vorher = verlauf[i + 1] ? verlauf[i + 1].preis : null;
       const diff = vorher ? (v.preis - vorher) / vorher * 100 : null;
-      return `<div class="einkauf-pos"><span>${esc(v.datum)}</span><span><b>${eur(v.preis)}</b>${diff == null ? '' : ` <span class="${diff < 0 ? 'down' : 'up'}">${pct(diff)}</span>`}</span></div>`;
+      const sorte = v._n !== b ? ` <span class="muted">${esc((sorteTeile(v._n) || {}).sorte || v._n)}</span>` : '';
+      return `<div class="einkauf-pos"><span>${esc(v.datum)}${sorte}</span><span><b>${eur(v.preis)}</b>${diff == null ? '' : ` <span class="${diff < 0 ? 'down' : 'up'}">${pct(diff)}</span>`}</span></div>`;
     }).join('');
-    return `<div class="einkauf-detail" style="margin-bottom:10px"><div class="einkauf-pos" style="font-weight:800"><span>${esc(n)}</span><span>${letzter != null ? eur(letzter) : '–'}</span></div>${verlauf.length ? `<button class="ghost" data-verlauf="${esc(n)}" style="width:100%;margin:6px 0">Preisverlauf anzeigen</button>` : '<div class="muted" style="padding:6px 2px">Noch kein Preis gespeichert.</div>'}<div class="einkauf-summe"><span>Gekauft</span><b>${einkaeufe.length} ×</b></div></div>`;
+    const trendName = verlauf[0] ? verlauf[0]._n : b;
+    return `<div class="einkauf-detail" style="margin-bottom:10px"><div class="einkauf-pos" style="font-weight:800"><span>${esc(b)}</span><span>${letzter != null ? eur(letzter) : '–'}</span></div>${verlauf.length ? `<button class="ghost" data-verlauf="${esc(trendName)}" style="width:100%;margin:6px 0">Preisverlauf anzeigen</button>` : '<div class="muted" style="padding:6px 2px">Noch kein Preis gespeichert.</div>'}<div class="einkauf-summe"><span>Gekauft</span><b>${einkaeufe.length} ×</b></div></div>`;
   }).join('') + (alleTreffer > artikelSucheMax ? '<button class="ghost" id="artikelMehr" style="width:100%">Mehr anzeigen (' + (alleTreffer - artikelSucheMax) + ' weitere)</button>' : '');
 }
 document.getElementById('artikelSuche').addEventListener('input', () => { artikelSucheMax = 6; artikelSucheRender(); });
