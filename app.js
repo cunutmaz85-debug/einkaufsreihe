@@ -18,7 +18,7 @@ function protoName(n){ return PROTO_NAMEN.includes(String(n || '').trim().toLowe
 // Feldprüfung: nur bekannte Felder mit passendem Typ werden übernommen
 // v173 (A0): Jedes neue Feld in S muss hier stehen, sonst löscht typSauber es beim nächsten Laden.
 // ladenAuto/lieblingeZu sind Wahrheitswerte, standort ist ein Objekt {plz, gps}, synGelernt eine Liste von Paaren.
-const FELD_ARRAY = ['artikel','katalog','einkaeufe','listen','regale','geloescht','vorwahlAus','filialen','synGelernt'];
+const FELD_ARRAY = ['artikel','katalog','einkaeufe','listen','regale','geloescht','vorwahlAus','filialen','synGelernt','sortenBasis']; // v175: sortenBasis = [Grundartikel, die im Stift-Formular eigene Sorten bekommen haben]
 const FELD_OBJ = ['preise','filialPreise','eigeneFotos','angebote','zuordnung','reiheProLaden','ui','standort','sortenAus']; // v174: sortenAus = {Basis: [entfernte Sorten]}
 const FELD_STR = ['listenId','listenName','ladenModus'];
 const FELD_BOOL = ['aktiv','wiederherV1','ladenAuto','lieblingeZu'];
@@ -144,11 +144,13 @@ SORTIMENT_NEU.forEach(e => { e[0] = umName(e[0]); });
 NEU_ARTIKEL.forEach(a => { a.name = umName(a.name); });
 EXTRA_KATALOG_R4.concat(EXTRA_KATALOG_R5).forEach(x => { x.name = umName(x.name); });
 // "Apfel (Gala)" -> {basis: "Apfel", sorte: "Gala"}; nur für Artikel mit Sorten
-function sorteTeile(name){ const m = /^(.+?) \((.+)\)$/.exec(String(name || '')); return m && Object.prototype.hasOwnProperty.call(SORTEN, m[1]) ? { basis: m[1], sorte: m[2] } : null; }
+// v175: Grundartikel mit Sorten = eingebaute (SORTEN) oder im Stift-Formular angelegte (S.sortenBasis)
+function istSortenBasis(n){ return Object.prototype.hasOwnProperty.call(SORTEN, n) || (typeof S !== 'undefined' && !!S && Array.isArray(S.sortenBasis) && S.sortenBasis.includes(n)); }
+function sorteTeile(name){ const m = /^(.+?) \((.+)\)$/.exec(String(name || '')); return m && istSortenBasis(m[1]) ? { basis: m[1], sorte: m[2] } : null; }
 function sortenName(basis, sorte){ return sorte ? `${basis} (${sorte})` : basis; }
 // v174: Sorten lassen sich entfernen (S.sortenAus). Ohne verbleibende Sorte verhält sich der Grundartikel wie ein normaler Artikel.
 function sortenAusVon(basis){ const a = typeof S !== 'undefined' && S && S.sortenAus && Object.prototype.hasOwnProperty.call(S.sortenAus, basis) ? S.sortenAus[basis] : null; return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; }
-function hatSorten(name){ if (!Object.prototype.hasOwnProperty.call(SORTEN, name)) return false; return !sortenAusVon(name).length || sortenAlle(name).length > 0; }
+function hatSorten(name){ if (!istSortenBasis(name)) return false; if (Object.prototype.hasOwnProperty.call(SORTEN, name) && !sortenAusVon(name).length) return true; return sortenAlle(name).length > 0; }
 // Fotos: Ersatzbild für Artikel ohne eigenes Foto
 const FOTO_ALIAS = {"Hähnchen": "Hähnchenbrust", "Nüsse": "Walnüsse", "Müsliriegel": "Müsliriegel", "Melone": "Wassermelone", "Öl": "Olivenöl", "Vanille": "Vanilleschoten", "Fladenbrot": "türkisches Fladenbrot 2–3", "Linsen": "Rote Linsen", "Passierte Tomaten": "Tomaten gehackt", "Rinder-Minutensteaks": "Rinder-Minutensteak", "Weichkäse": "weich käse türkische", "Weichkäse (türkisch)": "weich käse türkische"};
 const NAME_ICON = {"Feldsalat": "🥬", "Fenchel": "🌿", "Frühlingszwiebeln": "🧅", "Ingwer": "🫚", "Kürbis": "🎃", "Mangold": "🥬", "Rotkohl": "🥬", "Brezel": "🥨", "Ciabatta": "🥖", "Grissini": "🥖", "Kuchen": "🍰", "Ahornsirup": "🍁", "Bohnen": "🫘", "Kichererbsen": "🫘", "Linsen": "🫘", "Mais (Dose)": "🌽", "Margarine": "🧈", "Pflanzendrink": "🥛", "Pudding": "🍮", "Fleischwurst": "🌭", "Mettwurst": "🌭", "Stracciatella-Käse": "🧀", "Weichkäse": "🧀", "Hähnchenschenkel": "🍗", "Eis": "🍨", "TK-Obst": "🫐", "Bier": "🍺", "Isogetränk": "🥤", "Multivitaminsaft": "🧃", "Wein": "🍷", "Alufolie": "🧻", "Deo": "🧴", "Duschgel": "🧴", "Müllbeutel": "🗑️", "Schwamm": "🧽", "Shampoo": "🧴", "Spülmaschinentabs": "🫧", "Weichspüler": "🫧", "Zahnpasta": "🪥", "Kinderpunsch": "☕", "Limette": "🍋", "Melone": "🍉", "Öl": "🫒", "Vanille": "🍦", "Passierte Tomaten": "🥫", "Eintopf / Suppe": "🍲", "Hefe / Backpulver": "🧁"};
@@ -532,10 +534,11 @@ function sortenBearbHinweis(){ return '<div class="muted sorten-bearb-info">Tipp
 // v174: Sorte entfernen. Eingebaute Sorten kommen nach S.sortenAus; eigene werden aus dem Katalog gelöscht, wenn nichts mehr auf sie verweist.
 // Listeneinträge, Einkäufe und Preise mit dieser Sorte bleiben unverändert. Rückgängig stellt den alten Stand exakt her.
 function sorteEntfernen(basis, sorte){
-  if (!Object.prototype.hasOwnProperty.call(SORTEN, basis) || !sorte) return;
+  if (!istSortenBasis(basis) || !sorte) return;
+  katFormEntwurfMerken();
   const vorAus = JSON.parse(JSON.stringify(S.sortenAus || {}));
   const n = sortenName(basis, sorte);
-  const eigen = !SORTEN[basis].includes(sorte);
+  const eigen = !(SORTEN[basis] || []).includes(sorte);
   const benutzt = S.artikel.some(a => a.name === n) || ((S.preise || {})[n] || []).length > 0 || Object.prototype.hasOwnProperty.call(S.filialPreise || {}, n) || Object.prototype.hasOwnProperty.call(S.angebote || {}, n) || (S.einkaeufe || []).some(e => (e.positionen || []).some(p => p.name === n)) || (S.listen || []).some(l => (l.artikel || []).some(a => a.name === n)) || Object.values(S.zuordnung || {}).includes(n);
   let kWeg = null, kIdx = -1;
   if (eigen && !benutzt) { kIdx = (S.katalog || []).findIndex(k => k.name === n); if (kIdx >= 0) kWeg = S.katalog.splice(kIdx, 1)[0]; }
@@ -552,10 +555,11 @@ function sorteEntfernen(basis, sorte){
 }
 // eine selbst eingegebene Sorte, die früher entfernt wurde, ist wieder da
 function sorteWiederAn(basis, sorte){ if (!sorte || !sortenAusVon(basis).includes(sorte)) return; S.sortenAus[basis] = sortenAusVon(basis).filter(x => x !== sorte); if (!S.sortenAus[basis].length) delete S.sortenAus[basis]; if (!Object.keys(S.sortenAus).length) delete S.sortenAus; }
+// v175: Kopfzeile („Sorte für …“, Bearbeiten, ×) entfällt – Sorten bearbeitet man im Stift-Formular; zu geht es über die Kachel/Pille oder Esc
 function listeSortenHtml(a){
   const t = sorteTeile(a.name); const basis = t ? t.basis : a.name; const akt = t ? t.sorte : '';
   const chip = (sorte, label) => `<button class="sorte-chip${sorte === akt ? ' an' : ''}" data-lsorte-id="${esc(a.id)}" data-lsorte="${esc(sorte)}" aria-pressed="${sorte === akt}">${sorte === akt ? '✓ ' : ''}${esc(label)}</button>`;
-  return `<div class="sorten-wahl" role="group" aria-label="Sorte für ${esc(basis)} ändern"><div class="sorten-kopf"><span class="sorten-titel">Sorte für ${esc(basis)}</span>${sortenBearbKnopf()}<button class="sorten-zu" data-lsorte-zu="1" aria-label="Schließen">×</button></div>${uiSortenBearb ? sortenBearbHinweis() + `<div class="sorten-chips">${sortenWegChips(basis)}</div>` : `<div class="sorten-chips">${chip('', 'Egal')}${sortenAlle(basis).map(x => chip(x, x)).join('')}${uiListeEingabe ? '' : `<button class="sorte-chip sorte-neu" data-lsorte-neu="${esc(a.id)}">+ Andere</button>`}</div>`}${uiListeEingabe && !uiSortenBearb ? `<div class="sorte-eingabe"><input id="sorteNeuListe" maxlength="40" placeholder="Sorte, z. B. Boskoop" aria-label="Eigene Sorte"><button class="primary" data-lsorte-ok="${esc(a.id)}">Übernehmen</button></div>` : ''}</div>`;
+  return `<div class="sorten-wahl" role="group" aria-label="Sorte für ${esc(basis)} ändern">${uiSortenBearb ? sortenBearbHinweis() + `<div class="sorten-chips">${sortenWegChips(basis)}</div>` : `<div class="sorten-chips">${chip('', 'Egal')}${sortenAlle(basis).map(x => chip(x, x)).join('')}${uiListeEingabe ? '' : `<button class="sorte-chip sorte-neu" data-lsorte-neu="${esc(a.id)}">+ Andere</button>`}</div>`}${uiListeEingabe && !uiSortenBearb ? `<div class="sorte-eingabe"><input id="sorteNeuListe" maxlength="40" placeholder="Sorte, z. B. Boskoop" aria-label="Eigene Sorte"><button class="primary" data-lsorte-ok="${esc(a.id)}">Übernehmen</button></div>` : ''}</div>`;
 }
 function listeSorteSetzen(id, sorte){
   const a = S.artikel.find(x => x.id === id); if (!a) return;
@@ -604,7 +608,32 @@ function gruppenPreisName(basis){
 function sortenWahlHtml(k){
   const auf = new Set(S.artikel.map(a => a.name));
   const chip = (sorte, label) => { const n = sortenName(k.name, sorte); const an = auf.has(n); return `<button class="sorte-chip${an ? ' an' : ''}" data-sorte-basis="${esc(k.id)}" data-sorte="${esc(sorte)}" aria-pressed="${an}">${an ? '✓ ' : ''}${esc(label)}</button>`; };
-  return `<div class="sorten-wahl" role="group" aria-label="Sorte für ${esc(k.name)} wählen"><div class="sorten-kopf"><span class="sorten-titel">Sorte für ${esc(k.name)}</span>${sortenBearbKnopf()}<button class="sorten-zu" data-sorte-zu="1" aria-label="Schließen">×</button></div>${uiSortenBearb ? sortenBearbHinweis() + `<div class="sorten-chips">${sortenWegChips(k.name)}</div>` : `<div class="sorten-chips">${chip('', 'Egal')}${sortenAlle(k.name).map(x => chip(x, x)).join('')}${uiSorteEingabe ? '' : `<button class="sorte-chip sorte-neu" data-sorte-neu="${esc(k.id)}">+ Andere</button>`}</div>`}${uiSorteEingabe && !uiSortenBearb ? `<div class="sorte-eingabe"><input id="sorteNeuText" maxlength="40" placeholder="Sorte, z. B. Boskoop" aria-label="Eigene Sorte"><button class="primary" data-sorte-ok="1">Hinzufügen</button></div>` : ''}</div>`;
+  return `<div class="sorten-wahl" role="group" aria-label="Sorte für ${esc(k.name)} wählen">${uiSortenBearb ? sortenBearbHinweis() + `<div class="sorten-chips">${sortenWegChips(k.name)}</div>` : `<div class="sorten-chips">${chip('', 'Egal')}${sortenAlle(k.name).map(x => chip(x, x)).join('')}${uiSorteEingabe ? '' : `<button class="sorte-chip sorte-neu" data-sorte-neu="${esc(k.id)}">+ Andere</button>`}</div>`}${uiSorteEingabe && !uiSortenBearb ? `<div class="sorte-eingabe"><input id="sorteNeuText" maxlength="40" placeholder="Sorte, z. B. Boskoop" aria-label="Eigene Sorte"><button class="primary" data-sorte-ok="1">Hinzufügen</button></div>` : ''}</div>`;
+}
+// v175: Sorten im Stift-Formular. Entfernen nutzt sorteEntfernen() (S.sortenAus, eigene Sorten, Rückgängig) wie der v174-Bearbeiten-Modus;
+// Hinzufügen geht auch bei Artikeln ohne Sorten – sie kommen dann nach S.sortenBasis.
+let uiEditEntwurf = null; // {id, name, gruppe, regal} – nur UI, wird nicht gespeichert
+function katFormEntwurfMerken(){ if (!uiEdit) return; const n = document.getElementById('edName'), g = document.getElementById('edGruppe'), r = document.getElementById('edRegal'); if (!n) return; uiEditEntwurf = { id: uiEdit, name: n.value, gruppe: g ? g.value : '', regal: r ? r.value : '' }; }
+function katFormSortenHtml(k){
+  if (sorteTeile(k.name) || protoName(k.name)) return '';
+  const l = hatSorten(k.name) ? sortenAlle(k.name) : [];
+  const chips = l.length ? `<div class="sorten-chips">${sortenWegChips(k.name)}</div>` : '<div class="muted kat-form-sorten-leer">Noch keine Sorten – beim Antippen in der Auswahl wird dann nach der Sorte gefragt.</div>';
+  return `<div class="kat-form-feld kat-form-sorten" role="group" aria-labelledby="katFormSortenT"><span id="katFormSortenT">Sorten${l.length ? ` <span class="kat-form-zahl">${l.length}</span>` : ''}</span>${chips}<div class="sorte-eingabe"><input id="edSorte" maxlength="40" placeholder="Neue Sorte" aria-label="Sorte hinzufügen" enterkeyhint="done"><button type="button" class="kat-btn" data-kat-act="sorte-dazu" data-kat="${esc(k.id)}">Hinzufügen</button></div></div>`;
+}
+function formSorteDazu(k){
+  const i = document.getElementById('edSorte');
+  const t = i ? i.value.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+  if (!t) { toast('Bitte eine Sorte eingeben'); if (i) i.focus(); return; }
+  const basis = k.name; if (sorteTeile(basis)) return;
+  const sorte = sorteNormal(basis, t); const n = sortenName(basis, sorte);
+  if (protoName(n)) { toast('Dieser Name ist nicht erlaubt'); return; }
+  if (hatSorten(basis) && sortenAlle(basis).includes(sorte)) { toast('„' + sorte + '“ gibt es schon'); if (i) { i.value = ''; i.focus(); } return; }
+  katFormEntwurfMerken();
+  if (!Object.prototype.hasOwnProperty.call(SORTEN, basis)) S.sortenBasis = (Array.isArray(S.sortenBasis) ? S.sortenBasis : []).filter(x => x !== basis).concat([basis]);
+  sorteWiederAn(basis, sorte);
+  if (!(SORTEN[basis] || []).includes(sorte) && !(S.katalog || []).some(x => x.name === n)) S.katalog.push({ id: 'sorte-' + n, name: n, regal: k.regal });
+  save(); renderAll(); toast('Sorte „' + sorte + '“ hinzugefügt');
+  setTimeout(() => { const e = document.getElementById('edSorte'); if (e) e.focus({ preventScroll: true }); }, 20);
 }
 function katRowHtml(k, gewaehlt, mitPreis){
   const foto = FOTO({ name: k.name });
@@ -612,21 +641,26 @@ function katRowHtml(k, gewaehlt, mitPreis){
   const stil = foto ? ` style="--foto:url(${esc(foto)})"` : '';
   // v173 (B5/E-2): Bearbeiten und Löschen im Stift-Formular (öffnet per Stift oben links oder langem Drücken auf die Kachel)
   if (uiEdit === k.id) {
+    // v175: Entwurf (Name/Oberbegriff/Regal) übersteht das Neuzeichnen beim Bearbeiten der Sorten
+    const ent = uiEditEntwurf && uiEditEntwurf.id === k.id ? uiEditEntwurf : k;
     const fotoText = uiFotoNeu && uiFotoNeu.id === k.id ? 'Neues Foto gewählt' : (foto ? 'Foto ändern' : 'Foto hinzufügen');
-    return `<div class="kat-form" data-kat-form="${esc(k.id)}" role="group" aria-labelledby="katFormTitel"><div class="kat-form-kopf"><b id="katFormTitel" tabindex="-1">„${esc(k.name)}“ bearbeiten</b></div><label class="kat-form-feld">Name<input id="edName" value="${esc(k.name)}"></label><label class="kat-form-feld">Oberbegriff (optional)<input id="edGruppe" value="${esc(k.gruppe || '')}" placeholder="z. B. Äpfel"></label><label class="kat-form-feld">Regal<select id="edRegal">${S.regale.map(r => `<option ${r === k.regal ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label><div class="kat-form-fotos"><label class="foto-knopf">${FOTO_ICON}<span>${fotoText}</span><input type="file" id="edFoto" class="datei-versteckt" accept="image/*" data-kat="${esc(k.id)}"></label>${foto ? `<button class="kat-btn wide" data-kat-act="foto-weg" data-kat="${esc(k.id)}">Foto entfernen</button>` : ''}</div><div class="kat-form-btns"><button class="kat-btn wide primary" data-kat-act="speichern" data-kat="${esc(k.id)}">Speichern</button><button class="kat-btn wide" data-kat-act="abbrechen">Abbrechen</button></div><div class="kat-form-loeschen"><button class="kat-btn wide gefahr" data-kat-act="loeschen" data-kat="${esc(k.id)}">Aus der Auswahl löschen</button></div></div>`;
+    return `<div class="kat-form" data-kat-form="${esc(k.id)}" role="group" aria-labelledby="katFormTitel"><div class="kat-form-kopf"><b id="katFormTitel" tabindex="-1">„${esc(k.name)}“ bearbeiten</b></div><label class="kat-form-feld">Name<input id="edName" value="${esc(ent.name)}"></label><label class="kat-form-feld">Oberbegriff (optional)<input id="edGruppe" value="${esc(ent.gruppe || '')}" placeholder="z. B. Äpfel"></label><label class="kat-form-feld">Regal<select id="edRegal">${S.regale.map(r => `<option ${r === ent.regal ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>${katFormSortenHtml(k)}<div class="kat-form-fotos"><label class="foto-knopf">${FOTO_ICON}<span>${fotoText}</span><input type="file" id="edFoto" class="datei-versteckt" accept="image/*" data-kat="${esc(k.id)}"></label>${foto ? `<button class="kat-btn wide" data-kat-act="foto-weg" data-kat="${esc(k.id)}">Foto entfernen</button>` : ''}</div><div class="kat-form-btns"><button class="kat-btn wide primary" data-kat-act="speichern" data-kat="${esc(k.id)}">Speichern</button><button class="kat-btn wide" data-kat-act="abbrechen">Abbrechen</button></div><div class="kat-form-loeschen"><button class="kat-btn wide gefahr" data-kat-act="loeschen" data-kat="${esc(k.id)}">Aus der Auswahl löschen</button></div></div>`;
   }
   const ang = (S.angebote || {})[k.name];
   const angebotAktiv = ang && (new Date() - new Date(ang.datum + 'T00:00:00')) < 7 * 86400000;
   const lp = angebotAktiv ? letzterPreisVon(gruppenPreisName(k.name)) : null;
   const angebotTeil = angebotAktiv ? (() => { const diff = lp ? (ang.preis - lp) / lp * 100 : null; return `<span class="angebot-tag">Angebot ${eur(ang.preis)}${diff != null ? ' · ' + pct(diff) : ''}</span>`; })() : '';
   const sorten = hatSorten(k.name);
-  const hinweis = sorten ? `<span class="sorten-hinweis">${(() => { const l = sortenAufListe(k.name).map(a => (sorteTeile(a.name) || {}).sorte || 'Egal'); return l.length ? esc(l.join(', ')) : 'Sorten' + CHEVRON; })()}</span>` : '';
+  const hinweis = sorten ? `<span class="sorten-hinweis" aria-hidden="true">${(() => { const l = sortenAufListe(k.name).map(a => (sorteTeile(a.name) || {}).sorte || 'Egal'); return l.length ? esc(l.join(', ')) : 'Sorten' + CHEVRON; })()}</span>` : '';
   const auf = S.artikel.find(a => a.name === k.name);
   const anz = auf && !sorten ? Math.max(1, Math.round(Number(auf.anzahl) || 1)) : 1;
-  const punktLabel = gewaehlt ? `${k.name} von der Liste nehmen` : (sorten ? `Sorte für ${k.name} wählen` : `${k.name} auf die Liste`);
+  // v175: Die ganze Kachel ist der Knopf (kat-tap, liegt über Foto und Name). Rechts der Stift (36 px, Tippziel 44 px); der grüne Haken erscheint nur im gewählten Zustand links daneben.
+  const auswahlSorten = sorten ? sortenAufListe(k.name).map(a => (sorteTeile(a.name) || {}).sorte || 'Egal') : [];
+  const tapLabel = sorten ? `${k.name}: Sorte wählen${auswahlSorten.length ? ' (auf der Liste: ' + auswahlSorten.join(', ') + ')' : ''}` : k.name;
+  const tap = `<button type="button" class="kat-tap" aria-label="${esc(tapLabel)}"${sorten ? ` aria-expanded="${uiSorten === k.id}"` : ` aria-pressed="${gewaehlt ? 'true' : 'false'}"`}></button>`;
   const stift = `<button type="button" class="kat-stift" data-kat-act="bearbeiten" data-kat="${esc(k.id)}" aria-label="${esc(k.name)} bearbeiten" title="Bearbeiten (oder lange drücken)"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button>`;
-  const punkt = `<button type="button" class="kat-btn kat-punkt" aria-label="${esc(punktLabel)}"${sorten && !gewaehlt ? ` aria-expanded="${uiSorten === k.id}"` : ` aria-pressed="${gewaehlt ? 'true' : 'false'}"`}>${gewaehlt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>'}</button>`;
-  const zeile = `<div class="row kat-zeile${klasse}${gewaehlt ? ' gewaehlt' : ''}${sorten ? ' mit-sorten' : ''}${angebotAktiv ? ' mit-angebot' : ''}"${stil} data-kat="${esc(k.id)}">${foto ? '' : phIcon(k.regal, k.name)}${stift}${hinweis}<div class="name"><b>${esc(k.name)}</b></div>${angebotTeil}<span class="kat-gruppe">${anz > 1 ? `<span class="kat-anz" aria-label="${anz} Stück auf der Liste">×${anz}</span>` : ''}${punkt}</span></div>`;
+  const haken = gewaehlt ? '<span class="kat-haken" aria-hidden="true"><svg class="sym" viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg></span>' : '';
+  const zeile = `<div class="row kat-zeile${klasse}${gewaehlt ? ' gewaehlt' : ''}${sorten ? ' mit-sorten' : ''}${angebotAktiv ? ' mit-angebot' : ''}"${stil} data-kat="${esc(k.id)}">${tap}${foto ? '' : phIcon(k.regal, k.name)}${hinweis}<div class="name" aria-hidden="true"><b>${esc(k.name)}</b></div>${angebotTeil}<span class="kat-gruppe">${anz > 1 ? `<span class="kat-anz" aria-label="${anz} Stück auf der Liste">×${anz}</span>` : ''}${haken}${stift}</span></div>`;
   return uiSorten === k.id && sorten ? sortenAufHtml(k.id, zeile, sortenWahlHtml(k)) : zeile;
 }
 const FOTO_ICON = '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -742,7 +776,7 @@ function rowHtml(a, mitSteuerung){
   // v173 (B7/U-H2): die ganze Zeile als echter Knopf (liegt unter Name und Bedienelementen), Enter/Leertaste hakt ab
   const anzText = Math.max(1, Math.round(Number(n) || 1));
   const haupt = `<button type="button" class="row-haupt" data-haupt="${esc(a.id)}" aria-pressed="${a.erledigt ? 'true' : 'false'}" aria-label="${esc(a.name)}${anzText > 1 ? ', ' + anzText + ' Stück' : ''}${a.menge ? ', ' + esc(a.menge) : ''} – im Korb"></button>`;
-  const zeileHtml = `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}"${hint} data-row="${esc(a.id)}">${haupt}${sortePill}${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${bild}<div class="name"><b aria-hidden="true">${esc(sortePill ? basisName : a.name)}</b>${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${(() => { if (a.erledigt) return '<span class="kat-rechts kat-leer"></span>' + (preisTeil ? '<span class="korb-preis">' + preisTeil + '</span>' : ''); /* v173 (B5): Preis im Korb neben dem Namen */ let lpz = letzterPreisVon(a.name); if (lpz == null && hatSorten(basisName)) lpz = letzterPreisVon(gruppenPreisName(basisName)); return lpz != null ? `<span class="kat-preis kat-rechts">${eur(lpz)}</span>` : '<span class="kat-rechts kat-leer"></span>'; })()}${rechts}</div>`;
+  const zeileHtml = `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}${sortePill ? ' mit-sorte' : ''}"${hint} data-row="${esc(a.id)}">${haupt}${sortePill}${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${bild}<div class="name"><b aria-hidden="true">${esc(sortePill ? basisName : a.name)}</b>${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${(() => { if (a.erledigt) return '<span class="kat-rechts kat-leer"></span>' + (preisTeil ? '<span class="korb-preis">' + preisTeil + '</span>' : ''); /* v173 (B5): Preis im Korb neben dem Namen */ let lpz = letzterPreisVon(a.name); if (lpz == null && hatSorten(basisName)) lpz = letzterPreisVon(gruppenPreisName(basisName)); return lpz != null ? `<span class="kat-preis kat-rechts">${eur(lpz)}</span>` : '<span class="kat-rechts kat-leer"></span>'; })()}${rechts}</div>`;
   return sortePill && uiListeSorte === a.id ? sortenAufHtml(a.id, zeileHtml, listeSortenHtml(a)) : zeileHtml;
 }
 function anzahlAendern(id, d){
@@ -999,7 +1033,7 @@ function renderCheck(){
 }
 document.getElementById('auswahlSuche').addEventListener('input', () => { uiSorten = null; uiSorteEingabe = false; renderCheck(); });
 document.getElementById('listen').addEventListener('keydown', e => { if (e.target && e.target.id === 'sorteNeuListe' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const b = document.querySelector('[data-lsorte-ok]'); if (b) b.click(); } if (e.key === 'Escape' && uiListeSorte) { uiListeSorte = null; uiListeEingabe = false; renderAll(); } });
-document.getElementById('checkliste').addEventListener('keydown', e => { if (e.target && (e.target.id === 'edName' || e.target.id === 'edGruppe') && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const sp = document.querySelector('[data-kat-act="speichern"]'); if (sp && document.getElementById('edName').value.trim()) sp.click(); return; } if (e.target && e.target.id === 'sorteNeuText' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sorteEigeneUebernehmen(); } if (e.key === 'Escape' && uiSorten) { uiSorten = null; uiSorteEingabe = false; renderCheck(); } if (e.key === 'Escape' && uiEdit) { const id = uiEdit; uiEdit = null; uiFotoNeu = null; renderCheck(); katStiftFokus(id); } });
+document.getElementById('checkliste').addEventListener('keydown', e => { if (e.target && (e.target.id === 'edName' || e.target.id === 'edGruppe') && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const sp = document.querySelector('[data-kat-act="speichern"]'); if (sp && document.getElementById('edName').value.trim()) sp.click(); return; } if (e.target && e.target.id === 'sorteNeuText' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sorteEigeneUebernehmen(); } if (e.target && e.target.id === 'edSorte' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const b = document.querySelector('[data-kat-act="sorte-dazu"]'); if (b) b.click(); return; } if (e.key === 'Escape' && uiSorten) { uiSorten = null; uiSorteEingabe = false; renderCheck(); } if (e.key === 'Escape' && uiEdit) { const id = uiEdit; uiEdit = null; uiFotoNeu = null; renderCheck(); katStiftFokus(id); } });
 document.getElementById('auswahlSuche').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { const sf = document.getElementById('auswahlSuche'); const treffer = document.querySelectorAll('#checkliste .kat-zeile[data-kat]'); if (treffer.length === 1) { if (!treffer[0].classList.contains('gewaehlt')) treffer[0].click(); if (sf) sf.value = ''; renderCheck(); return; } if (treffer.length === 0) { const b = document.getElementById('neuKatBtn'); if (b) b.click(); } } });
 document.getElementById('auswahlSuche').addEventListener('focus', e => { setTimeout(() => { const k = e.target.closest('.suche-sticky') || e.target; k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350); });
 document.getElementById('checkliste').addEventListener('click', e => {
@@ -1248,6 +1282,7 @@ document.getElementById('checkliste').addEventListener('click', e => {
     const act = wz.dataset.katAct;
     const k = S.katalog.find(x => x.id === wz.dataset.kat);
     if (act === 'bearbeiten' && k) { katFormOeffnen(k.id); return; }
+    if (act === 'sorte-dazu' && k) { formSorteDazu(k); return; } // v175
     if (act === 'abbrechen') { const id = uiEdit; uiEdit = null; uiFotoNeu = null; renderCheck(); katStiftFokus(id); return; }
     if (act === 'foto-weg' && k) { S.eigeneFotos = S.eigeneFotos || {}; S.eigeneFotos[k.name] = ''; uiFotoNeu = null; save(); renderAll(); toast('Foto entfernt'); return; }
     if (act === 'speichern' && k) {
@@ -1256,14 +1291,14 @@ document.getElementById('checkliste').addEventListener('click', e => {
       if (!neuName) return;
       const alt = k.name;
       if (alt !== neuName && sorteTeile(neuName) && !sorteTeile(alt)) { toast('Namen wie „' + sorteTeile(neuName).basis + ' (…)“ sind für Sorten reserviert'); return; } // v173 (A6/C-N1)
-      if (alt !== neuName) { if (protoName(neuName) || (S.katalog || []).some(x => x.name === neuName && x !== k)) { toast('Dieser Name ist nicht erlaubt oder existiert schon'); return; } katUmbenennen(alt, neuName); }
+      if (alt !== neuName) { if (protoName(neuName) || (S.katalog || []).some(x => x.name === neuName && x !== k)) { toast('Dieser Name ist nicht erlaubt oder existiert schon'); return; } katUmbenennen(alt, neuName); sortenBasisUmbenennen(alt, neuName); }
       k.name = neuName; k.regal = neuRegal; const gEl = document.getElementById('edGruppe'); if (gEl) k.gruppe = gEl.value.trim();
       if (alt !== neuName) { S.geloescht = (S.geloescht || []).concat([alt]); }
       S.artikel.forEach(a => { if (a.name === alt) { a.name = neuName; a.regal = neuRegal; } });
       S.eigeneFotos = S.eigeneFotos || {};
       if (alt !== neuName && Object.prototype.hasOwnProperty.call(S.eigeneFotos, alt)) { S.eigeneFotos[neuName] = S.eigeneFotos[alt]; delete S.eigeneFotos[alt]; }
       if (uiFotoNeu && uiFotoNeu.id === k.id) { S.eigeneFotos[neuName] = uiFotoNeu.uri; }
-      uiFotoNeu = null; uiEdit = null; save(); renderAll(); toast('Gespeichert');
+      uiFotoNeu = null; uiEdit = null; uiEditEntwurf = null; save(); renderAll(); toast('Gespeichert');
       return;
     }
     if (act === 'loeschen' && k) {
@@ -1293,38 +1328,32 @@ document.getElementById('checkliste').addEventListener('click', e => {
   if (e.target.closest('[data-sorte-zu]')) { uiSorten = null; uiSorteEingabe = false; uiSortenBearb = false; sortenZuklappen(() => renderCheck()); return; }
   if (e.target.closest('[data-sorten-bearb]')) { uiSortenBearb = !uiSortenBearb; uiSorteEingabe = false; renderCheck(); return; }
   const sw = e.target.closest('[data-sorte-weg]');
-  if (sw) { sorteEntfernen(sw.dataset.sorteWegBasis, sw.dataset.sorteWeg); return; }
+  if (sw) { const imForm = !!sw.closest('.kat-form'); const nach = imForm ? [...document.querySelectorAll('.kat-form [data-sorte-weg]')].indexOf(sw) : -1; sorteEntfernen(sw.dataset.sorteWegBasis, sw.dataset.sorteWeg); if (imForm) { const l = document.querySelectorAll('.kat-form [data-sorte-weg]'); const z = l[Math.min(nach, l.length - 1)] || document.getElementById('edSorte'); if (z) z.focus({ preventScroll: true }); } return; }
   if (e.target.closest('.sorten-wahl')) return;
   const z = e.target.closest('[data-kat]'); if (!z) return;
   if (uiEdit) return;
   const kS = S.katalog.find(x => x.id === z.dataset.kat);
   if (kS && hatSorten(kS.name)) {
-    const drauf = sortenAufListe(kS.name);
-    if (e.target.closest('.kat-punkt') && drauf.length) { const weg = new Set(drauf); const pos = S.artikel.map((a, i) => ({ a, i })).filter(x => weg.has(x.a)); S.artikel = S.artikel.filter(a => !weg.has(a)); uiSorten = null; save(); renderAll(); toastAktion(kS.name + ' von der Liste genommen', 'Rückgängig', () => artikelZurueck(pos)); return; }
-    if (uiSorten === kS.id) { uiSorten = null; uiSorteEingabe = false; uiSortenBearb = false; sortenZuklappen(() => renderCheck()); return; }
-    uiSorten = kS.id; uiSorteEingabe = false; uiSortenBearb = false; uiSortenAnim = true; renderCheck();
+    // v175: Kachel mit Sorten klappt die Sorten-Wahl auf/zu; von der Liste nimmt man eine Sorte durch erneutes Antippen ihres Chips
+    if (uiSorten === kS.id) { uiSorten = null; uiSorteEingabe = false; uiSortenBearb = false; sortenZuklappen(() => { renderCheck(); katPunktFokus(kS.id); }); return; }
+    uiSorten = kS.id; uiSorteEingabe = false; uiSortenBearb = false; uiSortenAnim = true; renderCheck(); katPunktFokus(kS.id);
     setTimeout(() => { const w = document.querySelector('.kachel-auf') || document.querySelector('.sorten-wahl'); if (w) w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 230);
     return;
   }
-  if (e.target.closest('.kat-punkt')) {
-    const kp = S.katalog.find(x => x.id === z.dataset.kat);
-    if (kp) {
-      if (S.artikel.some(a => a.name === kp.name)) { const pos = S.artikel.map((a, i) => ({ a, i })).filter(x => x.a.name === kp.name); S.artikel = S.artikel.filter(a => a.name !== kp.name); save(); renderAll(); katPunktFokus(kp.id); toastAktion(kp.name + ' von der Liste genommen', 'Rückgängig', () => artikelZurueck(pos)); }
-      else { const vor = { laden: S.laden || null, ladenAuto: !!S.ladenAuto }; zuListe(kp.name, kp.regal); save(); renderAll(); katPunktFokus(kp.id); hinzuToast(kp.name, vor); }
-      return;
-    }
-  }
+  // v175: Kachel ohne Sorten schaltet um – antippen setzt auf die Liste (grüner Haken), nochmal antippen nimmt wieder herunter (mit Rückgängig)
   const k = S.katalog.find(x => x.id === z.dataset.kat); if (!k) return;
-  const vorhanden = S.artikel.find(a => a.name === k.name);
+  if (S.artikel.some(a => a.name === k.name)) {
+    const pos = S.artikel.map((a, i) => ({ a, i })).filter(x => x.a.name === k.name);
+    S.artikel = S.artikel.filter(a => a.name !== k.name); save(); renderAll(); katPunktFokus(k.id);
+    toastAktion(k.name + ' von der Liste genommen', 'Rückgängig', () => artikelZurueck(pos));
+    return;
+  }
   const vor = { laden: S.laden || null, ladenAuto: !!S.ladenAuto };
-  if (vorhanden) { vorhanden.anzahl = (Number(vorhanden.anzahl) || 1) + 1; }
-  else zuListe(k.name, k.regal);
+  zuListe(k.name, k.regal);
   flieg(z, document.getElementById('zielListe'), k.name);
   const sfTap = document.getElementById('auswahlSuche'); if (sfTap) sfTap.value = '';
-  save(); renderAll();
-  // v173 (B10/U-M5): Rückmeldung beim Hinzufügen, weitere Tipps zeigen die neue Anzahl
-  if (vorhanden) { const id = vorhanden.id; toastAktion(k.name + ': jetzt ' + vorhanden.anzahl, 'Rückgängig', () => { const a = S.artikel.find(x => x.id === id); if (a && (Number(a.anzahl) || 1) > 1) { a.anzahl = (Number(a.anzahl) || 1) - 1; save(); renderAll(); } }); }
-  else hinzuToast(k.name, vor);
+  save(); renderAll(); katPunktFokus(k.id);
+  hinzuToast(k.name, vor);
 });
 // v173 (B10/U-M5): Hilfen für Rückmeldung und Rückgängig in der Auswahl
 function hinzuToast(name, vor){
@@ -1336,11 +1365,19 @@ function hinzuToast(name, vor){
   });
 }
 function artikelZurueck(pos){ pos.forEach(x => { if (!S.artikel.some(a => a.id === x.a.id)) S.artikel.splice(Math.min(x.i, S.artikel.length), 0, x.a); }); save(); renderAll(); }
-function katPunktFokus(id){ const z = document.querySelector('#checkliste .kat-zeile[data-kat="' + CSS.escape(id) + '"] .kat-punkt'); if (z && document.activeElement === document.body) z.focus({ preventScroll: true }); }
+function katPunktFokus(id){ const z = document.querySelector('#checkliste .kat-zeile[data-kat="' + CSS.escape(id) + '"] .kat-tap'); if (z && document.activeElement === document.body) z.focus({ preventScroll: true }); }
+// v175: Grundartikel mit eigenen Sorten umbenannt – Sorten-Einträge ziehen mit
+function sortenBasisUmbenennen(alt, neu){
+  if (!Array.isArray(S.sortenBasis) || !S.sortenBasis.includes(alt) || Object.prototype.hasOwnProperty.call(SORTEN, neu)) return;
+  S.sortenBasis = S.sortenBasis.map(x => x === alt ? neu : x);
+  const vor = alt + ' (';
+  (S.katalog || []).forEach(x => { if (x.name.startsWith(vor) && x.name.endsWith(')')) { const n = neu + ' (' + x.name.slice(vor.length); if (!S.katalog.some(y => y.name === n)) { S.artikel.forEach(a => { if (a.name === x.name) a.name = n; }); x.name = n; } } });
+  if (S.sortenAus && S.sortenAus[alt]) { S.sortenAus[neu] = S.sortenAus[alt]; delete S.sortenAus[alt]; }
+}
 function katStiftFokus(id){ if (!id) return; const z = document.querySelector('#checkliste .kat-zeile[data-kat="' + CSS.escape(id) + '"] .kat-stift'); if (z) z.focus({ preventScroll: true }); }
 // v173 (B5/E-2): Stift-Formular öffnen (Stift oder langes Drücken)
 function katFormOeffnen(id){
-  uiEdit = id; uiDel = null; uiSorten = null; renderCheck();
+  uiEdit = id; uiEditEntwurf = null; uiDel = null; uiSorten = null; renderCheck();
   setTimeout(() => { const f = document.querySelector('#checkliste .kat-form'); if (f) { f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); const t = document.getElementById('katFormTitel'); if (t) t.focus({ preventScroll: true }); } }, 30);
 }
 (function(){
@@ -1349,7 +1386,7 @@ function katFormOeffnen(id){
   const stopp = () => { if (lang) { clearTimeout(lang.t); lang = null; } };
   liste.addEventListener('pointerdown', e => {
     if (e.button !== undefined && e.button !== 0) return;
-    const z = e.target.closest('.kat-zeile[data-kat]'); if (!z || e.target.closest('button,input,select,.sorten-wahl')) return;
+    const z = e.target.closest('.kat-zeile[data-kat]'); if (!z || e.target.closest('button:not(.kat-tap),input,select,.sorten-wahl')) return;
     stopp();
     lang = { x: e.clientX, y: e.clientY, t: setTimeout(() => { lang = null; gesperrtBis = Date.now() + 900; if (navigator.vibrate) { try { navigator.vibrate(15); } catch (er) {} } katFormOeffnen(z.dataset.kat); }, 550) };
   });

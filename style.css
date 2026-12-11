@@ -1260,3 +1260,60 @@ html body #ausgaben button.aus-alle{width:100%;margin-top:8px}
 @media (prefers-reduced-motion: reduce){html body #ausgaben .aus-kopf .chevron,html body .faellig-karte > summary .chevron{transition:none}}
 /* Pfeil im Sorten-Hinweis zeigt nach oben, solange die Kachel aufgeklappt ist */
 html body .kachel-auf .sorten-hinweis .chevron,html body .kachel-auf .sorte-pill .chevron{transform:rotate(180deg)}
+
+/* ===== v175: Rückmeldungen ===== */
+/* Auswahl-Kachel: die ganze Kachel ist der Knopf (kat-tap); rechts Haken (nur gewählt) + Stift */
+html body #checkliste .kat-zeile > button.kat-tap{position:absolute !important;inset:0 !important;z-index:2 !important;display:block !important;width:auto !important;height:auto !important;min-width:0 !important;min-height:0 !important;max-width:none !important;max-height:none !important;margin:0 !important;padding:0 !important;border:0 !important;border-radius:12px !important;background:transparent !important;box-shadow:none !important;color:inherit !important;cursor:pointer;-webkit-tap-highlight-color:transparent;transform:none !important}
+html body #checkliste .kat-zeile > button.kat-tap::before,html body #checkliste .kat-zeile > button.kat-tap::after{content:none !important}
+html body #checkliste .kat-zeile > button.kat-tap:focus-visible{outline:3px solid #1A6496 !important;outline-offset:-3px !important}
+html[data-theme="dark"] body #checkliste .kat-zeile > button.kat-tap:focus-visible{outline-color:#7CC0F0 !important}
+html body #checkliste .kat-zeile > button.kat-tap:active{background:rgba(20,33,61,.06) !important}
+html body #checkliste .kat-zeile > .name,html body #checkliste .kat-zeile > .sorten-hinweis,html body #checkliste .kat-zeile > .angebot-tag{pointer-events:none}
+html body #checkliste .kat-zeile .kat-gruppe{position:relative !important;z-index:3 !important;margin:0 12px 0 auto !important;gap:8px !important;align-self:center !important}
+html body #checkliste .kat-zeile .kat-gruppe > button.kat-stift{position:relative !important;inset:auto !important;top:auto !important;right:auto !important;box-sizing:border-box !important;width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;max-width:36px !important;max-height:36px !important;margin:0 !important;padding:0 !important;border-radius:999px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;background:#FFFFFF !important;color:#14213D !important;border:1px solid #D3DEEE !important;box-shadow:0 1px 3px rgba(20,33,61,.12) !important;opacity:1 !important;transform:none !important}
+html body #checkliste .kat-zeile .kat-gruppe > button.kat-stift .sym{width:17px !important;height:17px !important;fill:none !important;stroke:currentColor !important;stroke-width:2 !important;stroke-linecap:round !important;stroke-linejoin:round !important}
+html body #checkliste .kat-zeile .kat-gruppe > button.kat-stift::after{content:"" !important;position:absolute !important;inset:-5px !important;width:auto !important;height:auto !important;margin:0 !important;background:none !important;border-radius:999px !important}
+html body #checkliste .kat-zeile .kat-gruppe > button.kat-stift:focus-visible{outline:3px solid #1A6496 !important;outline-offset:2px !important}
+html[data-theme="dark"] body #checkliste .kat-zeile .kat-gruppe > button.kat-stift{background:#2C3A56 !important;color:#FFFFFF !important;border-color:rgba(205,225,250,.6) !important}
+html[data-theme="dark"] body #checkliste .kat-zeile .kat-gruppe > button.kat-stift:focus-visible{outline-color:#7CC0F0 !important}
+html body #checkliste .kat-zeile .kat-haken{flex:none;width:36px;height:36px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:#2EAD62;color:#FFFFFF;box-shadow:0 4px 10px -4px rgba(46,173,98,.7);pointer-events:none}
+html body #checkliste .kat-zeile .kat-haken .sym{width:18px !important;height:18px !important;fill:none !important;stroke:currentColor !important;stroke-width:2.4 !important;stroke-linecap:round !important;stroke-linejoin:round !important}
+/* Artikel mit Sorten: Name oben links, „Sorten ▾“ unten links; Verlauf oben für die Lesbarkeit */
+html body #checkliste .kat-zeile.mit-sorten > .name{top:8px !important;bottom:auto !important;align-self:flex-start !important;justify-content:flex-start !important}
+html body #checkliste .kat-zeile.mit-sorten > .sorten-hinweis{top:auto !important;bottom:8px !important}
+html body #checkliste .kat-zeile.mit-sorten.hat-foto::before{background-image:linear-gradient(to bottom,rgba(10,20,40,.62) 0%,rgba(10,20,40,.28) 40%,rgba(10,20,40,0) 62%),var(--foto,none) !important;background-size:100% 100%,115% auto !important}
+/* Aufgeklappte Sorten: Hintergrund = Fläche der Karte, eine Haarlinie hält Kachel und Sorten als ein Feld zusammen */
+html body .kachel-auf,html[data-theme="dark"] body .kachel-auf{background:transparent !important;box-shadow:inset 0 0 0 1px rgba(20,33,61,.12)}
+html[data-theme="dark"] body .kachel-auf{box-shadow:inset 0 0 0 1px rgba(234,241,255,.16)}
+html body .kachel-auf .sorten-wahl,#checkliste .kachel-auf .sorten-wahl,#listen .kachel-auf .sorten-wahl{padding:10px 14px 12px !important}
+/* Liste: bei „Sorte ▾“ Name (und Preis) oben, die Sorten-Pille unten links */
+html body #listen .row.mit-sorte > .name{top:8px !important}
+html body #listen .row.mit-sorte > button.sorte-pill{top:auto !important;bottom:8px !important}
+html body #listen .row.mit-sorte > .name{max-width:104px !important}
+html body #listen .row.mit-sorte > .kat-preis{top:11px !important;bottom:auto !important}
+html body #listen .row.mit-sorte > button.sorte-pill .sp-text{max-width:150px}
+html body #listen .row.mit-sorte.hat-foto::before{background-image:linear-gradient(to bottom,rgba(10,20,40,.62) 0%,rgba(10,20,40,.28) 40%,rgba(10,20,40,0) 62%),var(--foto,none) !important}
+/* Stift-Formular: Sorten */
+html body .kat-form .kat-form-sorten{display:flex;flex-direction:column;gap:8px}
+html body .kat-form .kat-form-sorten .kat-form-zahl{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:rgba(26,100,150,.12);color:#1A6496;font-size:12px;font-weight:700;text-align:center;line-height:20px}
+html[data-theme="dark"] body .kat-form .kat-form-sorten .kat-form-zahl{background:rgba(124,192,240,.18);color:#9ED0F5}
+html body .kat-form .kat-form-sorten .sorten-chips{display:flex;flex-wrap:wrap;gap:6px}
+html body .kat-form .kat-form-sorten button.sorte-chip.sorte-weg{display:inline-flex !important;align-items:center !important;gap:6px;height:36px !important;min-height:36px !important;max-height:36px !important;width:auto !important;padding:0 6px 0 12px !important;margin:0 !important;border-radius:999px !important;font-size:14px !important;font-weight:600 !important;background:#FFFFFF !important;color:#14213D !important;border:1px solid #D3DEEE !important;box-shadow:none !important;position:relative}
+html body .kat-form .kat-form-sorten button.sorte-chip.sorte-weg::after{content:"" !important;position:absolute !important;inset:-4px 0 !important;background:none !important}
+html[data-theme="dark"] body .kat-form .kat-form-sorten button.sorte-chip.sorte-weg{background:#2C3A56 !important;color:#FFFFFF !important;border-color:rgba(205,225,250,.45) !important}
+html body .kat-form .kat-form-sorten .sorte-x{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:999px;background:rgba(194,38,44,.12);color:#C2262C;font-size:16px;font-weight:800;line-height:1}
+html[data-theme="dark"] body .kat-form .kat-form-sorten .sorte-x{background:rgba(255,140,140,.18);color:#FF9C9C}
+html body .kat-form .kat-form-sorten .kat-form-sorten-leer{font-size:13px;font-weight:400}
+html body .kat-form .kat-form-sorten .sorte-eingabe{display:flex;gap:8px;align-items:stretch}
+html body .kat-form .kat-form-sorten .sorte-eingabe input{flex:1 1 auto;min-width:0}
+html body .kat-form .kat-form-sorten .sorte-eingabe button.kat-btn{flex:none;width:auto !important;max-width:none !important;min-width:0 !important;height:44px !important;min-height:44px !important;max-height:44px !important;padding:0 14px !important;border-radius:12px !important;font-size:14px !important;font-weight:700 !important}
+/* Laden-Liste: ganze Karte ist der Knopf, rechts unten nur ein kleiner Hinweis */
+html body #v-liste .laden-liste .laden-karte[role="button"]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease}
+html body #v-liste .laden-liste .laden-karte[role="button"]:active{transform:scale(.985)}
+html body #v-liste .laden-liste .laden-karte[role="button"]:focus-visible{outline:3px solid #1A6496 !important;outline-offset:2px !important}
+html[data-theme="dark"] body #v-liste .laden-liste .laden-karte[role="button"]:focus-visible{outline-color:#7CC0F0 !important}
+html body #v-liste .laden-liste .laden-start{position:absolute;right:10px;bottom:8px;z-index:2;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.9);color:#1A6496;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(20,33,61,.16);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+html[data-theme="dark"] body #v-liste .laden-liste .laden-start{background:rgba(16,27,50,.88);color:#9ED0F5;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+@media (prefers-reduced-motion: reduce){html body #v-liste .laden-liste .laden-karte[role="button"]{transition:none}}
+/* Formular-Elemente beim Fokussieren nicht unter Kopfzeile + Regal-Leiste bzw. Reiterleiste verstecken */
+html body .kat-form input,html body .kat-form select,html body .kat-form button{scroll-margin-top:140px;scroll-margin-bottom:120px}
