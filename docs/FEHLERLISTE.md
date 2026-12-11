@@ -86,3 +86,6 @@ Status: **bestätigt** = im Code und/oder im Test nachgewiesen. **offen** = nur 
 
 ## v173
 - Neue Nutzer starten ohne fremde Einkäufe/Bons. Katalog, Startpreise pro Artikel und Start-Vorauswahl bleiben (bis 2 eigene Einkäufe).
+
+## v174
+- 45 fehlende Produktbilder mit KI (Figma) erzeugt und eingesetzt. Test: jeder Katalog-Artikel hat ein Bild.

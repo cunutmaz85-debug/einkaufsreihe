@@ -170,6 +170,8 @@ with sync_playwright() as p:
     pruefe("Eigenes Foto wandert beim Umbenennen mit", r == [True, True], str(r))
 
     # --- v173: Neuer Nutzer ohne fremde Einkäufe, mit Katalog, Startpreisen und Vorauswahl ---
+    r = pg.evaluate("() => S.katalog.filter(k => !FOTO(k) && !/^Test/.test(k.name)).map(k => k.name)")
+    pruefe("v174: Jeder Katalog-Artikel hat ein Bild", r == [], str(r))
     pg.evaluate("() => localStorage.clear()"); pg.reload(); pg.wait_for_timeout(3000)
     r = pg.evaluate("() => [S.einkaeufe.length, S.katalog.length > 200, letzterPreisVon('Bananen') > 0, vorwahlKandidaten().length >= 8, JSON.stringify(S.einkaeufe).includes('bon2026')]")
     pruefe("Neuer Nutzer: keine Einkäufe, voller Katalog, Startpreise, Vorauswahl", r == [0, True, True, True, False], str(r))
