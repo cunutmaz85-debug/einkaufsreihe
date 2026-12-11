@@ -1,4 +1,4 @@
-const CACHE = 'einkauf-v174';
+const CACHE = 'einkauf-v175';
 // v173 (A9): Bilder liegen in einem eigenen Cache, der Versionswechsel überlebt (Dateinamen sind Prüfsummen).
 const BILDER = 'einkauf-bilder';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest'];
