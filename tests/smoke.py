@@ -188,5 +188,8 @@ with sync_playwright() as p:
 
     b.close()
 
+sw = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw.js"), encoding="utf8").read()
+pruefe("v178: Bilder-Cache bleibt bei neuer Version", "k !== BILDER" in sw and "caches.open(BILDER)" in sw)
+
 print(f"\n{sum(ergebnis)} von {len(ergebnis)} Prüfungen bestanden")
 sys.exit(0 if all(ergebnis) else 1)

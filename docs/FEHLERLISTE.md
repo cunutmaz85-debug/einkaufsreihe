@@ -100,3 +100,6 @@ Status: **bestätigt** = im Code und/oder im Test nachgewiesen. **offen** = nur 
 
 ## v177
 - Fehler: Gelöschte Artikel kamen nach Neustart zurück, wenn sie umbenannt wurden (z. B. Banane, Birne, Ei). Behoben mit Test.
+
+## v178
+- Bilder bleiben bei neuen Versionen im Offline-Speicher (kein erneutes Laden von über 500 Bildern nach jedem Update).
