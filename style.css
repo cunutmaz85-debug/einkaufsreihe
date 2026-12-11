@@ -1317,3 +1317,7 @@ html[data-theme="dark"] body #v-liste .laden-liste .laden-start{background:rgba(
 @media (prefers-reduced-motion: reduce){html body #v-liste .laden-liste .laden-karte[role="button"]{transition:none}}
 /* Formular-Elemente beim Fokussieren nicht unter Kopfzeile + Regal-Leiste bzw. Reiterleiste verstecken */
 html body .kat-form input,html body .kat-form select,html body .kat-form button{scroll-margin-top:140px;scroll-margin-bottom:120px}
+/* v176: „Einkauf starten ›“ in der Laden-Liste nur als Text, keine Knopf-Optik (die ganze Karte ist der Knopf) */
+html body #v-liste .laden-liste .laden-karte{position:relative}
+html body #v-liste .laden-liste .laden-karte::after{content:"";position:absolute;right:0;bottom:0;width:60%;height:60%;z-index:1;pointer-events:none;border-bottom-right-radius:inherit;background:radial-gradient(ellipse at 100% 100%,rgba(10,20,40,.55) 0%,rgba(10,20,40,.25) 45%,rgba(10,20,40,0) 75%)}
+html body #v-liste .laden-liste .laden-start,html[data-theme="dark"] body #v-liste .laden-liste .laden-start{right:16px;bottom:12px;height:auto;padding:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:#fff;font-size:14px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.55)}
