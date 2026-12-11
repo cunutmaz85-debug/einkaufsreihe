@@ -449,7 +449,7 @@ function katRowHtml(k, gewaehlt){
   const ang = (S.angebote || {})[k.name];
   const angebotAktiv = angebotGueltig(ang);
   const angebotTeil = angebotAktiv ? (() => { const diff = lp ? (ang.preis - lp) / lp * 100 : null; return `<span class="angebot-tag">Angebot ${eur(ang.preis)}${diff != null ? ' · ' + pct(diff) : ''}</span>`; })() : '';
-  return `<div class="row kat-zeile${klasse}${gewaehlt ? ' gewaehlt' : ''}"${stil} data-kat="${esc(k.id)}">${foto ? '' : phIcon(k.regal)}<div class="name"><b>${esc(k.name)}</b></div>${angebotTeil}<span class="kat-gruppe">${angebotAktiv ? '<span class="kat-rechts kat-leer"></span>' : lp != null ? `<span class="kat-preis kat-rechts">${eur(lp)}${preisPfeil(k.name)}</span>` : '<span class="kat-rechts kat-leer"></span>'}<span class="kat-werkzeug"><button class="kat-btn" style="border-radius:999px!important" data-kat-act="bearbeiten" data-kat="${esc(k.id)}" aria-label="bearbeiten"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button><button class="kat-btn${loeschOffen ? ' warn' : ''}" style="border-radius:999px!important" data-kat-act="loeschen" data-kat="${esc(k.id)}" aria-label="löschen">${loeschOffen ? 'Sicher?' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'}</button></span><span class="kat-punkt">${gewaehlt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>'}</span></span></div>`;
+  return `<div class="row kat-zeile${klasse}${gewaehlt ? ' gewaehlt' : ''}"${stil} data-kat="${esc(k.id)}">${foto ? '' : phIcon(k.regal)}<div class="name"><b>${esc(k.name)}</b></div>${angebotTeil}<span class="kat-gruppe">${angebotAktiv ? '<span class="kat-rechts kat-leer"></span>' : lp != null ? `<span class="kat-preis kat-rechts">${preisPfeil(k.name) ? `<span class="kat-prozent">${preisPfeil(k.name)}</span>` : ''}${eur(lp)}</span>` : '<span class="kat-rechts kat-leer"></span>'}<span class="kat-werkzeug"><button class="kat-btn" style="border-radius:999px!important" data-kat-act="bearbeiten" data-kat="${esc(k.id)}" aria-label="bearbeiten"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button><button class="kat-btn${loeschOffen ? ' warn' : ''}" style="border-radius:999px!important" data-kat-act="loeschen" data-kat="${esc(k.id)}" aria-label="löschen">${loeschOffen ? 'Sicher?' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'}</button></span><span class="kat-punkt">${gewaehlt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>'}</span></span></div>`;
 }
 const BILDER = [
   [/banane/i,'🍌'],[/tomate/i,'🍅'],[/gurke/i,'🥒'],[/paprika/i,'🫑'],[/karotte|möhre/i,'🥕'],[/zwiebel/i,'🧅'],[/kartoffel/i,'🥔'],
@@ -625,7 +625,7 @@ function renderPreise(){
     const info = auswahlPreisInfo(n);
     const aend = info.aenderung ? info.aenderung.prozent : null;
     const cls = aend == null ? '' : aend > 0 ? 'up' : aend < 0 ? 'down' : '';
-    zeilen.push(`<tr class="prow" data-preis-art="${esc(n)}"><td><b>${esc(n)}</b>${info.wartet ? `<div class="muted" style="font-size:12px">Bon zuletzt ${eur(info.wartet.preis)} · wartet auf 2. Bon</div>` : ''}</td><td class="r"><b>${eur(info.preis)}</b></td><td class="r ${cls}">${aend == null ? '–' : pct(aend)}</td></tr>`);
+    zeilen.push(`<tr class="prow" data-preis-art="${esc(n)}" style="cursor:pointer" aria-expanded="${uiPreisAuf === n}"><td><span class="muted" aria-hidden="true" style="display:inline-block;width:14px">${uiPreisAuf === n ? '▾' : '▸'}</span><b>${esc(n)}</b>${info.wartet ? `<div class="muted" style="font-size:12px">Bon zuletzt ${eur(info.wartet.preis)} · wartet auf 2. Bon</div>` : ''}</td><td class="r"><b>${eur(info.preis)}</b></td><td class="r ${cls}">${aend == null ? '–' : pct(aend)}</td></tr>`);
     if (uiPreisAuf === n) {
       const eintraege = p.slice().sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
       const detail = eintraege.map(q => {
@@ -638,7 +638,7 @@ function renderPreise(){
       const ae = info.aenderung ? `Preis in der Auswahl: ${eur(info.preis)} seit ${esc(info.datum || '')} (vorher ${eur(info.aenderung.von)}, ${pct(info.aenderung.prozent)}).` : `Preis in der Auswahl: ${eur(info.preis)}.`;
       zeilen.push(`<tr class="pdetail"><td colspan="3"><div class="muted" style="margin:4px 0 6px">${ae} Ein Bon ändert diesen Preis erst, wenn zwei Bons hintereinander denselben neuen Preis zeigen.</div><div class="muted" style="margin:4px 0 6px">${eintraege.length} erkannte Einträge. Veränderung je Bon-Name.</div>${detail}</td></tr>`);
     }
-    if (varianten) {
+    if (varianten && uiPreisAuf === n) {
       keys.forEach(k => {
         const g = gruppen[k].slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || ''));
         const l = g[g.length - 1]; const v = g.length > 1 ? g[g.length - 2] : null;
@@ -925,7 +925,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v170';
+const APP_VERSION = 'v171';
 // Bildschirm bleibt an, solange ein Einkauf läuft und Artikel offen sind (falls der Browser es kann)
 let wachSperre = null;
 async function wachHalten(){

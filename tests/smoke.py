@@ -150,6 +150,16 @@ with sync_playwright() as p:
     r = pg.evaluate("() => { S.artikel = []; const r = sprachTextVerarbeiten('Butter, Bananen und Quatschwort'); return [r.dazu, r.unbekannt]; }")
     pruefe("Spracheingabe zerlegt und ordnet zu", r == [["Butter", "Bananen"], ["Quatschwort"]], str(r))
 
+    # --- v171: Prozentfeld über dem Preis, Preisliste eingeklappt ---
+    r = pg.evaluate("""() => { S.ui.tab = 'check'; S.preise['Butter'] = [{datum:'2026-11-01',preis:2.0,bon:'B'},{datum:'2026-11-10',preis:2.29,bon:'B'},{datum:'2026-11-20',preis:2.29,bon:'B'}]; renderAll();
+      const f = document.getElementById('auswahlSuche'); f.value = 'Butter'; f.dispatchEvent(new Event('input', { bubbles: true }));
+      const pr = document.querySelector('.kat-zeile .kat-prozent'); if (!pr) return null; const row = pr.closest('.kat-zeile').getBoundingClientRect(); const p = pr.parentElement.getBoundingClientRect(); const q = pr.getBoundingClientRect();
+      return [Math.round(q.top - row.top), Math.round(row.bottom - p.bottom)]; }""")
+    pruefe("Prozentfeld über dem Preis, gleicher Abstand oben wie unten", r is not None and abs(r[0] - r[1]) <= 1, str(r))
+    r = pg.evaluate("""() => { S.ui.tab = 'preise'; uiPreisAuf = null; renderPreise(); const zu = document.querySelectorAll('#preisliste tr').length;
+      const z = document.querySelector('#preisliste [data-preis-art]'); z.click(); const auf = document.querySelectorAll('#preisliste tr').length; return [zu, auf]; }""")
+    pruefe("Preisliste eingeklappt, öffnet beim Antippen", r[1] > r[0], str(r))
+
     b.close()
 
 print(f"\n{sum(ergebnis)} von {len(ergebnis)} Prüfungen bestanden")
