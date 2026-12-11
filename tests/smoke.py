@@ -114,7 +114,7 @@ with sync_playwright() as p:
     pruefe("Preisfeld beim Abhaken ohne Preis", pg.evaluate("() => !!document.querySelector('#listen [data-preis-input]')"))
 
     # --- v168: Entscheidungen vom 11.12. ---
-    pg.evaluate("() => { S.aktiv = false; S.artikel = []; const k = S.katalog.find(x => x.name === 'Bananen'); zuListe(k.name, k.regal); S.ui.tab = 'liste'; save(); renderAll(); }")
+    pg.evaluate("() => { S.aktiv = false; S.artikel = []; const k = S.katalog.find(x => x.name === 'Banane'); zuListe(k.name, k.regal); S.ui.tab = 'liste'; save(); renderAll(); }")
     pruefe("Angetippter Artikel steht sofort auf der Liste", pg.evaluate("() => S.aktiv && document.querySelectorAll('#listen [data-row]').length >= 1"))
     r = pg.evaluate("""() => { const vorher = S.einkaeufe.length; S.artikel = []; const k = S.katalog.find(x => x.name === 'Butter'); zuListe(k.name, k.regal); S.artikel[0].erledigt = true; abschliessen();
       const nachAbschluss = S.einkaeufe.length;
@@ -148,7 +148,7 @@ with sync_playwright() as p:
       const t = teuerung(90); S.preise = alt; return t; }""")
     pruefe("Persönliche Teuerung (+10 %)", r["n"] == 3 and abs(r["prozent"] - 10) < 0.01, str(r))
     r = pg.evaluate("() => { S.artikel = []; const r = sprachTextVerarbeiten('Butter, Bananen und Quatschwort'); return [r.dazu, r.unbekannt]; }")
-    pruefe("Spracheingabe zerlegt und ordnet zu", r == [["Butter", "Bananen"], ["Quatschwort"]], str(r))
+    pruefe("Spracheingabe zerlegt und ordnet zu", r == [["Butter", "Banane"], ["Quatschwort"]], str(r))
 
     # --- v171: Prozentfeld über dem Preis, Preisliste eingeklappt ---
     r = pg.evaluate("""() => { S.ui.tab = 'check'; S.preise['Butter'] = [{datum:'2026-11-01',preis:2.0,bon:'B'},{datum:'2026-11-10',preis:2.29,bon:'B'},{datum:'2026-11-20',preis:2.29,bon:'B'}]; renderAll();
@@ -177,7 +177,9 @@ with sync_playwright() as p:
       const e = S.einkaeufe.find(x => x.id === 'tbf'); const ok = e.bonFoto.startsWith('data:image/jpeg'); S.einkaeufe = S.einkaeufe.filter(x => x.id !== 'tbf'); save(); return [n >= 1, ok]; }""", BILD)
     pruefe("v175: Bon-Foto wird ins Gerät übernommen", r == [True, True], str(r))
     pg.evaluate("() => localStorage.clear()"); pg.reload(); pg.wait_for_timeout(3000)
-    r = pg.evaluate("() => [S.einkaeufe.length, S.katalog.length > 200, letzterPreisVon('Bananen') > 0, vorwahlKandidaten().length >= 8, JSON.stringify(S.einkaeufe).includes('bon2026')]")
+    r = pg.evaluate("() => ['Bananen','Zitronen','Äpfel','Eier','Kekse'].filter(n => S.katalog.some(k => k.name === n)).concat(['Banane','Zitrone','Apfel','Ei','Keks'].filter(n => !S.katalog.some(k => k.name === n)))")
+    pruefe("v176: Namen in Einzahl", r == [], str(r))
+    r = pg.evaluate("() => [S.einkaeufe.length, S.katalog.length > 200, letzterPreisVon('Banane') > 0, vorwahlKandidaten().length >= 8, JSON.stringify(S.einkaeufe).includes('bon2026')]")
     pruefe("Neuer Nutzer: keine Einkäufe, voller Katalog, Startpreise, Vorauswahl", r == [0, True, True, True, False], str(r))
 
     b.close()

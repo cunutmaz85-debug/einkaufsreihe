@@ -43,3 +43,6 @@ Diese Antworten gelten für alle Runden. Das Team setzt sie um und fragt nicht e
 
 **Arbeitsweise**
 - Fragen an die Inhaberin/den Inhaber immer als Auswahl zum Anklicken mit Vorschlägen, in Blöcken hintereinander.
+
+- **Artikelnamen (11.12.2026):** immer Einzahl (Banane, Apfel, Zitrone, Ei). Sammelbegriffe ohne sinnvolle Einzahl bleiben (Nudeln, Haferflocken, Linsen, Bohnen, Kichererbsen, Chips, Gummibärchen, Gewürze, Kräuter, Taschentücher, Cornflakes).
+- **Alle bisherigen Einkäufe:** Lidl.

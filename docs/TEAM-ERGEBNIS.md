@@ -99,3 +99,8 @@ behoben werden. Die Fehlerquelle liegt in der Übergabe, nicht im Anzeigen.
 
 ## v175
 - Bon-Fotos werden beim Start aus den öffentlichen Dateien ins Gerät übernommen. Danach können images/e3b7511acce2.jpg und images/a26b1d4b6201.jpg entfernt werden.
+
+## v176
+- Artikelnamen einheitlich in Einzahl (38 Umbenennungen, Preise/Fotos/Verlauf wandern mit).
+- Alle bisherigen Einkäufe auf Laden Lidl gesetzt.
+- Öffentliche Bon-Fotos entfernt (liegen jetzt nur auf dem Gerät).
