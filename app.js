@@ -192,7 +192,8 @@ function katalogErgaenzen(d){
   d.katalog.forEach(k => { if (!k.id) k.id = 'neu-' + k.name; });
   return d;
 }
-function load(){ return katalogBereinigen(katalogErgaenzen(umbenennen(bonsEinpflegen(regaleNormalisieren(loadRoh()))))); }
+function load(){ const d = katalogBereinigenUndAktiv(katalogBereinigen(katalogErgaenzen(umbenennen(bonsEinpflegen(regaleNormalisieren(loadRoh())))))); return d; }
+function katalogBereinigenUndAktiv(d){ if (!d.aktiv && (d.artikel || []).length) d.aktiv = true; return d; }
 function loadRoh(){
   try {
     const r = localStorage.getItem(KEY);
@@ -378,11 +379,11 @@ function renderListe(){
   const offen = reihenfolgeSortieren(S.artikel.filter(a => !a.erledigt));
   const erledigt = S.artikel.filter(a => a.erledigt);
   let html = '';
-  if (S.aktiv) {
+  if (S.aktiv || S.artikel.length) {
     if (offen.length) html += `<div class="regal"><span>Auf deiner Liste</span><span>${offen.length}</span></div><div class="card" style="padding:4px 16px">${offen.map(a => rowHtml(a, true)).join('')}</div>`;
     if (erledigt.length) html += `<div class="regal"><span>Im Korb</span><span>${erledigt.length}</span></div><div class="card" style="padding:4px 16px">${erledigt.map(a => { const k = (S.katalog || []).find(x => x.name === a.name); return k ? katRowHtml(k, true).replace('kat-zeile', 'kat-zeile korb').replace(/<button[^>]*data-kat-act=\"bearbeiten\"[^>]*>.*?<\/button>/, '') : rowHtml(a, false); }).join('')}</div>`;
   }
-  document.getElementById('startSlot').innerHTML = (uiEinstOffen ? einstellungenHtml() : '') + (S.laden ? `<div class="card laden-karte"><img class="laden-bild" src="${LADEN_BILDER[S.laden] || LADEN_BILDER.Allgemein}" alt="${esc(S.laden)}"><div class="laden-fuss"><span class="laden-label">${esc(S.laden)} · Einkauf läuft</span></div></div>` : ladenKartenHtml());
+  document.getElementById('startSlot').innerHTML = (uiEinstOffen ? einstellungenHtml() : '') + (S.laden ? `<div class="laden-mini"><img class="laden-mini-bild" src="${LADEN_BILDER[S.laden] || LADEN_BILDER.Allgemein}" alt=""><span class="laden-mini-text"><b>${esc(S.laden)}</b> · Einkauf läuft</span><button class="laden-abbrechen${uiAbbrechenFrage ? ' warn' : ''}" id="einkaufAbbrechen" style="border-radius:999px!important">${uiAbbrechenFrage ? 'Wirklich abbrechen?' : 'Einkauf abbrechen'}</button></div>` : ladenKartenHtml());
   { const vs = document.getElementById('vorwahlSlot'); if (vs) vs.innerHTML = S.laden ? startKarte() : ''; }
   lkZeichnen();
   document.getElementById('listen').innerHTML = html;
@@ -702,6 +703,15 @@ function renderUeber(){
 }
 
 // ---------- Abschluss ----------
+let uiAbbrechenFrage = false;
+// Einkauf abbrechen: Laden zurücksetzen, nichts speichern. Artikel bleiben auf der Liste, Korb wird zurückgelegt.
+function einkaufAbbrechen(){
+  const vorher = JSON.parse(JSON.stringify({ artikel: S.artikel || [], laden: S.laden || null, reiheAktuell: S.reiheAktuell || [], vorwahlAus: S.vorwahlAus || [] }));
+  S.artikel.forEach(a => { a.erledigt = false; });
+  S.laden = null; uiVorwahlOffen = false; S.vorwahlAus = []; S.reiheAktuell = []; uiAbbrechenFrage = false;
+  save(); renderAll();
+  toastAktion('Einkauf abgebrochen, deine Liste bleibt', 'Rückgängig', () => { Object.assign(S, vorher); save(); renderAll(); });
+}
 function abschliessen(){
   const vorher = JSON.parse(JSON.stringify({ artikel: S.artikel || [], einkaeufe: S.einkaeufe || [], laden: S.laden || null, reiheAktuell: S.reiheAktuell || [], reiheProLaden: S.reiheProLaden || {} }));
   const laden = S.laden || null;
@@ -781,6 +791,7 @@ function zuListe(name, regal){
   let pos = 0;
   for (let i = S.artikel.length - 1; i >= 0; i--) { if (regalIndex(S.artikel[i].regal) <= idx) { pos = i + 1; break; } }
   S.artikel.splice(pos, 0, neu);
+  S.aktiv = true;
   return true;
 }
 function zuKatalog(name){
@@ -874,7 +885,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v166';
+const APP_VERSION = 'v167';
 function renderAll(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
@@ -1938,6 +1949,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('#listenVerw')) { uiVerwOffen = !uiVerwOffen; renderAll(); return; }
   const lb = e.target.closest('[data-laden]'); if (lb) { S.laden = lb.dataset.laden; uiVorwahlOffen = true; S.ui.tab = 'check'; save(); renderAll(); return; }
   if (e.target.closest('#vorwahlAbbrechen')) { S.laden = null; uiVorwahlOffen = false; S.vorwahlAus = []; S.ui.tab = 'liste'; save(); renderAll(); toast('Vorauswahl geschlossen'); return; }
+  if (e.target.closest('#einkaufAbbrechen')) { if (!uiAbbrechenFrage) { uiAbbrechenFrage = true; renderAll(); setTimeout(() => { if (uiAbbrechenFrage) { uiAbbrechenFrage = false; renderAll(); } }, 4000); return; } einkaufAbbrechen(); return; }
   if (e.target.closest('#einkaufStarten')) { uiVorwahlOffen = true; renderAll(); return; }
   if (e.target.closest('#einkaufUebernehmen')) {
     uiVorwahlOffen = false;

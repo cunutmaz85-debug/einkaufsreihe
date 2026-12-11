@@ -935,3 +935,12 @@ html[data-theme="dark"] .sorte-chip.sorte-neu{background:transparent}
 html body .kat-zeile:not(.hat-foto)::before{background:linear-gradient(90deg,#EEF3FA 0%,#E2EAF5 100%) !important}
 html[data-theme="dark"] body .kat-zeile:not(.hat-foto)::before{background:linear-gradient(90deg,#2A3A5C 0%,#34456A 100%) !important}
 html body .kat-zeile:not(.hat-foto) .ph-icon{left:auto !important;right:auto !important;left:44% !important;font-size:38px !important;opacity:.95 !important}
+
+/* v167: kleines Laden-Banner statt großem Bild, Artikel stehen direkt darunter */
+html body .laden-mini{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:6px 14px 6px 6px;border-radius:999px;background:var(--card,#F7F9FC);border:1px solid rgba(20,33,61,.10);box-shadow:0 2px 8px rgba(20,33,61,.08);width:max-content;max-width:100%}
+html body .laden-mini-bild{width:34px;height:34px;border-radius:999px;object-fit:cover;object-position:50% 18%;flex:none}
+html body .laden-mini-text{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme="dark"] body .laden-mini{background:#22304D;border-color:rgba(150,185,240,.25);color:#FFFFFF}
+html body .laden-abbrechen{margin-left:6px;padding:6px 12px !important;min-height:32px;font-size:13px !important;font-weight:600;background:transparent !important;border:1px solid rgba(20,33,61,.25) !important;color:inherit !important;white-space:nowrap}
+html body .laden-abbrechen.warn{background:#E5484D !important;border-color:transparent !important;color:#FFFFFF !important}
+html[data-theme="dark"] body .laden-abbrechen{border-color:rgba(150,185,240,.4) !important}
