@@ -13,6 +13,15 @@ Object.assign(NEU_FOTOS, {"Tomatenmark": "images/833e541b62d6.jpg", "Tomatensauc
 const STD_REGALE = ['Obst','Gemüse','Brot & Backwaren','Trockenware','Eier','Milchprodukte','Käse & Aufschnitt','Fleisch & Fisch','Tiefkühl','Getränke','Drogerie & Haushalt'];
 const KEY = 'einkauf.v1';
 let S;
+const PROTO_NAMEN = ['__proto__','constructor','prototype','tostring','valueof','hasownproperty','isprototypeof','propertyisenumerable','tolocalestring'];
+function protoName(n){ return PROTO_NAMEN.includes(String(n || '').trim().toLowerCase()); }
+// Feldprüfung: nur bekannte Felder mit passendem Typ werden übernommen
+const FELD_ARRAY = ['artikel','katalog','einkaeufe','listen','regale','geloescht','vorwahlAus','filialen'];
+const FELD_OBJ = ['preise','filialPreise','eigeneFotos','angebote','zuordnung','reiheProLaden','synGelernt','ui','lieblingeZu'];
+const FELD_STR = ['listenId','listenName','standort','ladenModus'];
+const FELD_BOOL = ['aktiv','wiederherV1'];
+const FELD_ANY = ['laden','budget','reiheAktuell','migriert','importiert'];
+function typSauber(d){ if (!d || typeof d !== 'object' || Array.isArray(d)) return {}; Object.keys(d).forEach(k => { const v = d[k]; let ok = false; if (FELD_ARRAY.includes(k)) ok = Array.isArray(v); else if (FELD_OBJ.includes(k)) ok = !!v && typeof v === 'object' && !Array.isArray(v); else if (FELD_STR.includes(k)) ok = typeof v === 'string'; else if (FELD_BOOL.includes(k)) ok = typeof v === 'boolean'; else if (FELD_ANY.includes(k)) ok = v === null || ['string','number','object'].includes(typeof v); if (!ok) delete d[k]; }); return d; }
 function leer(){ return { regale: STD_REGALE.slice(), artikel: [], listenId: 'l1', listenName: 'Einkauf', listen: [], angebote: {}, katalog: [], geloescht: [], wiederherV1: true, aktiv: false, einkaeufe: [], preise: {}, ui: { tab: 'liste' } }; }
 
 // Preise vom Lidl-Kassenbon 24.11.2026 (Denzlingen) als Startwerte
@@ -107,7 +116,8 @@ function bonAehnlich(a, b){
   const nb = new Set(b.positionen.map(q => (q.bon || q.name || '').toLowerCase()));
   if (!na.size || !nb.size) return false;
   let gemeinsam = 0; na.forEach(x => { if (nb.has(x)) gemeinsam++; });
-  if (a.summe == null || b.summe == null || a.summe !== b.summe) return false;
+  const sa = a.summe != null ? Number(a.summe) : einkaufSumme(a); const sb = b.summe != null ? Number(b.summe) : einkaufSumme(b);
+  if (Math.abs(sa - sb) > 0.01) return false;
   return gemeinsam / Math.max(na.size, nb.size) >= 0.6;
 }
 const SORTIMENT_NEU = [["Äpfel", "Obst", ["Apfel", "Äpfel Sorte", "Braeburn", "Gala", "Elstar"]], ["Bananen", "Obst", ["Banane", "Fairtrade Banane", "Bio Banane", "XXX-Fairtrade Banane"]], ["Birnen", "Obst", ["Birne", "Birnen Rocha", "Williams"]], ["Orangen", "Obst", ["Orange", "Bio Orangen", "Navel"]], ["Mandarinen", "Obst", ["Mandarine", "Clementinen", "Clementine"]], ["Zitronen", "Obst", ["Zitrone", "Zitronen Bio", "Zitrone Bio"]], ["Limetten", "Obst", ["Limette", "Limone"]], ["Grapefruit", "Obst", ["Grapefruit", "Pink Grapefruit"]], ["Kiwi", "Obst", ["Kiwi gold", "Kiwi Gold 3er", "Kiwi"]], ["Trauben", "Obst", ["Weintrauben", "Tafeltrauben", "Trauben kernlos"]], ["Erdbeeren", "Obst", ["Erdbeere", "Erdbeeren Schale"]], ["Heidelbeeren", "Obst", ["Heidelbeere", "Blaubeeren"]], ["Himbeeren", "Obst", ["Himbeere"]], ["Brombeeren", "Obst", ["Brombeere"]], ["Melone", "Obst", ["Wassermelone", "Honigmelone", "Galia"]], ["Ananas", "Obst", ["Ananas", "Ananas Stück"]], ["Mango", "Obst", ["Mango"]], ["Avocado", "Obst", ["Avocado", "Avocado vorger.", "Avocado reif"]], ["Pflaumen", "Obst", ["Pflaume", "Zwetschgen", "Zwetschen"]], ["Pfirsich", "Obst", ["Pfirsich", "Nektarine", "Nektarinen"]], ["Kirschen", "Obst", ["Kirsche", "Süßkirschen"]], ["Gurke", "Gemüse", ["Salatgurke", "Gurken", "Bio Gurken", "Minigurke"]], ["Tomaten", "Gemüse", ["Tomate", "Strauchtomaten", "Bio Strauchtomaten", "Tomaten Strauch", "Cherrytomaten", "Rispentomaten"]], ["Paprika", "Gemüse", ["Paprika rot", "Paprika gelb", "Snackpaprika"]], ["Karotten", "Gemüse", ["Möhren", "Bio Möhren", "Mohrrüben"]], ["Zwiebeln", "Gemüse", ["Zwiebel", "rote Zwiebeln", "Gemüsezwiebeln"]], ["Knoblauch", "Gemüse", ["Knoblauchzehe", "Knoblauch"]], ["Kartoffeln", "Gemüse", ["Kartoffel", "Speisekartoffeln", "Drillinge", "Pellkartoffeln"]], ["Süßkartoffeln", "Gemüse", ["Süßkartoffel", "Batate"]], ["Zucchini", "Gemüse", ["Zucchini", "Bio Zucchini", "Zuchini"]], ["Aubergine", "Gemüse", ["Auberginen", "Auberginen 4x"]], ["Brokkoli", "Gemüse", ["Brokkoli Grün", "Brokkoli", "Broccoli"]], ["Blumenkohl", "Gemüse", ["Blumenkohl"]], ["Kohlrabi", "Gemüse", ["Kohlrabi", "Bio Kohlrabi"]], ["Weißkohl", "Gemüse", ["Weißkohl", "Weisskohl", "Spitzkohl"]], ["Rotkohl", "Gemüse", ["Rotkohl", "Rotkraut"]], ["Rosenkohl", "Gemüse", ["Rosenkohl"]], ["Spinat", "Gemüse", ["Blattspinat", "frischer Spinat"]], ["Feldsalat", "Gemüse", ["Feldsalat", "Rapunzel"]], ["Salat", "Gemüse", ["Römersalat", "Kopfsalat", "Eisbergsalat", "Salatherz", "Salat"]], ["Rucola", "Gemüse", ["Rucola", "Rauke"]], ["Lauch", "Gemüse", ["Porree", "Lauch", "Stangenlauch"]], ["Sellerie", "Gemüse", ["Stangensellerie", "Knollensellerie", "Sellerie"]], ["Radieschen", "Gemüse", ["Radieschen", "Radiesschen"]], ["Champignons", "Gemüse", ["Champignons", "Champignon braun", "Pilze"]], ["Spargel", "Gemüse", ["Spargel", "grüner Spargel", "weißer Spargel"]], ["Ingwer", "Gemüse", ["Ingwer", "Ingwerwurzel"]], ["Chili", "Gemüse", ["Chilischoten", "Chili", "Peperoni"]], ["Frühlingszwiebeln", "Gemüse", ["Lauchzwiebeln", "Frühlingszwiebel"]], ["Kräuter", "Gemüse", ["Petersilie", "Schnittlauch", "Basilikum", "Dill", "Koriander", "Minze", "Kräuter frisch"]], ["Mais", "Gemüse", ["Maiskolben"]], ["Fenchel", "Gemüse", ["Fenchel"]], ["Mangold", "Gemüse", ["Mangold"]], ["Kürbis", "Gemüse", ["Hokkaido", "Kürbis"]], ["Brot", "Brot & Backwaren", ["Bauernbrot", "Brot Biol. Sau", "Brot Bauernkru", "Mischbrot"]], ["Vollkornbrot", "Brot & Backwaren", ["Vollkorn", "Körnerbrot", "Vollkornbrot"]], ["Toastbrot", "Brot & Backwaren", ["Toast", "Toastbrot", "Toastbrot Dinkel oder Vollkorn"]], ["Brötchen", "Brot & Backwaren", ["Brötchen", "Semmel", "Weizenbrötchen"]], ["Baguette", "Brot & Backwaren", ["Baguette"]], ["Ciabatta", "Brot & Backwaren", ["Ciabatta"]], ["Fladenbrot", "Brot & Backwaren", ["Fladenbrot", "türkisches Fladenbrot", "türkische Fladenbrot 2-3", "Pide"]], ["Wraps", "Brot & Backwaren", ["Wraps", "Tortillas"]], ["Croissant", "Brot & Backwaren", ["Croissant", "Croissants"]], ["Brezel", "Brot & Backwaren", ["Laugenbrezel", "Brezel", "Laugenstange"]], ["Knäckebrot", "Brot & Backwaren", ["Knäckebrot", "Knäcke"]], ["Grissini", "Brot & Backwaren", ["Grissini", "Stangenbrot"]], ["Kuchen", "Brot & Backwaren", ["Kuchen", "Apfelkuchen", "Käsekuchen", "Gugelhupf"]], ["Eier", "Eier", ["Eier", "Ei", "Bio-Eier", "Freiland-Eier", "Eier M", "Eier L"]], ["Milch", "Milchprodukte", ["Frische Milch", "Milch frisch 1", "5%", "Milch frisch 3", "5%", "Biol. Fri. Milch", "Frischmilch", "Bio-Milch"]], ["H-Milch", "Milchprodukte", ["H Milch 2x", "H-Milch", "Haltbare Milch"]], ["Joghurt", "Milchprodukte", ["Joghurt", "Joghurt Natur", "Naturjoghurt", "Joghurt 10%"]], ["Griechischer Joghurt", "Milchprodukte", ["Griech.Joghurt10%", "Griechischer Joghurt", "Griech. Joghurt"]], ["Quark", "Milchprodukte", ["Magerquark", "Magerquark 750g", "Quark", "Speisequark"]], ["Skyr", "Milchprodukte", ["Skyr", "Skyr Natur"]], ["Butter", "Milchprodukte", ["Butter", "Meggle Feine Butter", "Süßrahmbutter"]], ["Sahne", "Milchprodukte", ["Sahne", "Schlagsahne", "Kochsahne"]], ["Schmand", "Milchprodukte", ["Schmand", "Saure Sahne"]], ["Crème fraîche", "Milchprodukte", ["Creme fresh", "Crème fraîche", "Creme Fraiche"]], ["Frischkäse", "Milchprodukte", ["Frischkäse", "Frischkäse Sahnige"]], ["Pudding", "Milchprodukte", ["Pudding", "Vanillepudding", "Dessertcreme"]], ["Kefir", "Milchprodukte", ["Kefir", "Buttermilch"]], ["Margarine", "Milchprodukte", ["Margarine", "Streichfett"]], ["Pflanzendrink", "Milchprodukte", ["Hafermilch", "Sojamilch", "Haferdrink", "Mandeldrink"]], ["Tofu", "Milchprodukte", ["Tofu", "Räuchertofu", "Tofu natur"]], ["Gouda", "Käse & Aufschnitt", ["Gouda", "Gauda mittelreif", "Gouda mittelreif", "Gouda jung", "Käse Schnitt Butterkäse oder gauda"]], ["Butterkäse", "Käse & Aufschnitt", ["Butterkäse", "Butterkäse [OGT]"]], ["Emmentaler", "Käse & Aufschnitt", ["Emmentaler", "Emmental", "Schnittkäse"]], ["Hartkäse", "Käse & Aufschnitt", ["Hartkäse", "Bergkäse"]], ["Parmesan", "Käse & Aufschnitt", ["Parmesan", "Parmigiano", "Reibekäse", "Grana"]], ["Mozzarella", "Käse & Aufschnitt", ["Mozzarella", "Büffelmozzarella"]], ["Burrata", "Käse & Aufschnitt", ["Burrata"]], ["Feta", "Käse & Aufschnitt", ["Feta", "Schafskäse"]], ["Camembert", "Käse & Aufschnitt", ["Camembert", "Brie"]], ["Weichkäse", "Käse & Aufschnitt", ["Weichkäse", "weich käse türkische", "Weichkäse türkisch (Weichkäse OGT: Zuordnung prüfen)"]], ["Stracciatella-Käse", "Käse & Aufschnitt", ["Stracciatella", "Stracciatella-Käse"]], ["Mascarpone", "Käse & Aufschnitt", ["Mascarpone"]], ["Schinken", "Käse & Aufschnitt", ["Schinken", "Kochschinken", "Putenschinken", "Puten oder Hähnchen Schinken", "Puten- oder Hähnchenschinken"]], ["Salami", "Käse & Aufschnitt", ["Salami", "Salamischeiben"]], ["Bacon", "Käse & Aufschnitt", ["Bacon", "Bacon Bauch", "Speck Scheiben"]], ["Leberwurst", "Käse & Aufschnitt", ["Leberwurst", "Leberwurst grob"]], ["Fleischwurst", "Käse & Aufschnitt", ["Fleischwurst", "Lyoner"]], ["Mettwurst", "Käse & Aufschnitt", ["Mettwurst", "Teewurst"]], ["Fleischsalat", "Käse & Aufschnitt", ["Fleischsalat"]], ["Wiener Würstchen", "Käse & Aufschnitt", ["Wiener", "Wiener Würstchen", "Würstchen", "Bockwurst"]], ["Bratwurst", "Fleisch & Fisch", ["Bratwurst", "Grillbratwurst", "Thüringer"]], ["Hähnchenbrust", "Fleisch & Fisch", ["Hähnchen Innenfilet", "Hähnchenninnenfilets", "Hähnchenfilet", "Hähnchenbrustfilet", "Innenfilet"]], ["Hähnchenflügel", "Fleisch & Fisch", ["Hähnchenflügel", "Flügel"]], ["Hähnchenschenkel", "Fleisch & Fisch", ["Hähnchenschenkel", "Hähnchenkeule", "Unterschenkel"]], ["Hackfleisch", "Fleisch & Fisch", ["Hackfleisch", "Hackfleisch Bio Rind", "Gemischtes Hack", "Rinderhack"]], ["Rinder-Minutensteaks", "Fleisch & Fisch", ["Rinder Minuten Schnitzel", "Rinderminutensteaks", "Rinder-Minutensteaks", "Minutensteak"]], ["Putenschnitzel", "Fleisch & Fisch", ["Putenschnitzel", "Putenbrust"]], ["Schweinefleisch", "Fleisch & Fisch", ["Schweinenacken", "Schweinefilet", "Schweineschnitzel"]], ["Lachs", "Fleisch & Fisch", ["Lachs", "Lachs 4 Portion", "Lachsfilet", "Bio Norw.Lachsfilet", "Räucherlachs"]], ["Garnelen", "Fleisch & Fisch", ["Garnelen", "Shrimps", "Krabben"]], ["Fischfilet", "Fleisch & Fisch", ["Fischfilet", "Seelachs", "Kabeljau", "Pangasius"]], ["Tiefkühl-Pizza", "Tiefkühl", ["TK-Pizza", "Pizza", "Pizza Margherita"]], ["Pommes", "Tiefkühl", ["TK-Pommes", "Pommes", "Pommes frites", "Kartoffelecken"]], ["Fischstäbchen", "Tiefkühl", ["Fischstäbchen"]], ["TK-Gemüse", "Tiefkühl", ["TK-Gemüse", "Erbsen", "Spinat TK", "Bohnen TK", "Mischgemüse"]], ["TK-Obst", "Tiefkühl", ["Tiefkühl Mango", "TK-Beeren", "Himbeeren TK", "Beerenmix"]], ["Maultaschen", "Tiefkühl", ["Maultaschen", "Bürger Rindfl.Mault."]], ["Eis", "Tiefkühl", ["Eis", "Speiseeis", "Eiscreme"]], ["Nudeln", "Trockenware", ["Spaghetti", "Penne", "Rigatoni", "Fusilli", "Tortellini", "Pasta"]], ["Reis", "Trockenware", ["Reis", "Basmati", "Risotto"]], ["Milchreis", "Trockenware", ["Milchreis"]], ["Mehl", "Trockenware", ["Mehl", "Weizenmehl", "Dinkelmehl", "Backmehl"]], ["Zucker", "Trockenware", ["Zucker", "Zuckerpulver", "Puderzucker", "Rohrzucker"]], ["Salz", "Trockenware", ["Salz", "Meersalz", "Jodsalz"]], ["Öl", "Trockenware", ["Rapsöl", "Olivenöl", "Sonnenblumenöl", "Öl"]], ["Essig", "Trockenware", ["Essig", "Apfelessig", "Balsamico", "Weinessig"]], ["Ketchup", "Trockenware", ["Ketchup", "Tomatenketchup"]], ["Mayonnaise", "Trockenware", ["Mayonnaise", "Mayo"]], ["Senf", "Trockenware", ["Senf", "mittelscharfer Senf", "süßer Senf"]], ["Tomatenmark", "Trockenware", ["Tomatenmark", "Bio Tomatenmark"]], ["Passierte Tomaten", "Trockenware", ["Passierte Tomaten", "Bio Passierte Tomat.", "Passata"]], ["Dosentomaten", "Trockenware", ["Dosentomaten", "Stückige Tomaten", "Geschälte Tomaten"]], ["Tomatensauce", "Trockenware", ["Tomatensauce", "Pastasauce", "Soße", "Sauce"]], ["Kokosmilch", "Trockenware", ["Kokosmilch"]], ["Linsen", "Trockenware", ["Linsen", "Rote Linsen", "Linsen Dose"]], ["Kichererbsen", "Trockenware", ["Kichererbsen", "Kichererbsen Dose"]], ["Bohnen", "Trockenware", ["Kidneybohnen", "Weiße Bohnen", "Bohnen Dose"]], ["Mais (Dose)", "Trockenware", ["Maiskörner", "Mais Dose"]], ["Thunfisch (Dose)", "Trockenware", ["Thunfisch Dose", "Thunfisch", "Thun (Zuordnung zu Thunfisch Frische prüfen)"]], ["Müsli", "Trockenware", ["Müsli", "Cornflakes", "Müsli Cornflakes"]], ["Müsliriegel", "Trockenware", ["Müsliriegel", "Obstriegel", "Riegel"]], ["Haferflocken", "Trockenware", ["Haferflocken", "Haferflocken kernig", "Hafer"]], ["Brühe", "Trockenware", ["Brühe", "Gemüsebrühe", "Bouillon", "Fond"]], ["Backpulver", "Trockenware", ["Backpulver", "Hefe", "Trockenhefe"]], ["Kakao", "Trockenware", ["Kakao", "Backkakao", "Kakaopulver", "Kakaobutter"]], ["Honig", "Trockenware", ["Honig", "Ahornsirup", "Sirup"]], ["Marmelade", "Trockenware", ["Marmelade", "Konfitüre", "Erdbeermarmelade"]], ["Schokoaufstrich", "Trockenware", ["Schokoaufstrich", "Nussnougatcreme"]], ["Nüsse", "Trockenware", ["Walnüsse", "Mandeln", "Haselnüsse", "Geröstete Haselnuss", "Nüsse"]], ["Chips", "Trockenware", ["Chips", "Kartoffelchips", "Salzstangen", "Flips"]], ["Schokolade", "Trockenware", ["Schokolade", "Tafelschokolade", "Vollmilchschokolade"]], ["Kekse", "Trockenware", ["Kekse", "Butterkekse", "Keks", "Plätzchen"]], ["Gummibärchen", "Trockenware", ["Gummibärchen", "Fruchtgummi", "Weingummi", "Honigkugeln"]], ["Pesto", "Trockenware", ["Pesto", "Pesto Rosso"]], ["Gewürze", "Trockenware", ["Pfeffer", "Paprikapulver", "Curry", "Oregano", "Gewürzmischung"]], ["Vanille", "Trockenware", ["Vanilleschoten", "Vanillezucker"]], ["Eintopf", "Trockenware", ["Eintopf", "Suppe", "Tütensuppe", "Fertigsuppe"]], ["Fertiggericht", "Trockenware", ["Fertiggericht", "Fertiggerichte"]], ["Oliven", "Trockenware", ["Oliven", "grüne Oliven", "schwarze Oliven"]], ["Mineralwasser", "Getränke", ["Mineralwasser", "Mineralwasser medium", "Wasser", "Sprudel"]], ["Orangensaft", "Getränke", ["Orangensaft", "O-Saft"]], ["Apfelsaft", "Getränke", ["Apfelsaft", "Bioland Apfelsaft"]], ["Multivitaminsaft", "Getränke", ["Multivitaminsaft", "Saft"]], ["Cola", "Getränke", ["Cola", "Limo", "Limonade"]], ["Kaffee", "Getränke", ["Kaffee", "Kaffee Latte Macch.", "Kaffeebohnen", "Filterkaffee"]], ["Tee", "Getränke", ["Tee", "Kamillentee", "Kamillentee 70% RFA", "Pfefferminztee", "Früchtetee"]], ["Isogetränk", "Getränke", ["Free Iso Sport", "Iso Sport"]], ["Bier", "Getränke", ["Bier", "Pils"]], ["Wein", "Getränke", ["Wein", "Rotwein", "Weißwein", "Sekt"]], ["Milchdrink", "Getränke", ["Milchdrink", "Kakaogetränk", "Schoko-Drink"]], ["Toilettenpapier", "Drogerie & Haushalt", ["Toilettenpapier", "Klopapier", "Toilettenpapier XXL"]], ["Küchenrolle", "Drogerie & Haushalt", ["Küchenrolle", "Küchentücher", "Küchentücher 4x64Bl.", "Küchenkrepp"]], ["Taschentücher", "Drogerie & Haushalt", ["Taschentücher", "Tempos"]], ["Waschmittel", "Drogerie & Haushalt", ["Waschmittel", "Vollwaschmittel", "Waschpulver"]], ["Weichspüler", "Drogerie & Haushalt", ["Weichspüler"]], ["Geschirrspülmittel", "Drogerie & Haushalt", ["Spülmittel", "Geschirrspülmittel", "Geschirrspül"]], ["Spülmaschinentabs", "Drogerie & Haushalt", ["Spülmaschinentabs", "Tabs"]], ["Müllbeutel", "Drogerie & Haushalt", ["Müllbeutel", "Müllsäcke"]], ["Alufolie", "Drogerie & Haushalt", ["Alufolie", "Frischhaltefolie", "Backpapier"]], ["Batterien", "Drogerie & Haushalt", ["Batterien", "Batterie AA", "Batterie AAA"]], ["Zahnstocher", "Drogerie & Haushalt", ["Zahnstocher", "Zahlstocher"]], ["Shampoo", "Drogerie & Haushalt", ["Shampoo", "Haarspülung"]], ["Duschgel", "Drogerie & Haushalt", ["Duschgel", "Handseife", "Seife"]], ["Zahnpasta", "Drogerie & Haushalt", ["Zahnpasta", "Zahncreme"]], ["Deo", "Drogerie & Haushalt", ["Deo", "Deodorant"]], ["Schwamm", "Drogerie & Haushalt", ["Schwamm", "Spülschwamm"]], ["Kinderpunsch", "Snacks", ["Kinderpunsch", "Kinder Punsch"]]];
@@ -168,7 +178,8 @@ function loadRoh(){
   try {
     const r = localStorage.getItem(KEY);
     if (r) {
-      const d = Object.assign(leer(), JSON.parse(r));
+      const d = Object.assign(leer(), typSauber(JSON.parse(r)));
+      sicherungBereinigen(d);
       // Einmalige Wiederherstellung: frühere Löschungen werden zurückgesetzt, Startartikel kehren zurück
       if (!d.wiederherV1) { d.geloescht = []; d.wiederherV1 = true; if (!d.katalog || !d.katalog.length) d.katalog = []; }
       if (!d.katalog || !d.katalog.length) { d.katalog = katalogAus(d.artikel && d.artikel.length ? d.artikel : startArtikel()); d.artikel = []; }
@@ -178,10 +189,10 @@ function loadRoh(){
       fehlend.forEach(x => d.katalog.push({ id: uid(), name: x.name, regal: x.regal }));
       EXTRA_KATALOG_R4.concat(EXTRA_KATALOG_R5).forEach(x => { if (!d.katalog.some(k => k.name === x.name) && !weg.includes(x.name)) d.katalog.push({ id: uid(), name: x.name, regal: x.regal }); });
       d.preise = d.preise || {};
-      Object.entries(KASSENPREISE).forEach(([n, p]) => { if (UMBENENNUNG[n]) return; if (!d.preise[n] || !d.preise[n].length) d.preise[n] = [{ datum: KASSEN_DATUM, preis: p }]; });
+      Object.entries(KASSENPREISE).forEach(([n, p]) => { const nn = UMBENENNUNG[n] || n; if (!d.preise[nn] || !d.preise[nn].length) d.preise[nn] = [{ datum: KASSEN_DATUM, preis: p }]; });
       return d;
     }
-  } catch(e){}
+  } catch(e){ try { const r0 = localStorage.getItem(KEY); if (r0) localStorage.setItem(KEY + '.defekt', r0); } catch(_){} }
   const n = leer(); n.katalog = katalogAus(startArtikel()); n.artikel = []; n.preise = {};
   EXTRA_KATALOG_R4.concat(EXTRA_KATALOG_R5).forEach(x => { if (!n.katalog.some(k => k.name === x.name)) n.katalog.push({ id: uid(), name: x.name, regal: x.regal }); });
   Object.entries(KASSENPREISE).forEach(([k, p]) => { n.preise[k] = [{ datum: KASSEN_DATUM, preis: p }]; });
@@ -189,7 +200,8 @@ function loadRoh(){
 }
 // Gemeinsame Liste: optional über die Datenbank der Veröffentlichung (sonst nur auf diesem Gerät)
 let dbRef = null, zuletzt = '', schreibt = false, wartet = false;
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast('Speichern fehlgeschlagen, der Speicher ist voll. Bitte jetzt eine Sicherung machen.'); } sendeAn(); }
+function speicherWarnungZeigen(an){ const w = document.getElementById('speicherWarnung'); if (w) w.style.display = an ? 'block' : 'none'; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); speicherWarnungZeigen(false); } catch(e){ speicherWarnungZeigen(true); toast('Speichern fehlgeschlagen, der Speicher ist voll. Bitte jetzt eine Sicherung machen.'); } sendeAn(); }
 function gemeinsam(){ const { ui, ...rest } = S; return rest; }
 async function sendeAn(){
   if (!dbRef) return;
@@ -336,9 +348,6 @@ function lkZielSetzen(z){
 function startKarte(){
   if (!S.laden) return ladenKartenHtml();
   uiVorwahlOffen = true;
-  if (!uiVorwahlOffen) {
-    return '<div class="card" style="text-align:center"><h2 style="margin:0 0 6px;text-align:center">Einkauf starten</h2><div class="muted" style="margin-bottom:12px">Deine häufigsten Artikel stehen gleich zur Auswahl.</div><button class="primary" id="einkaufStarten">Einkauf starten</button></div>';
-  }
   const kand = vorwahlKandidaten();
   const aus = S.vorwahlAus || [];
   if (!kand.length) return '<div class="card" style="text-align:center"><h2 style="margin:0 0 6px;text-align:center">Einkauf starten</h2><div class="muted">Nach ein paar Einkäufen erscheinen hier deine häufigsten Artikel.</div></div>';
@@ -556,6 +565,7 @@ function renderPreise(){
 
 // ---------- Übersicht ----------
 function einkaufSumme(e){ return e.positionen.reduce((s, p) => s + (Number(p.preis) || 0), 0); }
+function ausgabeSumme(e){ return e.summe != null && !isNaN(Number(e.summe)) ? Number(e.summe) : einkaufSumme(e); }
 function wochenSchluessel(datum){ const [y, m, t] = datum.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1, t)); const tag = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - tag); const jahr = d.getUTCFullYear(); const ersterTag = new Date(Date.UTC(jahr, 0, 1)); const w = Math.ceil(((d - ersterTag) / 86400000 + 1) / 7); return jahr + '-KW' + String(w).padStart(2, '0'); }
 let uiEinkauf = null;
 let uiPosEdit = null;
@@ -634,7 +644,7 @@ function abschliessen(){
   const erledigt = S.artikel.filter(a => a.erledigt);
   if (!erledigt.length) { S.laden = null; uiVorwahlOffen = false; save(); renderAll(); toast('Einkauf beendet'); return; }
   const ohnePreis = erledigt.filter(a => a.letzterPreis == null && letzterPreisVon(a.name) == null);
-  if (ohnePreis.length && !confirm((ohnePreis.length === 1 ? '1 Artikel ohne Preis wird' : ohnePreis.length + ' Artikel ohne Preis werden') + ' mit 0 € gespeichert. Trotzdem abschließen?')) return;
+  if (ohnePreis.length && !confirm((ohnePreis.length === 1 ? '1 Artikel ohne Preis wird' : ohnePreis.length + ' Artikel ohne Preis werden') + ' mit 0 € gespeichert.\n\nOK = trotzdem speichern.\nAbbrechen = zuerst Preis eintragen.')) { uiPreis = ohnePreis[0].id; renderAll(); toast('Bitte Preis eintragen'); return; }
   const stueck = a => { const vv = letzterPreisVon(a.name); const v = vv != null ? vv : a.letzterPreis; return v != null && !isNaN(Number(v)) ? Number(v) : 0; };
   const positionen = erledigt.map(a => ({ name: a.name, anzahl: a.anzahl || 1, stueckPreis: stueck(a), preis: stueck(a) * (a.anzahl || 1) }));
   S.einkaeufe.push({ id: uid(), datum: heute(), positionen, laden: S.laden || null });
@@ -706,6 +716,7 @@ function zuListe(name, regal){
   return true;
 }
 function zuKatalog(name){
+  if (protoName(name)) return;
   if (!S.katalog) S.katalog = [];
   if (!S.katalog.some(k => k.name === name)) S.katalog.push({ id: uid(), name, regal: erkenneRegal(name) });
 }
@@ -795,7 +806,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v163';
+const APP_VERSION = 'v164';
 function renderAll(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
@@ -853,6 +864,7 @@ document.getElementById('checkliste').addEventListener('click', e => {
       const neuRegal = document.getElementById('edRegal').value;
       if (!neuName) return;
       const alt = k.name;
+      if (alt !== neuName) { if (protoName(neuName) || (S.katalog || []).some(x => x.name === neuName && x !== k)) { toast('Dieser Name ist nicht erlaubt oder existiert schon'); return; } katUmbenennen(alt, neuName); }
       k.name = neuName; k.regal = neuRegal; const gEl = document.getElementById('edGruppe'); if (gEl) k.gruppe = gEl.value.trim();
       if (alt !== neuName) { S.geloescht = (S.geloescht || []).concat([alt]); }
       S.artikel.forEach(a => { if (a.name === alt) { a.name = neuName; a.regal = neuRegal; } });
@@ -899,9 +911,10 @@ document.getElementById('alleAuswahlBtn').addEventListener('click', () => {
 });
 // ---------- Sicherung als Datei ----------
 function sicherungBereinigen(d){
+  typSauber(d);
   if (!Array.isArray(d.einkaeufe)) d.einkaeufe = [];
   if (!Array.isArray(d.katalog)) d.katalog = [];
-  const istBild = v => typeof v === 'string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) || /^images\/[^"'<>\s()]+$/.test(v));
+  const istBild = v => typeof v === 'string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) || /^images\/[A-Za-z0-9._-]+$/.test(v));
   const sauber = o => Object.keys(o).filter(k => !['__proto__', 'constructor', 'prototype'].includes(k)).reduce((r, k) => { r[k] = o[k]; return r; }, {});
   d = sauber(d);
   d.katalog = d.katalog.filter(k => k && typeof k.name === 'string').map(k => sauber(k));
@@ -1183,10 +1196,11 @@ function bonParsen(text){
     const m = mq || z.match(/^(.+?)\s+(-?\d+,\d{2})\s*[AB]?$/);
     if (!m) continue;
     const name = m[1].trim().replace(/^\d+\s*x\s*\d+,\d{2}\s+/i, '');
-    if (/^(zu zahlen|karte|summe|mwst|netto|brutto|pfandrückgabe|gesamt|bar|eur)/i.test(name)) continue;
-    if (/pfand|rabatt|preisvorteil|lidl plus/i.test(name)) continue;
-    if (/%/.test(name) || /^[A-G]\s+\d/.test(name)) continue;
+    if (/^(zu zahlen|karte|summe|mwst|netto|brutto|pfandrückgabe|gesamt|bar|eur)\b/i.test(name)) continue;
     const preis = Number(m[2].replace(',', '.'));
+    if (/rabatt|preisvorteil|lidl plus/i.test(name) && preis < 0) { if (positionen.length) { const vor = positionen[positionen.length - 1]; vor.preis = Math.round((vor.preis + preis) * 100) / 100; } continue; }
+    if (/pfand|rabatt|preisvorteil|lidl plus/i.test(name)) continue;
+    if (/^[A-G]\s*\d+[,.]\d+\s*%?$/.test(name)) continue;
     if (isNaN(preis) || preis <= 0) continue;
     positionen.push({ bon: name, preis });
   }
@@ -1234,14 +1248,16 @@ function wochenStart(datum){ const d = new Date(datum + 'T00:00:00'); const tag 
 function renderBudget(){
   const el = document.getElementById('budgetAnzeige'); if (!el) return;
   const eingabe = document.getElementById('budgetEingabe'); if (eingabe && !eingabe.value && S.budget) eingabe.value = String(S.budget).replace('.', ',');
-  if (!S.budget) { el.innerHTML = '<div class="muted">Noch kein Budget gesetzt.</div>'; return; }
+  const bk = document.getElementById('budgetKurz');
+  if (!S.budget) { el.innerHTML = '<div class="muted">Noch kein Budget gesetzt.</div>'; if (bk) bk.textContent = ''; return; }
   const start = wochenStart(heute());
   const ende = new Date(start); ende.setDate(ende.getDate() + 7);
-  const ausgegeben = (S.einkaeufe || []).filter(e => { const d = new Date(e.datum + 'T00:00:00'); return d >= start && d < ende; }).reduce((sum, e) => sum + einkaufSumme(e), 0);
+  const ausgegeben = (S.einkaeufe || []).filter(e => { const d = new Date(e.datum + 'T00:00:00'); return d >= start && d < ende; }).reduce((sum, e) => sum + ausgabeSumme(e), 0);
   const rest = S.budget - ausgegeben;
   const vStart = new Date(start); vStart.setDate(vStart.getDate() - 7);
-  const vorWoche = (S.einkaeufe || []).filter(e => { const d = new Date(e.datum + 'T00:00:00'); return d >= vStart && d < start; }).reduce((sum, e) => sum + einkaufSumme(e), 0);
+  const vorWoche = (S.einkaeufe || []).filter(e => { const d = new Date(e.datum + 'T00:00:00'); return d >= vStart && d < start; }).reduce((sum, e) => sum + ausgabeSumme(e), 0);
   const pr = Math.min(100, ausgegeben / S.budget * 100);
+  if (bk) bk.textContent = 'Diese Woche: ' + eur(ausgegeben) + ' von ' + eur(S.budget);
   el.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span>Vorwoche</span><b>${eur(vorWoche)}</b></div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span>Diese Woche</span><b>${eur(ausgegeben)} von ${eur(S.budget)}</b></div><div class="bar"><i style="width:${pr.toFixed(0)}%;background:${rest < 0 ? 'var(--bad)' : 'var(--acc)'}"></i></div><div class="muted" style="margin-top:6px">${rest >= 0 ? 'Noch ' + eur(rest) + ' übrig' : 'Budget um ' + eur(-rest) + ' überschritten'}</div>`;
 }
 document.getElementById('budgetSpeichern').addEventListener('click', () => {
@@ -1617,7 +1633,7 @@ function bonVorschlaege(){
   return liste;
 }
 function katUmbenennen(alt, neu, bon){
-  neu = (neu || '').trim(); if (!neu || alt === neu) return;
+  neu = (neu || '').trim(); if (!neu || alt === neu || protoName(neu)) return;
   const k = (S.katalog || []).find(x => x.name === alt); if (!k) return;
   if ((S.katalog || []).some(x => x.name === neu && x !== k)) { toast('Name existiert schon'); return; }
   k.name = neu;
@@ -1634,6 +1650,7 @@ function artikelAnlegen(key){
   const name = ((document.querySelector('[data-suche="' + key + '"]') || {}).value || '').trim();
   const regal = document.getElementById('anlRegal').value;
   if (!name) { toast('Name eingeben'); return; }
+  if (protoName(name)) { toast('Dieser Name ist nicht erlaubt'); return; }
   if (!(S.katalog || []).some(k => k.name === name)) S.katalog.push({ id: 'neu-' + name, name, regal });
   if (uiBonFoto && uiBonFoto.key === key) { S.eigeneFotos = S.eigeneFotos || {}; S.eigeneFotos[name] = uiBonFoto.uri; }
   uiBonFoto = null;
@@ -1845,3 +1862,5 @@ document.addEventListener('click', e => {
 FOTO_FIX = {"Erdbeeren": "images/045c68793f9d.jpg", "Ananas": "images/3dbc94b3b0c1.jpg", "Blumenkohl": "images/88e3fc3d9ac4.jpg", "Auberginen 4x": "images/a6113021023a.jpg", "Joghurt Natur": "images/6425ca8d2982.jpg", "Karotten": "images/3ddf40f31d47.jpg", "Kartoffeln": "images/bc627eb8b961.jpg", "Mineralwasser": null, "Magerquark 750 g": null, "Tiefkühl Mango": null, "Kokosmilch": null, "Piccolini": null, "Klopapier": "images/ea471beab7d8.jpg", "Spargel": "images/5a05ac36b28a.jpg", "Baguette": "images/d125c5b0f897.jpg", "Kürbiskerne": "images/26ca945966bc.jpg", "Haferflocken": "images/f2b292bdf8a9.jpg", "Reis": "images/7c55d518ca06.jpg", "Rote Linsen": "images/5faae851e0aa.jpg", "Tomaten": "images/54e9b8e81c68.jpg", "Schweineschnitzel": "images/b9cc913e0820.jpg", "Salat": "images/6a39b35f9f0d.jpg", "Zahnstocher": "images/30386369ba5b.jpg", "Mandarinen": "images/32b8b4898738.jpg", "Hähnchenflügel": "images/0c2d94618bdc.jpg", "Zwiebeln": "images/e7ec6769cb12.jpg", "Rigatoni": "images/af8c515c5c79.jpg", "Spaghetti": "images/d66a13009f38.jpg", "Fertiggericht": "images/f38cafd1535f.jpg", "Essig": "images/a53c5a67946d.jpg", "Eintopf / Suppe": "images/9968df201572.jpg", "Brühe": "images/0b287a317d10.jpg", "Dosentomaten": "images/b80d588a1385.jpg", "Wraps": "images/621c1dddb33c.jpg", "Vollkornbrot": "images/8323e77022fa.jpg", "Toastbrot Dinkel oder Vollkorn": "images/a8a7c510dd8f.jpg", "Toastbrot": "images/939beb5975de.jpg", "türkisches Fladenbrot 2–3": "images/571716f6fb0f.jpg", "Kekse": "images/e6ad9b98ec98.jpg", "Hefe / Backpulver": "images/d6d4387e33c3.jpg", "Gummibärchen": "images/f8086421fe8f.jpg", "Gewürze": "images/ffd49644549e.jpg", "Knäckebrot": "images/11c2ca641c6b.jpg", "Oliven": "images/692bfeccf0cc.jpg", "Obstriegel": "images/361447250f78.jpg", "Nüsse": "images/dde44ea7d2dd.jpg", "Müsli": "images/3fab59915ac3.jpg", "Müsli / Cornflakes": "images/bc247cca92cc.jpg", "Müsliriegel": "images/3885f60c0149.jpg", "Milchreis": "images/e0bb440c309e.jpg", "Ketchup": "images/9697c2c81fc8.jpg", "Pfeffer": "images/9162df719d1b.jpg", "Salz": "images/2f5f0943d819.jpg"};
 renderAll();
 verbinde();
+
+document.getElementById('bonZwischen').addEventListener('click', async () => { try { const t = await navigator.clipboard.readText(); document.getElementById('bonText').value = t; toast('Eingefügt'); } catch(e) { toast('Zwischenablage nicht erlaubt, bitte von Hand einfügen'); } });
