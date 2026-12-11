@@ -126,6 +126,15 @@ with sync_playwright() as p:
     pruefe("Doppelte zusammengeführt, Regale angepasst", kat == [False, False, False, False, "Milchprodukte", "Snacks"], str(kat))
     pruefe("Standort-Knopf entfernt", pg.evaluate("() => !document.querySelector('[data-gps]')"))
 
+    # --- v169: neue Funktionen ---
+    pruefe("Laden aus dem Bon-Text erkannt", pg.evaluate("() => bonParsen('REWE Markt GmbH\\nButter 2,29 B\\nSUMME EUR 2,29').laden") == "Rewe")
+    pruefe("Kein Laden ohne bekannten Namen", pg.evaluate("() => bonParsen('Markt\\nButter 2,29 B').laden") is None)
+    r = pg.evaluate("""() => [angebotGueltig({preis:1, datum:'2026-01-01', bis:'2099-12-31'}), angebotGueltig({preis:1, datum:'2026-01-01', bis:'2026-01-02'}), angebotGueltig({preis:1, datum: heute()})]""")
+    pruefe("Angebot: gültig bis wird beachtet", r == [True, False, True], str(r))
+    r = pg.evaluate("() => { const alt = S.aldiRegion; S.aldiRegion = 'nord'; const n = prospektLink('Aldi'); S.aldiRegion = 'sued'; const s2 = prospektLink('Aldi'); S.aldiRegion = alt; return [n, s2]; }")
+    pruefe("Aldi Nord / Süd Prospekt-Link", "aldi-nord" in r[0] and "aldi-sued" in r[1], str(r))
+    pruefe("Bildschirm-an-Funktion ohne Fehler", pg.evaluate("() => { S.laden = 'Lidl'; renderAll(); S.laden = null; renderAll(); return typeof wachHalten === 'function'; }"))
+
     b.close()
 
 print(f"\n{sum(ergebnis)} von {len(ergebnis)} Prüfungen bestanden")

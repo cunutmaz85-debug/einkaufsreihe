@@ -18,7 +18,7 @@ function protoName(n){ return PROTO_NAMEN.includes(String(n || '').trim().toLowe
 // Feldprüfung: nur bekannte Felder mit passendem Typ werden übernommen
 const FELD_ARRAY = ['artikel','katalog','einkaeufe','listen','regale','geloescht','vorwahlAus','filialen'];
 const FELD_OBJ = ['preise','filialPreise','eigeneFotos','angebote','zuordnung','reiheProLaden','synGelernt','ui','lieblingeZu'];
-const FELD_STR = ['listenId','listenName','ladenModus'];
+const FELD_STR = ['listenId','listenName','ladenModus','aldiRegion'];
 const FELD_BOOL = ['aktiv','wiederherV1'];
 const FELD_ANY = ['laden','budget','reiheAktuell','migriert','importiert','standort'];
 function typSauber(d){ if (!d || typeof d !== 'object' || Array.isArray(d)) return {}; Object.keys(d).forEach(k => { const v = d[k]; let ok = false; if (FELD_ARRAY.includes(k)) ok = Array.isArray(v); else if (FELD_OBJ.includes(k)) ok = !!v && typeof v === 'object' && !Array.isArray(v); else if (FELD_STR.includes(k)) ok = typeof v === 'string'; else if (FELD_BOOL.includes(k)) ok = typeof v === 'boolean'; else if (FELD_ANY.includes(k)) ok = v === null || ['string','number','object'].includes(typeof v); if (!ok) delete d[k]; }); return d; }
@@ -304,6 +304,8 @@ const LADEN_BILDER_BREIT = {"Edeka": "images/34003c92095b.jpg", "Rewe": "images/
 const LADEN_REIHE = ['Rewe','Edeka','Lidl','Aldi','Allgemein'];
 let uiLadenIdx = null;
 const PROSPEKT_LINKS = { Rewe: 'https://www.rewe.de/angebote', Edeka: 'https://www.edeka.de', Lidl: 'https://www.lidl.de/prospekte', Aldi: 'https://www.aldi-sued.de/prospekte' };
+// Aldi Nord oder Süd je nach Einstellung (Standard Süd)
+function prospektLink(laden){ if (laden === 'Aldi' && S.aldiRegion === 'nord') return 'https://www.aldi-nord.de'; return PROSPEKT_LINKS[laden]; }
 const LADEN_PFEIL = { links: '<svg class="sym" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>', rechts: '<svg class="sym" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>' };
 let lkPos = null, lkZiel = null, lkRahmen = null, lkZiehen = null;
 function haeufigsterLaden(){
@@ -318,8 +320,9 @@ const LADEN_MODUS_ICON = {
 function einstellungenHtml(){
   const plz = (S.standort && S.standort.plz) || '';
   const gps = S.standort && S.standort.gps;
-  return `<div class="card einst-karte"><b>Einstellungen · Standort</b><div class="muted" style="margin:4px 0 8px">Die Postleitzahl hilft, den richtigen Markt zu finden.</div><div class="einst-zeile"><input id="plzFeld" inputmode="numeric" maxlength="5" placeholder="Postleitzahl" value="${esc(plz)}" aria-label="Postleitzahl"><button class="primary" data-plz-save="1">Speichern</button></div></div>`;
+  return `<div class="card einst-karte"><b>Einstellungen · Standort</b><div class="muted" style="margin:4px 0 8px">Die Postleitzahl hilft, den richtigen Markt zu finden.</div><div class="einst-zeile"><input id="plzFeld" inputmode="numeric" maxlength="5" placeholder="Postleitzahl" value="${esc(plz)}" aria-label="Postleitzahl"><button class="primary" data-plz-save="1">Speichern</button></div><div class="einst-zeile" style="margin-top:8px"><label class="muted" for="aldiRegion">Aldi-Prospekt</label><select id="aldiRegion" aria-label="Aldi Nord oder Süd"><option value="sued"${S.aldiRegion !== 'nord' ? ' selected' : ''}>Aldi Süd</option><option value="nord"${S.aldiRegion === 'nord' ? ' selected' : ''}>Aldi Nord</option></select></div></div>`;
 }
+document.addEventListener('change', e => { if (e.target && e.target.id === 'aldiRegion') { S.aldiRegion = e.target.value === 'nord' ? 'nord' : 'sued'; save(); renderAll(); toast(S.aldiRegion === 'nord' ? 'Aldi Nord eingestellt' : 'Aldi Süd eingestellt'); } });
 function ladenKartenHtml(){
   const modus = S.ladenModus === 'liste' ? 'liste' : 'karussell';
   const umschalter = `<div class="lk-kopf"><button class="icon" id="ladenModusBtn" aria-label="Ansicht wechseln" title="Ansicht wechseln">${LADEN_MODUS_ICON[modus === 'liste' ? 'karussell' : 'liste']}</button></div>`;
@@ -342,7 +345,7 @@ function lkZeichnen(){
   const hebung = Math.min(8, Math.abs(lkTempo) * 220);   // Anheben beim schnellen Drehen nur leicht
   // Walze: Kacheln auf einem Kreis, von oben gesehen ein Ring
   const R = 150, schritt = 45 * Math.PI / 180;
-  { const vorne = LADEN_REIHE[((Math.round(lkPos) % n) + n) % n]; const a = document.getElementById('lkProspekt'); if (a) { if (PROSPEKT_LINKS[vorne]) { a.href = PROSPEKT_LINKS[vorne]; a.textContent = 'Prospekt von ' + vorne + ' ansehen' + (S.standort && S.standort.plz ? ' (PLZ ' + S.standort.plz + ')' : ''); a.hidden = false; } else { a.hidden = true; } } }
+  { const vorne = LADEN_REIHE[((Math.round(lkPos) % n) + n) % n]; const a = document.getElementById('lkProspekt'); if (a) { if (prospektLink(vorne)) { a.href = prospektLink(vorne); a.textContent = 'Prospekt von ' + vorne + ' ansehen' + (S.standort && S.standort.plz ? ' (PLZ ' + S.standort.plz + ')' : ''); a.hidden = false; } else { a.hidden = true; } } }
   b.querySelectorAll('.lk-karte').forEach(t => {
     const i = Number(t.dataset.lkI);
     let d = ((i - lkPos) % n + n) % n; if (d > n / 2) d -= n;
@@ -432,6 +435,8 @@ function preisPfeil(name){
 function letzterPreisVon(name){ return auswahlPreisInfo(name).preis; }
 const PH_ICON = {'Obst':'🍎','Gemüse':'🥕','Brot & Backwaren':'🥖','Trockenware':'🥫','Eier':'🥚','Milchprodukte':'🥛','Käse & Aufschnitt':'🧀','Fleisch & Fisch':'🍗','Tiefkühl':'❄️','Getränke':'🥤','Drogerie & Haushalt':'🧴'};
 function phIcon(regal){ return `<span class="ph-icon" aria-hidden="true">${PH_ICON[regal] || '🛒'}</span>`; }
+// Angebot gilt bis zum eingetragenen Datum, ohne Datum 7 Tage
+function angebotGueltig(ang){ if (!ang || typeof ang !== 'object') return false; if (ang.bis) return heute() <= ang.bis; return (new Date() - new Date(ang.datum + 'T00:00:00')) < 7 * 86400000; }
 function katRowHtml(k, gewaehlt){
   const foto = FOTO({ name: k.name });
   const klasse = foto ? ' hat-foto' : '';
@@ -442,7 +447,7 @@ function katRowHtml(k, gewaehlt){
   const loeschOffen = uiDel === k.id;
   const lp = letzterPreisVon(k.name);
   const ang = (S.angebote || {})[k.name];
-  const angebotAktiv = ang && (new Date() - new Date(ang.datum + 'T00:00:00')) < 7 * 86400000;
+  const angebotAktiv = angebotGueltig(ang);
   const angebotTeil = angebotAktiv ? (() => { const diff = lp ? (ang.preis - lp) / lp * 100 : null; return `<span class="angebot-tag">Angebot ${eur(ang.preis)}${diff != null ? ' · ' + pct(diff) : ''}</span>`; })() : '';
   return `<div class="row kat-zeile${klasse}${gewaehlt ? ' gewaehlt' : ''}"${stil} data-kat="${esc(k.id)}">${foto ? '' : phIcon(k.regal)}<div class="name"><b>${esc(k.name)}</b></div>${angebotTeil}<span class="kat-gruppe">${angebotAktiv ? '<span class="kat-rechts kat-leer"></span>' : lp != null ? `<span class="kat-preis kat-rechts">${eur(lp)}${preisPfeil(k.name)}</span>` : '<span class="kat-rechts kat-leer"></span>'}<span class="kat-werkzeug"><button class="kat-btn" style="border-radius:999px!important" data-kat-act="bearbeiten" data-kat="${esc(k.id)}" aria-label="bearbeiten"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button><button class="kat-btn${loeschOffen ? ' warn' : ''}" style="border-radius:999px!important" data-kat-act="loeschen" data-kat="${esc(k.id)}" aria-label="löschen">${loeschOffen ? 'Sicher?' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'}</button></span><span class="kat-punkt">${gewaehlt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>'}</span></span></div>`;
 }
@@ -856,10 +861,21 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v168';
+const APP_VERSION = 'v169';
+// Bildschirm bleibt an, solange ein Einkauf läuft und Artikel offen sind (falls der Browser es kann)
+let wachSperre = null;
+async function wachHalten(){
+  try {
+    const noetig = !!S.aktiv && !!S.laden && (S.artikel || []).some(a => !a.erledigt) && document.visibilityState === 'visible';
+    if (noetig && !wachSperre && navigator.wakeLock) { wachSperre = await navigator.wakeLock.request('screen'); wachSperre.addEventListener('release', () => { wachSperre = null; }); }
+    else if (!noetig && wachSperre) { const w = wachSperre; wachSperre = null; await w.release(); }
+  } catch (e) { wachSperre = null; }
+}
+document.addEventListener('visibilitychange', () => wachHalten());
 function renderAll(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION + ' · Produktbilder mit KI erzeugt · Alle Daten bleiben auf diesem Gerät, ohne Konto';
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
+  wachHalten();
   const info = document.getElementById('listenInfo'); if (info) info.textContent = !S.aktiv ? 'Noch keine Liste gestartet' : (S.artikel.length ? `${S.artikel.filter(a => !a.erledigt).length} offen · ${S.artikel.filter(a => a.erledigt).length} im Korb` : 'Leer – wähle unten aus');
   const ab = document.getElementById('abschluss-box'); if (ab) ab.classList.toggle('hide', !S.aktiv || S.ui.tab !== 'liste' || !S.artikel.some(a => a.erledigt));
   const vbox = document.getElementById('vorschlag-box'); if (vbox && !S.aktiv) vbox.innerHTML = '';
@@ -1234,15 +1250,17 @@ function renderPreisTrend(){
   if (opt) opt.innerHTML = namen.map(n => `<option>${esc(n)}</option>`).join('');
   const al = document.getElementById('angebotListe');
   const ang = Object.entries(S.angebote || {});
-  al.innerHTML = ang.length ? ang.map(([n, a]) => { const normal = letzterPreisVon(n); const diff = normal ? (a.preis - normal) / normal * 100 : null; return `<div class="row"><span class="name"><b>${esc(n)}</b><span class="muted">Angebot ${eur(a.preis)} · normal ${normal != null ? eur(normal) : '–'}</span></span><span>${diff == null ? '' : `<span class="${diff < 0 ? 'down' : 'up'}">${pct(diff)}</span>`}</span></div>`; }).join('') : '<div class="muted">Noch keine Angebote eingetragen.</div>';
+  al.innerHTML = ang.length ? ang.map(([n, a]) => { const normal = letzterPreisVon(n); const diff = normal ? (a.preis - normal) / normal * 100 : null; return `<div class="row"><span class="name"><b>${esc(n)}</b><span class="muted">Angebot ${eur(a.preis)} · normal ${normal != null ? eur(normal) : '–'}${angebotGueltig(a) ? (a.bis ? ' · gültig bis ' + esc(a.bis.split('-').reverse().join('.')) : '') : ' · abgelaufen'}</span></span><span>${diff == null ? '' : `<span class="${diff < 0 ? 'down' : 'up'}">${pct(diff)}</span>`}</span></div>`; }).join('') : '<div class="muted">Noch keine Angebote eingetragen.</div>';
   window.__namen = namen;
 }
 document.getElementById('trendWahl').addEventListener('change', () => renderPreisTrend());
 document.getElementById('angebotBtn').addEventListener('click', () => {
   const n = document.getElementById('angebotWahl').value; const w = Number(String(document.getElementById('angebotPreis').value).replace(',', '.'));
   if (!n || isNaN(w) || w <= 0) { toast('Bitte Artikel und Preis eingeben'); return; }
-  S.angebote = S.angebote || {}; S.angebote[n] = { preis: w, datum: heute() };
-  document.getElementById('angebotPreis').value = ''; save(); renderAll(); toast('Angebot gespeichert');
+  const bisF = document.getElementById('angebotBis'); const bis = bisF && /^\d{4}-\d{2}-\d{2}$/.test(bisF.value) ? bisF.value : null;
+  if (bis && bis < heute()) { toast('Das Datum liegt in der Vergangenheit'); return; }
+  S.angebote = S.angebote || {}; S.angebote[n] = bis ? { preis: w, datum: heute(), bis } : { preis: w, datum: heute() };
+  document.getElementById('angebotPreis').value = ''; if (bisF) bisF.value = ''; save(); renderAll(); toast('Angebot gespeichert');
 });
 
 
@@ -1265,6 +1283,13 @@ function bonDatum(text){
   if (!kand.length) return null;
   const mitZeit = kand.filter(k => k.zeit);
   return (mitZeit.length ? mitZeit[mitZeit.length - 1] : kand[kand.length - 1]).iso;
+}
+// Laden aus den ersten Zeilen des Bons erkennen (nur bekannte Namen)
+function bonLaden(text){
+  const kopf = String(text || '').split(/\r?\n/).slice(0, 6).join(' ').toLowerCase();
+  const liste = typeof filialenListe === 'function' ? filialenListe() : [];
+  const hit = liste.find(f => f && new RegExp('\\b' + f.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(kopf));
+  return hit || null;
 }
 function bonParsen(text){
   const zeilen = text.split(/\r?\n/).map(z => z.replace(/\s+$/, ''));
@@ -1309,7 +1334,7 @@ function bonParsen(text){
     if (preis <= 0) continue;
     positionen.push({ bon: name, preis });
   }
-  return { datum, datumErkannt: !!erkannt, positionen, summe, pfand, rabatt };
+  return { datum, datumErkannt: !!erkannt, positionen, summe, pfand, rabatt, laden: bonLaden(text) };
 }
 function bonZuordnen(positionen){
   const norm = x => x.toLowerCase().replace(/[^a-zäöüß0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -1339,6 +1364,7 @@ function bonZeigen(erg){
 document.getElementById('bonPruefen').addEventListener('click', () => {
   const t = document.getElementById('bonText').value; const base = bonParsen(t);
   bonErgebnis = { datum: base.datum, datumErkannt: base.datumErkannt, summe: base.summe, pfand: base.pfand, rabatt: base.rabatt, positionen: bonZuordnen(base.positionen) };
+  const bf = document.getElementById('bonFiliale'); if (bf && base.laden && [...bf.options].some(o => o.value === base.laden || o.textContent === base.laden)) { bf.value = base.laden; toast('Laden erkannt: ' + base.laden); }
   bonZeigen(bonErgebnis);
 });
 document.getElementById('bonUebernehmen').addEventListener('click', () => {
