@@ -974,3 +974,16 @@ html body .card #listen .row > button.sorte-pill,html body #listen .row > button
 #checkliste .sorten-titel,#listen .sorten-titel{font-size:11px !important}
 #checkliste .sorten-wahl button.sorten-zu,#listen .sorten-wahl button.sorten-zu{height:24px !important;min-height:24px !important;width:24px !important;font-size:16px !important}
 html body .kat-zeile:not(.hat-foto) .ph-icon{font-size:28px !important}
+
+/* v170: Prospekt-Verknüpfung unter dem Laden-Banner */
+html body .laden-prospekt{display:inline-flex;align-items:center;gap:4px;margin:-2px 0 12px 8px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;color:#1A6496;background:rgba(79,166,227,.12);border:1px solid rgba(79,166,227,.35);text-decoration:none}
+html[data-theme="dark"] body .laden-prospekt{color:#9ED0F5;background:rgba(79,166,227,.16)}
+/* v170: Laden auf der Liste ändern */
+#startSlot .laden-mini button.laden-wechsel{display:flex;align-items:center;gap:10px;height:auto !important;min-height:0 !important;padding:0 !important;margin:0;background:transparent !important;border:none !important;box-shadow:none !important;color:inherit !important;font-weight:400;text-align:left;min-width:0}
+html body .laden-pfeil{font-size:11px;opacity:.7;margin-left:2px}
+html body .laden-wahl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 12px;padding:8px 10px;border-radius:14px;background:rgba(79,166,227,.10);border:1px solid rgba(79,166,227,.35)}
+html body .laden-wahl-titel{font-size:12px;font-weight:700;opacity:.8;margin-right:2px}
+#startSlot .laden-wahl button.laden-wahl-chip{display:inline-flex;align-items:center;gap:6px;height:30px !important;min-height:30px !important;padding:0 10px 0 3px !important;font-size:13px !important;font-weight:600;border-radius:999px !important;background:#FFFFFF !important;color:#14213D !important;border:1px solid rgba(20,33,61,.18) !important;box-shadow:none !important}
+#startSlot .laden-wahl button.laden-wahl-chip img{width:24px;height:24px;border-radius:999px;object-fit:cover;object-position:50% 18%}
+#startSlot .laden-wahl button.laden-wahl-chip.an{background:#4FA6E3 !important;color:#FFFFFF !important;border-color:transparent !important}
+html[data-theme="dark"] #startSlot .laden-wahl button.laden-wahl-chip:not(.an){background:#2C3A56 !important;color:#FFFFFF !important}

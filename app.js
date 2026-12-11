@@ -293,6 +293,13 @@ let uiLadenIdx = null;
 const PROSPEKT_LINKS = { Rewe: 'https://www.rewe.de/angebote', Edeka: 'https://www.edeka.de', Lidl: 'https://www.lidl.de/prospekte', Aldi: 'https://www.aldi-sued.de/prospekte' };
 const LADEN_PFEIL = { links: '<svg class="sym" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>', rechts: '<svg class="sym" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>' };
 let lkPos = null, lkZiel = null, lkRahmen = null, lkZiehen = null;
+// v170: Laden, der im Karussell vorne steht (sonst der häufigste)
+function vordererLaden(){
+  const n = LADEN_REIHE.length;
+  if (lkPos !== null && !isNaN(lkPos)) return LADEN_REIHE[((Math.round(lkPos) % n) + n) % n];
+  return LADEN_REIHE[uiLadenIdx !== null ? uiLadenIdx : haeufigsterLaden()];
+}
+function prospektLinkHtml(laden){ const u = PROSPEKT_LINKS[laden]; return u ? `<a class="laden-prospekt" href="${esc(u)}" target="_blank" rel="noopener">📰 Prospekt von ${esc(laden)} ansehen ↗</a>` : ''; }
 function haeufigsterLaden(){
   const zaehl = {}; (S.einkaeufe || []).forEach(e => { if (e.laden) zaehl[e.laden] = (zaehl[e.laden] || 0) + 1; });
   let best = 'Lidl', n = -1; LADEN_REIHE.forEach(l => { if ((zaehl[l] || 0) > n) { n = zaehl[l] || 0; best = l; } });
@@ -383,8 +390,8 @@ function renderListe(){
     if (offen.length) html += `<div class="regal"><span>Auf deiner Liste</span><span>${offen.length}</span></div><div class="card" style="padding:4px 16px">${offen.map(a => rowHtml(a, true)).join('')}</div>`;
     if (erledigt.length) html += `<div class="regal"><span>Im Korb</span><span>${erledigt.length}</span></div><div class="card" style="padding:4px 16px">${erledigt.map(a => { const k = (S.katalog || []).find(x => x.name === a.name); return k ? katRowHtml(k, true).replace('kat-zeile', 'kat-zeile korb').replace(/<button[^>]*data-kat-act=\"bearbeiten\"[^>]*>.*?<\/button>/, '') : rowHtml(a, false); }).join('')}</div>`;
   }
-  document.getElementById('startSlot').innerHTML = (uiEinstOffen ? einstellungenHtml() : '') + (S.laden ? `<div class="laden-mini"><img class="laden-mini-bild" src="${LADEN_BILDER[S.laden] || LADEN_BILDER.Allgemein}" alt=""><span class="laden-mini-text"><b>${esc(S.laden)}</b> · Einkauf läuft</span><button class="laden-abbrechen${uiAbbrechenFrage ? ' warn' : ''}" id="einkaufAbbrechen" style="border-radius:999px!important">${uiAbbrechenFrage ? 'Wirklich abbrechen?' : 'Einkauf abbrechen'}</button></div>` : ladenKartenHtml());
-  { const vs = document.getElementById('vorwahlSlot'); if (vs) vs.innerHTML = S.laden ? startKarte() : ''; }
+  document.getElementById('startSlot').innerHTML = (uiEinstOffen ? einstellungenHtml() : '') + (S.laden ? `<div class="laden-mini"><button class="laden-wechsel" id="ladenWechsel" aria-expanded="${uiLadenWechsel}" aria-label="Laden ändern"><img class="laden-mini-bild" src="${LADEN_BILDER[S.laden] || LADEN_BILDER.Allgemein}" alt=""><span class="laden-mini-text"><b>${esc(S.laden)}</b> · Einkauf läuft <span class="laden-pfeil">▾</span></span></button><button class="laden-abbrechen${uiAbbrechenFrage ? ' warn' : ''}" id="einkaufAbbrechen" style="border-radius:999px!important">${uiAbbrechenFrage ? 'Wirklich abbrechen?' : 'Einkauf abbrechen'}</button></div>${uiLadenWechsel ? `<div class="laden-wahl" role="group" aria-label="Laden ändern"><span class="laden-wahl-titel">Laden ändern:</span>${LADEN_REIHE.map(l => `<button class="laden-wahl-chip${l === S.laden ? ' an' : ''}" data-laden-neu="${esc(l)}"><img src="${LADEN_BILDER[l] || LADEN_BILDER.Allgemein}" alt="">${esc(l)}</button>`).join('')}</div>` : ''}${prospektLinkHtml(S.laden)}` : ladenKartenHtml());
+  { const vs = document.getElementById('vorwahlSlot'); if (vs) vs.innerHTML = S.laden && !S.ladenAuto ? startKarte() : ''; }
   lkZeichnen();
   document.getElementById('listen').innerHTML = html;
   const namen = [...new Set([...SEED_NAMEN, ...Object.keys(S.preise || {}), ...S.artikel.map(a => a.name), ...(S.katalog || []).map(k => k.name)])];
@@ -711,12 +718,12 @@ function renderUeber(){
 }
 
 // ---------- Abschluss ----------
-let uiAbbrechenFrage = false;
+let uiAbbrechenFrage = false, uiLadenWechsel = false;
 // Einkauf abbrechen: Laden zurücksetzen, nichts speichern. Artikel bleiben auf der Liste, Korb wird zurückgelegt.
 function einkaufAbbrechen(){
   const vorher = JSON.parse(JSON.stringify({ artikel: S.artikel || [], laden: S.laden || null, reiheAktuell: S.reiheAktuell || [], vorwahlAus: S.vorwahlAus || [] }));
   S.artikel.forEach(a => { a.erledigt = false; });
-  S.laden = null; uiVorwahlOffen = false; S.vorwahlAus = []; S.reiheAktuell = []; uiAbbrechenFrage = false;
+  S.laden = null; S.ladenAuto = false; uiVorwahlOffen = false; S.vorwahlAus = []; S.reiheAktuell = []; uiAbbrechenFrage = false; uiLadenWechsel = false;
   save(); renderAll();
   toastAktion('Einkauf abgebrochen, deine Liste bleibt', 'Rückgängig', () => { Object.assign(S, vorher); save(); renderAll(); });
 }
@@ -801,6 +808,7 @@ function zuListe(name, regal){
   for (let i = S.artikel.length - 1; i >= 0; i--) { if (regalIndex(S.artikel[i].regal) <= idx) { pos = i + 1; break; } }
   S.artikel.splice(pos, 0, neu);
   S.aktiv = true;
+  if (!S.laden) { S.laden = vordererLaden(); S.ladenAuto = true; }
   return true;
 }
 function zuKatalog(name){
@@ -904,7 +912,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v169';
+const APP_VERSION = 'v170';
 function renderAll(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
@@ -1526,7 +1534,7 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
     let d = ((i - lkPos) % n + n) % n; if (d > n / 2) d -= n;
     if (Math.abs(d) < 0.5) {
       t.classList.add('lk-gedrueckt');
-      setTimeout(() => { S.laden = LADEN_REIHE[i]; uiVorwahlOffen = true; S.ui.tab = 'check'; save(); renderAll(); }, 220);
+      setTimeout(() => { S.laden = LADEN_REIHE[i]; S.ladenAuto = false; uiVorwahlOffen = true; S.ui.tab = 'check'; save(); renderAll(); }, 220);
       return;
     }
     t.classList.add('lk-gedrueckt'); setTimeout(() => t.classList.remove('lk-gedrueckt'), 260);
@@ -1966,8 +1974,10 @@ document.addEventListener('click', e => {
     save(); renderAll(); return;
   }
   if (e.target.closest('#listenVerw')) { uiVerwOffen = !uiVerwOffen; renderAll(); return; }
-  const lb = e.target.closest('[data-laden]'); if (lb) { S.laden = lb.dataset.laden; uiVorwahlOffen = true; S.ui.tab = 'check'; save(); renderAll(); return; }
+  const lb = e.target.closest('[data-laden]'); if (lb) { S.laden = lb.dataset.laden; S.ladenAuto = false; uiVorwahlOffen = true; S.ui.tab = 'check'; save(); renderAll(); return; }
   if (e.target.closest('#vorwahlAbbrechen')) { S.laden = null; uiVorwahlOffen = false; S.vorwahlAus = []; S.ui.tab = 'liste'; save(); renderAll(); toast('Vorauswahl geschlossen'); return; }
+  if (e.target.closest('#ladenWechsel')) { uiLadenWechsel = !uiLadenWechsel; renderAll(); return; }
+  const ln = e.target.closest('[data-laden-neu]'); if (ln) { const alt = S.laden; S.laden = ln.dataset.ladenNeu; uiLadenWechsel = false; save(); renderAll(); if (alt !== S.laden) toast('Laden geändert: ' + S.laden); return; }
   if (e.target.closest('#einkaufAbbrechen')) { if (!uiAbbrechenFrage) { uiAbbrechenFrage = true; renderAll(); setTimeout(() => { if (uiAbbrechenFrage) { uiAbbrechenFrage = false; renderAll(); } }, 4000); return; } einkaufAbbrechen(); return; }
   if (e.target.closest('#einkaufStarten')) { uiVorwahlOffen = true; renderAll(); return; }
   if (e.target.closest('#einkaufUebernehmen')) {

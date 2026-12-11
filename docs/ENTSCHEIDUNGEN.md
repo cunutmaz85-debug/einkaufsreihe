@@ -21,3 +21,9 @@
 ## 11.12.2026 (v169)
 
 - **Preise je Artikel:** Eine Zeile je Artikel (z. B. „Apfel“ mit letztem Preis), ohne Unterzeilen für Sorten oder Bon-Bezeichnungen. Preise aller Sorten laufen unter dem Artikel zusammen. Beim Antippen erscheint nur der Preisverlauf mit Datum und Preis.
+
+## 11.12.2026 (v170)
+
+- **Laden automatisch:** Wer ohne Ladenwahl direkt in der Auswahl einen Artikel antippt, bekommt automatisch den Laden, der im Karussell vorne steht (sonst den häufigsten). Danach steht „Lidl · Einkauf läuft“. Die Vorauswahl-Karte erscheint dabei nicht.
+- **Prospekt:** Unter dem Laden-Banner gibt es eine Verknüpfung „Prospekt von … ansehen“.
+- **Laden ändern:** Antippen des Laden-Banners öffnet eine kleine Auswahl (Rewe, Edeka, Lidl, Aldi, Allgemein). Die Liste bleibt dabei erhalten.
