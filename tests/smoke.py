@@ -11,7 +11,8 @@ def pruefe(name, ok, info=""):
     print(("OK   " if ok else "FEHL ") + name + (" – " + info if info else ""))
 
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    exe = os.environ.get("PW_CHROMIUM") or ("/opt/pw-browsers/chromium" if os.path.isfile("/opt/pw-browsers/chromium") else None)
+    b = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
     ctx = b.new_context(accept_downloads=True, viewport={"width": 390, "height": 844})
     pg = ctx.new_page()
     fehler = []
