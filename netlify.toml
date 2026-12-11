@@ -1,7 +1,13 @@
-# The repository currently holds no application code or package.json,
-# so there is nothing to compile. Netlify publishes the repository root
-# as a static site. Once a framework or bundler is added, set `command`
-# and point `publish` at its output folder (for example "dist").
+# Nur die App-Dateien veröffentlichen (Entscheidung 11.12.2026: App ist privat).
+# docs/, tests/, CLAUDE.md und Skripte landen nicht auf der Webseite.
+# Den Zugangsschutz (Passwort) stellt die Inhaberin/der Inhaber in Netlify ein:
+# Site configuration → Access & security → Visitor access.
 [build]
-  command = ""
-  publish = "."
+  command = "rm -rf dist && mkdir -p dist && cp -r index.html app.js style.css sw.js manifest.webmanifest icon.svg images dist/"
+  publish = "dist"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Referrer-Policy = "no-referrer"

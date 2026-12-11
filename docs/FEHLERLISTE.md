@@ -83,3 +83,33 @@ Status: **bestätigt** = im Code und/oder im Test nachgewiesen. **offen** = nur 
 - Verhalten am Handy (Touch, Speichergrenzen, Dunkelmodus).
 - Gemeinsame Liste (inaktiv).
 - Große Datenmengen (500 Bons, Handyfotos).
+
+## v173
+- Neue Nutzer starten ohne fremde Einkäufe/Bons. Katalog, Startpreise pro Artikel und Start-Vorauswahl bleiben (bis 2 eigene Einkäufe).
+
+## v174
+- 45 fehlende Produktbilder mit KI (Figma) erzeugt und eingesetzt. Test: jeder Katalog-Artikel hat ein Bild.
+
+## v175
+- Bon-Fotos werden beim Start aus den öffentlichen Dateien ins Gerät übernommen. Danach können images/e3b7511acce2.jpg und images/a26b1d4b6201.jpg entfernt werden.
+
+## v176
+- Artikelnamen einheitlich in Einzahl (38 Umbenennungen, Preise/Fotos/Verlauf wandern mit).
+- Alle bisherigen Einkäufe auf Laden Lidl gesetzt.
+- Öffentliche Bon-Fotos entfernt (liegen jetzt nur auf dem Gerät).
+
+## v177
+- Fehler: Gelöschte Artikel kamen nach Neustart zurück, wenn sie umbenannt wurden (z. B. Banane, Birne, Ei). Behoben mit Test.
+
+## v178
+- Bilder bleiben bei neuen Versionen im Offline-Speicher (kein erneutes Laden von über 500 Bildern nach jedem Update).
+
+## v179
+- 12 Sorten/Größen unter dem Grundartikel zusammengefasst (Apfel Braeburn→Apfel, Lachs (4 Portionen)→Lachs, Gouda mittelreif→Gouda, Joghurt Natur→Joghurt, H-Milch 2x→H-Milch u. a.).
+- Neue Nutzer: letzter bekannter Preis pro Artikel als Startpreis (über 40 Artikel statt 22).
+
+## v180
+- Sorten-Feld auf der Liste (Milch 1,5 % / 3,5 %), Sorten in der Auswahl unter dem Grundartikel, letzte Sorte wird gemerkt.
+
+## v181
+- Sorten-Gruppen Joghurt und Öl ergänzt; Liste zeigt vollen Produktnamen und Preis pro Sorte.

@@ -914,3 +914,33 @@ section{padding-left:max(16px,calc(50% - 280px)) !important;padding-right:max(16
 /* G1: Variablen, die vorher nirgends definiert waren */
 :root{--u-r-btn:999px;--glass-strong:rgba(255,255,255,.14);--shadow:0 8px 24px rgba(20,33,61,.18);--acc-text:#1A6496}
 :root[data-theme="dark"]{--shadow:0 8px 24px rgba(0,0,0,.4);--acc-text:#7CC0F0}
+
+/* v166: Lesbarkeit (Prüfrunde Design) */
+html[data-theme="light"]{--ok:#147A52;--bad:#C0262D}
+html[data-theme="dark"]{--muted:#A9BCD9}
+html body .pfeil{font-size:12px}
+html[data-theme="light"] body .pfeil.up{color:#C2412D}
+html[data-theme="light"] body .pfeil.down{color:#18794E}
+html body .row.done .name b{opacity:1!important;text-decoration:line-through!important;text-decoration-thickness:2px!important}
+html body .laden-label{background:rgba(15,25,46,.72)!important;border-color:rgba(255,255,255,.6)!important}
+
+/* v168: größere Trefferfläche bei kleinen Knöpfen (Icons bleiben klein, Entscheidung 11.12.) */
+html body .steuer button.icon, html body .row .check, html body .row button[data-act="weg"]{position:relative}
+html body .steuer button.icon::before, html body .row .check::before, html body .row button[data-act="weg"]::before{content:"";position:absolute;inset:-8px -4px;}
+/* v170: Hinweis günstigerer Laden als kleines Etikett */
+html body .row .guenstiger{display:inline-block;font-size:12px;font-weight:600;padding:1px 6px;border-radius:999px;background:rgba(20,122,82,.14);color:#147A52;white-space:nowrap;width:max-content}
+html[data-theme="dark"] body .row .guenstiger{background:rgba(31,169,113,.2);color:#7FE0B5}
+html body .row{position:relative}
+html body .row .guenstiger{position:absolute;top:8px;left:12px;z-index:2;background:rgba(255,255,255,.92);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+html[data-theme="dark"] body .row .guenstiger{background:rgba(15,25,46,.88)}
+
+/* v171: Prozent-Änderung als eigenes Feld über dem Preis (gleiche Form und Größe) */
+html body .kat-zeile .kat-gruppe .kat-preis{position:relative !important;overflow:visible !important}
+html body .kat-zeile .kat-gruppe .kat-prozent{position:absolute !important;left:0;bottom:calc(100% + 6px);width:64px;height:19px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.92);font-size:12px;line-height:1;white-space:nowrap;pointer-events:none}
+html body .kat-zeile .kat-gruppe .kat-prozent .pfeil{margin-left:0;font-size:12px}
+html[data-theme="dark"] body .kat-zeile .kat-gruppe .kat-prozent{background:rgba(15,25,46,.88)}
+/* v180: Sorten-Feld oben links auf der Liste (wie das Preisfeld) */
+html body #listen .card .row button.sorte-tag.sorte-tag.sorte-tag{position:absolute !important;top:8px !important;left:14px !important;z-index:3 !important;height:19px !important;min-height:0 !important;min-width:0 !important;width:auto !important;padding:0 8px !important;margin:0 !important;border:0 !important;border-radius:999px !important;background:rgba(235,240,246,.92) !important;color:#2B3A55 !important;font-size:11px !important;font-weight:700 !important;line-height:19px !important;box-shadow:0 1px 3px rgba(0,0,0,.12) !important;cursor:pointer}
+html body .row .sorte-tag::before{content:"";position:absolute;inset:-12px -6px}
+html[data-theme="dark"] body #listen .card .row button.sorte-tag.sorte-tag.sorte-tag{background:rgba(235,240,246,.92) !important;color:#2B3A55 !important}
+html body .row .sorte-tag ~ .guenstiger{left:auto;right:12px}
