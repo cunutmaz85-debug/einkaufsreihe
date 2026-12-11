@@ -559,7 +559,7 @@ function renderUeber(){
     const bonLine = p.bon ? `<span class="bonline">Bon: ${esc(p.bon)}</span>` : '';
     const vs = (!bekannt && p.bon) ? aehnlicheArtikel(p.bon, 3) : [];
     const anzeige = bekannt ? `<span class="entx">${esc(p.name)}</span>${label}` : (vs.length ? `<span class="vorsch-wrap">${vs.map(n => `<button class="mini-chip vorsch-chip" data-zuordnen="${esc(key)}" data-ziel="${esc(n)}">${esc(n)}?</button>`).join('')}</span>` : `<span class="entx">—</span><span class="muted">· offen</span>`);
-    let h = `<div class="epos"><span class="ename">${bonLine}<span class="enl">${anzeige}</span></span><b>${p.preis ? eur(p.preis) : '–'}</b><button class="mini" data-pos-edit="${esc(key)}" aria-label="Bearbeiten"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button></div>`;
+    let h = `<div class="epos"><span class="ename">${bonLine}<span class="enl">${anzeige}</span></span>${p.anzahl > 1 && p.stueckPreis != null ? `<span class="muted" style="font-size:12px">${p.anzahl} × ${eur(p.stueckPreis)}</span> ` : ''}<b>${p.preis ? eur(p.preis) : '–'}</b><button class="mini" data-pos-edit="${esc(key)}" aria-label="Bearbeiten"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button></div>`;
     if (uiPosEdit === key) {
       const worte = (p.bon || p.name || '').toLowerCase().split(/\s+/).filter(w => w.length >= 4);
       const umbenennen = (bekannt && p.bon && p.bon !== p.name) ? `<button class="mini-chip" data-kat-umb="${esc(key)}" data-ziel="${esc(p.bon)}">Auf Bon-Schreibweise umbenennen</button>` : '';
