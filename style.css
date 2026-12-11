@@ -949,5 +949,5 @@ section{padding-left:max(16px,calc(50% - 280px)) !important;padding-right:max(16
 .pfeil.up{color:#E8735F}
 .pfeil.down{color:#3FBF8A}
 .zr-wahl{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
-.zr-btn{padding:6px 12px;font-size:13px}
+.zr-btn{padding:6px 12px;font-size:13px;min-height:44px}
 .zr-btn.on{background:linear-gradient(180deg,#8FCBF5,#4FA6E3);color:#06223A;border:0}

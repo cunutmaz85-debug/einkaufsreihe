@@ -103,12 +103,12 @@ const BON_0812 = [["Banane Fair Bio", 0.88], ["Bio Orangen", 1.99], ["Bio Strauc
 const BON_FOTO_0812 = "images/a26b1d4b6201.jpg";
 const LIDL_0412 = [["Tomaten Strauch",1.17],["XXX-Fairtrade Banane",0.73],["Birnen, Rocha",2.99],["Kiwi Gold 3er",1.89],["Bio Möhren",1.79],["Bio Zucchini",1.59],["Bio Gurken",0.89],["Clementinen",0.95],["Kohlrabi",0.55],["Weichkäse OGT",6.99],["Bürger Rindfl.Mault.",2.29],["Griech.Joghurt10%",2.19],["Burrata",1.89],["Frischkäse Sahnige",1.59],["Biol. Fri. Milch1,5%",1.25],["Mozzarella",0.89],["Kaffee Latte Macch.",0.75],["Bio Tomatenmark",0.95],["Bio Passierte Tomat.",0.69],["Happy Day Winterpun.",1.99],["Bioland Apfelsaft",1.55],["Mineralwasser medium",1.35],["Pfand 2,25 EM",2.25],["Free Iso Sport",0.39],["Pfand 0,25 EM",0.25],["Free Iso Sport",0.39],["Pfand 0,25 EM",0.25],["Dil.Sonnenblumenkern",4.78],["FunnyF.Jumpys",2.38],["Brot Bauernkru",1.99],["Milka Weihn.-ma.Daim",0.99],["Rinderminutensteaks",5.99],["Hähnchenninnenfilets",4.99],["Pfandrückgabe",-2.00]];
 function bonAehnlich(a, b){
-  if (a.summe != null && b.summe != null && a.summe === b.summe) return true;
   const na = new Set(a.positionen.map(q => (q.bon || q.name || '').toLowerCase()));
   const nb = new Set(b.positionen.map(q => (q.bon || q.name || '').toLowerCase()));
   if (!na.size || !nb.size) return false;
   let gemeinsam = 0; na.forEach(x => { if (nb.has(x)) gemeinsam++; });
-  return gemeinsam / Math.min(na.size, nb.size) >= 0.6;
+  const summeOk = !(a.summe != null && b.summe != null) || a.summe === b.summe;
+  return summeOk && gemeinsam / Math.max(na.size, nb.size) >= 0.6;
 }
 function bonDubletten(d){
   const liste = (d.einkaeufe || []).filter(e => e.datum);
@@ -137,7 +137,7 @@ function katalogErgaenzen(d){
     const t = d.preise[q.name].find(x => x.datum === e.datum && x.preis === q.preis && !x.bon);
     if (t) t.bon = q.bon;
   }));
-  bonDubletten(d);
+  if (!(d.migriert || []).includes('phantom0412')) { const lidlNamen = new Set(LIDL_0412.map(([n]) => n.toLowerCase())); Object.keys(d.preise || {}).forEach(nm => { d.preise[nm] = (d.preise[nm] || []).filter(x => !(x.datum === '2026-12-04' && !lidlNamen.has(String(x.bon || '').toLowerCase()))); }); d.migriert = (d.migriert || []).concat(['phantom0412']); }
   (d.einkaeufe || []).forEach(e => { if (['bon2026-12-04','bon2026-12-08'].includes(e.id) && !e.laden) e.laden = 'Lidl'; });
   (d.einkaeufe || []).forEach(e => e.positionen.forEach(q => { if (q.bon && !d.katalog.some(k => k.name === q.name)) { const z = bonNameFuer(q.bon, d.katalog, d.zuordnung || {}); if (z && z !== q.name) { q.name = z; d.preise = d.preise || {}; d.preise[z] = (d.preise[z] || []).concat([{ datum: e.datum, preis: q.preis, bon: q.bon }]); } } }));
   if (!(d.einkaeufe || []).some(e => e.id === 'bon2026-12-08') && !(d.importiert || []).includes('bon2026-12-08')) {
@@ -381,7 +381,10 @@ function renderListe(){
 }
 let uiEdit = null, uiDel = null, uiFotoNeu = null;
 function preisPfeil(name){
-  const v = ((S.preise || {})[name] || []).slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || ''));
+  const alle = ((S.preise || {})[name] || []).slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || ''));
+  if (alle.length < 2) return '';
+  const letzter = alle[alle.length - 1];
+  const v = alle.filter(x => (x.bon || '') === (letzter.bon || ''));
   if (v.length < 2) return '';
   const neu = Number(v[v.length - 1].preis), alt = Number(v[v.length - 2].preis);
   if (!neu || !alt) return '';
@@ -646,9 +649,10 @@ function abschliessen(){
   const laden = S.laden || null;
   const erledigt = S.artikel.filter(a => a.erledigt);
   if (!erledigt.length) { S.laden = null; uiVorwahlOffen = false; save(); renderAll(); toast('Einkauf beendet'); return; }
-  const positionen = erledigt.map(a => ({ name: a.name, anzahl: a.anzahl || 1, stueckPreis: a.letzterPreis != null ? a.letzterPreis : 0, preis: (a.letzterPreis != null ? a.letzterPreis : 0) * (a.anzahl || 1) }));
+  const stueck = a => { const v = a.letzterPreis != null ? a.letzterPreis : letzterPreisVon(a.name); return v != null && !isNaN(Number(v)) ? Number(v) : 0; };
+  const positionen = erledigt.map(a => ({ name: a.name, anzahl: a.anzahl || 1, stueckPreis: stueck(a), preis: stueck(a) * (a.anzahl || 1) }));
   S.einkaeufe.push({ id: uid(), datum: heute(), positionen, laden: S.laden || null });
-  S.laden = null; uiVorwahlOffen = false;
+  S.laden = null; uiVorwahlOffen = false; S.vorwahlAus = [];
   if ((S.reiheAktuell || []).length >= 2) { const k = laden || 'Allgemein'; S.reiheProLaden = S.reiheProLaden || {}; S.reiheProLaden[k] = (S.reiheProLaden[k] || []).concat([S.reiheAktuell]).slice(-12); }
   S.reiheAktuell = [];
   S.artikel = S.artikel.filter(a => !a.erledigt);
@@ -695,7 +699,7 @@ function renderCheck(){
     : '<div class="card"><div class="muted">Keine Treffer.</div></div>');
 }
 document.getElementById('auswahlSuche').addEventListener('input', () => renderCheck());
-document.getElementById('auswahlSuche').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { const b = document.getElementById('neuKatBtn'); if (b) b.click(); } });
+document.getElementById('auswahlSuche').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { const treffer = document.querySelectorAll('.kat-zeile[data-kat]'); if (treffer.length === 1) { treffer[0].click(); return; } const b = document.getElementById('neuKatBtn'); if (b) b.click(); } });
 document.getElementById('auswahlSuche').addEventListener('focus', e => { setTimeout(() => { const k = e.target.closest('.suche-sticky') || e.target; k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350); });
 document.getElementById('checkliste').addEventListener('click', e => {
   const alleBtn = e.target.closest('[data-kat-alle]');
@@ -805,7 +809,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v159';
+const APP_VERSION = 'v160';
 function renderAll(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
@@ -847,6 +851,7 @@ document.getElementById('listen').addEventListener('click', e => {
   const k = (S.katalog || []).find(x => x.id === z.dataset.kat); if (!k) return;
   if (S.artikel.some(a => a.name === k.name)) S.artikel = S.artikel.filter(a => a.name !== k.name);
   else zuListe(k.name, k.regal);
+  const sf = document.getElementById('auswahlSuche'); if (sf) sf.value = '';
   save(); renderAll();
 });
 document.getElementById('checkliste').addEventListener('click', e => {
@@ -1132,7 +1137,7 @@ document.getElementById('csvSichern').addEventListener('click', () => {
   const zeilen = [['Datum', 'Laden', 'Artikel', 'Anzahl', 'Stückpreis', 'Preis', 'Bon-Text']];
   const dez = v => (v == null || v === '' || isNaN(Number(v))) ? '' : Number(v).toFixed(2).replace('.', ',');
   (S.einkaeufe || []).filter(e => e.datum).sort((a, b) => String(a.datum).localeCompare(String(b.datum))).forEach(e => e.positionen.forEach(p => zeilen.push([e.datum, e.laden || '', p.name || '', p.anzahl || 1, dez(p.stueckPreis), dez(p.preis), p.bon || ''])));
-  const csv = zeilen.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const csv = zeilen.map(r => r.map(c => { let t = String(c); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }).join(';')).join('\r\n');
   const datei = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(datei); a.download = 'einkaufsreihe-' + heute() + '.csv';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -1149,7 +1154,7 @@ function renderPreisTrend(){
   const aktuell = sel.value && namen.includes(sel.value) ? sel.value : namen[0];
   sel.innerHTML = namen.map(n => `<option ${n === aktuell ? 'selected' : ''}>${esc(n)}</option>`).join('');
   const basisName = aktuell.split(' · ')[0];
-  const v = eintraege[aktuell] && eintraege[aktuell].length ? eintraege[aktuell] : [{ datum: KASSEN_DATUM, preis: KASSENPREISE[basisName] }];
+  const v = eintraege[aktuell] && eintraege[aktuell].length ? eintraege[aktuell].slice().sort((x, y) => String(x.datum || '').localeCompare(String(y.datum || ''))) : [{ datum: KASSEN_DATUM, preis: KASSENPREISE[basisName] }];
   const max = Math.max(0.01, ...v.map(x => Number(x.preis) || 0));
   if (!v.length || v[0].preis == null) box.innerHTML = '<div class="muted">Noch kein Preis erfasst.</div>'; else box.innerHTML = `<div style="display:flex;align-items:flex-end;gap:8px;height:130px">${v.map(x => `<div style="flex:1;text-align:center;font-size:11px;color:var(--muted)"><div style="font-weight:700;color:var(--ink)">${eur(x.preis)}</div><div style="height:${Math.max(6, (Number(x.preis) || 0) / max * 80)}px;background:var(--acc);border-radius:8px 8px 3px 3px;margin:4px auto 0;width:70%"></div><div>${esc(String(x.datum).slice(5))}</div></div>`).join('')}</div>`;
   const opt = document.getElementById('angebotWahl');
@@ -1835,6 +1840,7 @@ document.addEventListener('click', e => {
     uiVorwahlOffen = false;
     const aus = S.vorwahlAus || [];
     const gewaehlt = vorwahlKandidaten().filter(n => !aus.includes(n));
+    S.vorwahlAus = [];
     S.aktiv = true;
     gewaehlt.forEach(n => { const k = (S.katalog || []).find(x => x.name === n); if (k) zuListe(k.name, k.regal); });
     uiVerwOffen = false;
