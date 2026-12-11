@@ -173,6 +173,7 @@ function katalogErgaenzen(d){
   SORTIMENT_NEU.forEach(([n, r, syn]) => {
     if (!d.katalog.some(k => k.name === n) && !(d.geloescht || []).includes(n)) d.katalog.push({ id: 'sort-' + n, name: n, regal: r });
     d.zuordnung = d.zuordnung || {};
+    if ((d.geloescht || []).includes(n)) return;
     syn.forEach(w => { if (!d.zuordnung[w] && !d.katalog.some(k => k.name === w)) d.zuordnung[w] = n; });
   });
   NEU_ARTIKEL.forEach(a => { if (!d.katalog.some(k => k.name === a.name) && !(d.geloescht || []).includes(a.name)) d.katalog.push({ id: 'neu-' + a.name, name: a.name, regal: a.regal }); });
@@ -631,6 +632,7 @@ function renderUeber(){
 
 // ---------- Abschluss ----------
 function abschliessen(){
+  const vorher = JSON.parse(JSON.stringify({ artikel: S.artikel || [], einkaeufe: S.einkaeufe || [], laden: S.laden || null, reiheAktuell: S.reiheAktuell || [], reiheProLaden: S.reiheProLaden || {} }));
   const laden = S.laden || null;
   const erledigt = S.artikel.filter(a => a.erledigt);
   if (!erledigt.length) { S.laden = null; uiVorwahlOffen = false; save(); renderAll(); toast('Einkauf beendet'); return; }
@@ -640,7 +642,8 @@ function abschliessen(){
   if ((S.reiheAktuell || []).length >= 2) { const k = laden || 'Allgemein'; S.reiheProLaden = S.reiheProLaden || {}; S.reiheProLaden[k] = (S.reiheProLaden[k] || []).concat([S.reiheAktuell]).slice(-12); }
   S.reiheAktuell = [];
   S.artikel = S.artikel.filter(a => !a.erledigt);
-  save(); renderAll(); toast('Einkauf gespeichert');
+  save(); renderAll();
+  toastAktion('Einkauf gespeichert', 'Rückgängig', () => { Object.assign(S, vorher); save(); renderAll(); toast('Einkauf wiederhergestellt'); });
 }
 
 // ---------- Navigation und Aktionen ----------
@@ -682,6 +685,7 @@ function renderCheck(){
     : '<div class="card"><div class="muted">Keine Treffer.</div></div>');
 }
 document.getElementById('auswahlSuche').addEventListener('input', () => renderCheck());
+document.getElementById('auswahlSuche').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = document.getElementById('neuKatBtn'); if (b) b.click(); } });
 document.getElementById('auswahlSuche').addEventListener('focus', e => { setTimeout(() => { const k = e.target.closest('.suche-sticky') || e.target; k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350); });
 document.getElementById('checkliste').addEventListener('click', e => {
   const alleBtn = e.target.closest('[data-kat-alle]');
@@ -791,7 +795,9 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
+const APP_VERSION = 'v158';
 function renderAll(){
+  const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
   renderListe(); renderCheck(); renderPreise(); renderUeber(); renderListenWahl(); renderAusgaben(); renderPreisTrend(); renderBudget(); renderZiele();
   const info = document.getElementById('listenInfo'); if (info) info.textContent = !S.aktiv ? 'Noch keine Liste gestartet' : (S.artikel.length ? `${S.artikel.filter(a => !a.erledigt).length} offen · ${S.artikel.filter(a => a.erledigt).length} im Korb` : 'Leer – wähle unten aus');
   const ab = document.getElementById('abschluss-box'); if (ab) ab.classList.toggle('hide', !S.aktiv || S.ui.tab !== 'liste' || !S.artikel.some(a => a.erledigt));
@@ -891,6 +897,8 @@ document.getElementById('alleAuswahlBtn').addEventListener('click', () => {
 });
 // ---------- Sicherung als Datei ----------
 function sicherungBereinigen(d){
+  if (!Array.isArray(d.einkaeufe)) d.einkaeufe = [];
+  if (!Array.isArray(d.katalog)) d.katalog = [];
   const istBild = v => typeof v === 'string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) || /^images\/[^"'<>\s()]+$/.test(v));
   const sauber = o => Object.keys(o).filter(k => !['__proto__', 'constructor', 'prototype'].includes(k)).reduce((r, k) => { r[k] = o[k]; return r; }, {});
   d = sauber(d);
@@ -1090,15 +1098,23 @@ function renderAusgaben(){
   (S.einkaeufe || []).forEach(e => e.positionen.forEach(p => { const r = regalVon(p.name); reg[r] = (reg[r] || 0) + (Number(p.preis) || 0); }));
   const keys = Object.keys(reg).sort((a, b) => reg[b] - reg[a]);
   const max = Math.max(1, ...keys.map(k => reg[k]));
-  el.innerHTML = keys.length ? keys.map(k => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(k)}</span><b>${eur(reg[k])}</b></div><div class="bar"><i style="width:${(reg[k] / max * 100).toFixed(0)}%"></i></div></div>`).join('') : '<div class="muted">Noch keine Einkäufe gespeichert.</div>';
+  const laeden = {}; (S.einkaeufe || []).forEach(e => { const l = e.laden || 'Ohne Laden'; laeden[l] = (laeden[l] || 0) + einkaufSumme(e); });
+  const lKeys = Object.keys(laeden).sort((a, b) => laeden[b] - laeden[a]);
+  const lMax = Math.max(1, ...lKeys.map(k => laeden[k]));
+  const ladenHtml = lKeys.length ? '<div class="muted" style="margin-bottom:6px">Nach Laden</div>' + lKeys.map(k => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(k)}</span><b>${eur(laeden[k])}</b></div><div class="bar"><i style="width:${(laeden[k] / lMax * 100).toFixed(0)}%"></i></div></div>`).join('') + '<div class="muted" style="margin:8px 0 6px">Nach Regal</div>' : '';
+  el.innerHTML = ladenHtml + (keys.length ? keys.map(k => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(k)}</span><b>${eur(reg[k])}</b></div><div class="bar"><i style="width:${(reg[k] / max * 100).toFixed(0)}%"></i></div></div>`).join('') : '<div class="muted">Noch keine Einkäufe gespeichert.</div>');
 }
 // ---------- Preisverlauf je Artikel und Angebote ----------
 function renderPreisTrend(){
   const sel = document.getElementById('trendWahl'); const box = document.getElementById('trendBox'); if (!sel || !box) return;
-  const namen = [...new Set([...Object.keys(S.preise || {}), ...Object.keys(KASSENPREISE)])].sort((x, y) => x.localeCompare(y, 'de'));
+  const eintraege = {};
+  Object.keys(S.preise || {}).forEach(n => { const li = S.preise[n] || []; const bons = [...new Set(li.map(x => x.bon || ''))]; if (bons.length > 1 || (bons[0] && bons[0] !== n)) { bons.forEach(b => { eintraege[b ? n + ' · ' + b : n] = li.filter(x => (x.bon || '') === b); }); } else { eintraege[n] = li; } });
+  Object.keys(KASSENPREISE).forEach(n => { if (!Object.keys(eintraege).some(k => k === n || k.startsWith(n + ' · '))) eintraege[n] = []; });
+  const namen = Object.keys(eintraege).sort((x, y) => x.localeCompare(y, 'de'));
   const aktuell = sel.value && namen.includes(sel.value) ? sel.value : namen[0];
   sel.innerHTML = namen.map(n => `<option ${n === aktuell ? 'selected' : ''}>${esc(n)}</option>`).join('');
-  const v = (S.preise || {})[aktuell] && S.preise[aktuell].length ? S.preise[aktuell] : [{ datum: KASSEN_DATUM, preis: KASSENPREISE[aktuell] }];
+  const basisName = aktuell.split(' · ')[0];
+  const v = eintraege[aktuell] && eintraege[aktuell].length ? eintraege[aktuell] : [{ datum: KASSEN_DATUM, preis: KASSENPREISE[basisName] }];
   const max = Math.max(0.01, ...v.map(x => Number(x.preis) || 0));
   box.innerHTML = `<div style="display:flex;align-items:flex-end;gap:8px;height:130px">${v.map(x => `<div style="flex:1;text-align:center;font-size:11px;color:var(--muted)"><div style="font-weight:700;color:var(--ink)">${eur(x.preis)}</div><div style="height:${Math.max(6, (Number(x.preis) || 0) / max * 80)}px;background:var(--acc);border-radius:8px 8px 3px 3px;margin:4px auto 0;width:70%"></div><div>${esc(String(x.datum).slice(5))}</div></div>`).join('')}</div>`;
   const opt = document.getElementById('angebotWahl');
@@ -1190,8 +1206,10 @@ function renderBudget(){
   const ende = new Date(start.getTime() + 7 * 86400000);
   const ausgegeben = (S.einkaeufe || []).filter(e => { const d = new Date(e.datum + 'T00:00:00'); return d >= start && d < ende; }).reduce((sum, e) => sum + einkaufSumme(e), 0);
   const rest = S.budget - ausgegeben;
+  const vStart = new Date(start.getTime() - 7 * 86400000);
+  const vorWoche = (S.einkaeufe || []).filter(e => { const d = new Date(e.datum + 'T00:00:00'); return d >= vStart && d < start; }).reduce((sum, e) => sum + einkaufSumme(e), 0);
   const pr = Math.min(100, ausgegeben / S.budget * 100);
-  el.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span>Diese Woche</span><b>${eur(ausgegeben)} von ${eur(S.budget)}</b></div><div class="bar"><i style="width:${pr.toFixed(0)}%;background:${rest < 0 ? 'var(--bad)' : 'var(--acc)'}"></i></div><div class="muted" style="margin-top:6px">${rest >= 0 ? 'Noch ' + eur(rest) + ' übrig' : 'Budget um ' + eur(-rest) + ' überschritten'}</div>`;
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span>Vorwoche</span><b>${eur(vorWoche)}</b></div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span>Diese Woche</span><b>${eur(ausgegeben)} von ${eur(S.budget)}</b></div><div class="bar"><i style="width:${pr.toFixed(0)}%;background:${rest < 0 ? 'var(--bad)' : 'var(--acc)'}"></i></div><div class="muted" style="margin-top:6px">${rest >= 0 ? 'Noch ' + eur(rest) + ' übrig' : 'Budget um ' + eur(-rest) + ' überschritten'}</div>`;
 }
 document.getElementById('budgetSpeichern').addEventListener('click', () => {
   const w = Number(String(document.getElementById('budgetEingabe').value).replace(',', '.'));
