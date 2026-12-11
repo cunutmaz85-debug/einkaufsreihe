@@ -376,16 +376,16 @@ function phIcon(regal){ return `<span class="ph-icon" aria-hidden="true">${PH_IC
 function katRowHtml(k, gewaehlt){
   const foto = FOTO({ name: k.name });
   const klasse = foto ? ' hat-foto' : '';
-  const stil = foto ? ` style="--foto:url(${foto})"` : '';
+  const stil = foto ? ` style="--foto:url(${esc(foto)})"` : '';
   if (uiEdit === k.id) {
-    return `<div class="kat-form" data-kat-form="${k.id}"><input id="edName" value="${esc(k.name)}" aria-label="Name"><input id="edGruppe" value="${esc(k.gruppe || '')}" placeholder="Oberbegriff, z. B. Äpfel (optional)" aria-label="Oberbegriff"><select id="edRegal" aria-label="Regal">${S.regale.map(r => `<option ${r === k.regal ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select><label class="kat-foto-zeile">${uiFotoNeu && uiFotoNeu.id === k.id ? 'Neues Foto gewählt' : (foto ? 'Foto ändern' : 'Foto hinzufügen')} <input type="file" id="edFoto" accept="image/*" data-kat="${k.id}"></label>${foto ? `<button class="kat-btn wide" data-kat-act="foto-weg" data-kat="${k.id}">Foto entfernen</button>` : ''}<div class="kat-form-btns"><button class="kat-btn wide" data-kat-act="speichern" data-kat="${k.id}">Speichern</button><button class="kat-btn wide" data-kat-act="abbrechen">Abbrechen</button></div></div>`;
+    return `<div class="kat-form" data-kat-form="${esc(k.id)}"><input id="edName" value="${esc(k.name)}" aria-label="Name"><input id="edGruppe" value="${esc(k.gruppe || '')}" placeholder="Oberbegriff, z. B. Äpfel (optional)" aria-label="Oberbegriff"><select id="edRegal" aria-label="Regal">${S.regale.map(r => `<option ${r === k.regal ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select><label class="kat-foto-zeile">${uiFotoNeu && uiFotoNeu.id === k.id ? 'Neues Foto gewählt' : (foto ? 'Foto ändern' : 'Foto hinzufügen')} <input type="file" id="edFoto" accept="image/*" data-kat="${esc(k.id)}"></label>${foto ? `<button class="kat-btn wide" data-kat-act="foto-weg" data-kat="${esc(k.id)}">Foto entfernen</button>` : ''}<div class="kat-form-btns"><button class="kat-btn wide" data-kat-act="speichern" data-kat="${esc(k.id)}">Speichern</button><button class="kat-btn wide" data-kat-act="abbrechen">Abbrechen</button></div></div>`;
   }
   const loeschOffen = uiDel === k.id;
   const lp = letzterPreisVon(k.name);
   const ang = (S.angebote || {})[k.name];
   const angebotAktiv = ang && (new Date() - new Date(ang.datum + 'T00:00:00')) < 7 * 86400000;
   const angebotTeil = angebotAktiv ? (() => { const diff = lp ? (ang.preis - lp) / lp * 100 : null; return `<span class="angebot-tag">Angebot ${eur(ang.preis)}${diff != null ? ' · ' + pct(diff) : ''}</span>`; })() : '';
-  return `<div class="row kat-zeile${klasse}${gewaehlt ? ' gewaehlt' : ''}"${stil} data-kat="${k.id}">${foto ? '' : phIcon(k.regal)}<div class="name"><b>${esc(k.name)}</b></div>${angebotTeil}<span class="kat-gruppe">${angebotAktiv ? '<span class="kat-rechts kat-leer"></span>' : lp != null ? `<span class="kat-preis kat-rechts">${eur(lp)}</span>` : '<span class="kat-rechts kat-leer"></span>'}<span class="kat-werkzeug"><button class="kat-btn" style="border-radius:999px!important" data-kat-act="bearbeiten" data-kat="${k.id}" aria-label="bearbeiten"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button><button class="kat-btn${loeschOffen ? ' warn' : ''}" style="border-radius:999px!important" data-kat-act="loeschen" data-kat="${k.id}" aria-label="löschen">${loeschOffen ? 'Sicher?' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'}</button></span><span class="kat-punkt">${gewaehlt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>'}</span></span></div>`;
+  return `<div class="row kat-zeile${klasse}${gewaehlt ? ' gewaehlt' : ''}"${stil} data-kat="${esc(k.id)}">${foto ? '' : phIcon(k.regal)}<div class="name"><b>${esc(k.name)}</b></div>${angebotTeil}<span class="kat-gruppe">${angebotAktiv ? '<span class="kat-rechts kat-leer"></span>' : lp != null ? `<span class="kat-preis kat-rechts">${eur(lp)}</span>` : '<span class="kat-rechts kat-leer"></span>'}<span class="kat-werkzeug"><button class="kat-btn" style="border-radius:999px!important" data-kat-act="bearbeiten" data-kat="${esc(k.id)}" aria-label="bearbeiten"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button><button class="kat-btn${loeschOffen ? ' warn' : ''}" style="border-radius:999px!important" data-kat-act="loeschen" data-kat="${esc(k.id)}" aria-label="löschen">${loeschOffen ? 'Sicher?' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'}</button></span><span class="kat-punkt">${gewaehlt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>'}</span></span></div>`;
 }
 const BILDER = [
   [/banane/i,'🍌'],[/tomate/i,'🍅'],[/gurke/i,'🥒'],[/paprika/i,'🫑'],[/karotte|möhre/i,'🥕'],[/zwiebel/i,'🧅'],[/kartoffel/i,'🥔'],
@@ -458,16 +458,16 @@ fotoEingabe.addEventListener('change', async () => {
 function rowHtml(a, mitSteuerung){
   const mitKreis = false;
   const n = a.anzahl || 1;
-  const bild = FOTO(a) ? `<span class="bild" data-foto="${a.id}" role="button" aria-label="Foto wählen"><img src="${FOTO(a)}" alt=""></span>` : '';
-  const check = `<div class="check ${a.erledigt ? 'on' : ''}" data-act="haken" data-id="${a.id}">${a.erledigt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : ''}</div>`;
+  const bild = FOTO(a) ? `<span class="bild" data-foto="${esc(a.id)}" role="button" aria-label="Foto wählen"><img src="${esc(FOTO(a))}" alt=""></span>` : '';
+  const check = `<div class="check ${a.erledigt ? 'on' : ''}" data-act="haken" data-id="${esc(a.id)}">${a.erledigt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : ''}</div>`;
   const offen = mitSteuerung && !a.erledigt;
   const rechts = offen
-    ? `<div class="steuer"><button class="icon" data-act="minus" data-id="${a.id}" aria-label="weniger"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><span class="anz">${n}</span><button class="icon" data-act="plus" data-id="${a.id}" aria-label="mehr"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div><span class="griff" data-griff="${a.id}" aria-label="verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`
-    : `<button class="icon" style="border-radius:999px!important" data-act="weg" data-id="${a.id}" title="Entfernen"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>`;
-  const hint = FOTO(a) ? ` style="--foto:url(${FOTO(a)})"` : '';
+    ? `<div class="steuer"><button class="icon" data-act="minus" data-id="${esc(a.id)}" aria-label="weniger"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><span class="anz">${n}</span><button class="icon" data-act="plus" data-id="${esc(a.id)}" aria-label="mehr"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div><span class="griff" data-griff="${esc(a.id)}" aria-label="verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`
+    : `<button class="icon" style="border-radius:999px!important" data-act="weg" data-id="${esc(a.id)}" title="Entfernen"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>`;
+  const hint = FOTO(a) ? ` style="--foto:url(${esc(FOTO(a))})"` : '';
   const fotoKlasse = FOTO(a) ? ' hat-foto' : '';
-  const preisTeil = a.erledigt ? (uiPreis === a.id ? `<input class="preis-eingabe" data-preis-input="${a.id}" type="text" inputmode="decimal" placeholder="0,00" value="${a.letzterPreis != null ? String(a.letzterPreis).replace('.', ',') : ''}" aria-label="Preis in Euro">` : `<button class="preis-tag" data-act="preis" data-id="${a.id}">${a.letzterPreis != null ? eur(a.letzterPreis) : '+ Preis'}</button>`) : '';
-  return `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}"${hint} data-row="${a.id}">${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${a.erledigt ? '<span class="korb-haken" aria-hidden="true">✓</span>' : ''}${bild}<div class="name"><b>${esc(a.name)}</b>${preisTeil}${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${!a.erledigt && letzterPreisVon(a.name) != null ? `<span class="kat-preis kat-rechts">${eur(letzterPreisVon(a.name))}</span>` : '<span class="kat-rechts kat-leer"></span>'}${rechts}</div>`;
+  const preisTeil = a.erledigt ? (uiPreis === a.id ? `<input class="preis-eingabe" data-preis-input="${esc(a.id)}" type="text" inputmode="decimal" placeholder="0,00" value="${a.letzterPreis != null ? String(a.letzterPreis).replace('.', ',') : ''}" aria-label="Preis in Euro">` : `<button class="preis-tag" data-act="preis" data-id="${esc(a.id)}">${a.letzterPreis != null ? eur(a.letzterPreis) : '+ Preis'}</button>`) : '';
+  return `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}"${hint} data-row="${esc(a.id)}">${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${a.erledigt ? '<span class="korb-haken" aria-hidden="true">✓</span>' : ''}${bild}<div class="name"><b>${esc(a.name)}</b>${preisTeil}${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${!a.erledigt && letzterPreisVon(a.name) != null ? `<span class="kat-preis kat-rechts">${eur(letzterPreisVon(a.name))}</span>` : '<span class="kat-rechts kat-leer"></span>'}${rechts}</div>`;
 }
 function anzahlAendern(id, d){
   const a = S.artikel.find(x => x.id === id); if (!a) return;
@@ -589,7 +589,7 @@ function renderUeber(){
           detail = sortiert.map(({ p, idx }) => posZeile(e, p, idx, true)).join('')
             + `<div class="epos epos-summe"><span class="ename"><b>Einkaufswert (ohne Rabatt und Pfand)</b></span><b>${eur(einkaufSumme(e))}</b></div>`
             + (e.summe != null ? `<div class="epos"><span class="ename"><b>Rechnungssumme (bezahlt)</b></span><b>${eur(e.summe)}</b></div>` + (Math.abs(e.summe - einkaufSumme(e)) > 0.005 ? `<div class="muted" style="margin:4px 0 8px">${e.summe < einkaufSumme(e) ? 'Rabatte und Pfand' : 'Nicht übernommen'}: ${eur(Math.abs(e.summe - einkaufSumme(e)))}</div>` : '') : '')
-            + `<div style="margin:10px 0">${e.bonFoto ? `<details class="bonfoto"><summary class="mini-chip">Original-Bon anzeigen</summary><img src="${e.bonFoto}" alt="Original-Bon" style="width:100%;border-radius:12px;display:block;margin-top:8px"></details>` : ''}<label class="kat-foto-zeile">${e.bonFoto ? 'Bon-Foto ändern' : 'Bon-Foto hinzufügen'} <input type="file" id="bonBild" accept="image/*" data-einkauf="${esc(e.id)}"></label></div>`
+            + `<div style="margin:10px 0">${e.bonFoto ? `<details class="bonfoto"><summary class="mini-chip">Original-Bon anzeigen</summary><img src="${esc(e.bonFoto)}" alt="Original-Bon" style="width:100%;border-radius:12px;display:block;margin-top:8px"></details>` : ''}<label class="kat-foto-zeile">${e.bonFoto ? 'Bon-Foto ändern' : 'Bon-Foto hinzufügen'} <input type="file" id="bonBild" accept="image/*" data-einkauf="${esc(e.id)}"></label></div>`
             + `<div style="margin-top:8px"><button class="mini-chip" data-bon-act="loeschen" data-id="${esc(e.id)}">${uiBonDel === e.id ? 'Sicher löschen?' : 'Bon löschen'}</button></div>`;
         }
         return `<div class="card einkauf-karte" style="padding:4px 16px"><div class="epos einkauf-zeile" data-einkauf="${esc(e.id)}" style="cursor:pointer;border-bottom:0"><span class="ename"><b>${esc(e.datum)}</b><span class="muted">${e.positionen.length} Artikel · ${offenDetail ? 'zuklappen' : 'antippen für Details'}</span></span><b>${eur(einkaufSumme(e))}</b></div>${detail}</div>`;
@@ -883,6 +883,21 @@ document.getElementById('alleAuswahlBtn').addEventListener('click', () => {
   save(); renderAll(); toast(neu ? neu + ' Artikel wiederhergestellt' : 'Auswahl ist vollständig');
 });
 // ---------- Sicherung als Datei ----------
+function sicherungBereinigen(d){
+  const istBild = v => typeof v === 'string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) || /^images\/[^"'<>\s()]+$/.test(v));
+  const sauber = o => Object.keys(o).filter(k => !['__proto__', 'constructor', 'prototype'].includes(k)).reduce((r, k) => { r[k] = o[k]; return r; }, {});
+  d = sauber(d);
+  d.katalog = d.katalog.filter(k => k && typeof k.name === 'string').map(k => sauber(k));
+  d.einkaeufe = d.einkaeufe.filter(e => e && typeof e === 'object' && typeof e.datum === 'string' && Array.isArray(e.positionen)).map(e => {
+    const x = sauber(e); x.positionen = x.positionen.filter(p => p && typeof p.name === 'string').map(p => { const q = sauber(p); q.preis = Number(q.preis) || 0; return q; });
+    if (x.bonFoto && !istBild(x.bonFoto)) delete x.bonFoto;
+    return x;
+  });
+  if (d.preise && typeof d.preise !== 'object') d.preise = {};
+  if (d.geloescht && !Array.isArray(d.geloescht)) d.geloescht = [];
+  if (d.fotos && typeof d.fotos === 'object') { d.fotos = Object.keys(d.fotos).filter(k => istBild(d.fotos[k])).reduce((r, k) => { r[k] = d.fotos[k]; return r; }, {}); }
+  return d;
+}
 function sicherungsDaten() {
   let fotos = {}; try { fotos = JSON.parse(localStorage.getItem('einkauf.fotos') || '{}'); } catch (e) {}
   return { ...gemeinsam(), version: 152, erstellt: new Date().toISOString(), fotos: fotos };
@@ -903,8 +918,9 @@ document.getElementById('dateiInput').addEventListener('change', e => {
   leser.onload = () => {
     let d; try { d = JSON.parse(leser.result); } catch (err) { toast('Die Datei ist keine gültige Sicherung'); return; }
     if (!d || !Array.isArray(d.katalog) || !Array.isArray(d.einkaeufe)) { toast('Die Datei passt nicht zur Sicherung'); return; }
+    d = sicherungBereinigen(d);
     if (!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return;
-    Object.keys(d).forEach(k => { if (!['version','erstellt','fotos','ui'].includes(k)) S[k] = d[k]; });
+    Object.keys(d).forEach(k => { if (!['version','erstellt','fotos','ui','__proto__','constructor','prototype'].includes(k)) S[k] = d[k]; });
     S.katalog = d.katalog; S.einkaeufe = d.einkaeufe; S.preise = d.preise || {}; S.geloescht = d.geloescht || [];
     try { if (d.fotos) localStorage.setItem('einkauf.fotos', JSON.stringify(d.fotos)); } catch (err) {}
     save(); renderAll(); toast('Aus Datei wiederhergestellt');
@@ -918,7 +934,7 @@ document.getElementById('sichernBtn').addEventListener('click', () => {
 });
 document.getElementById('wiederBtn').addEventListener('click', () => {
   const t = document.getElementById('sicherungText').value.trim(); if (!t) { toast('Erst den Sicherungstext einfügen'); return; }
-  try { const d = JSON.parse(t); if (!Array.isArray(d.katalog)) throw new Error(); Object.keys(d).forEach(k => { if (!['version','erstellt','ui'].includes(k)) S[k] = d[k]; }); S.katalog = d.katalog; S.einkaeufe = d.einkaeufe || []; S.preise = d.preise || {}; S.geloescht = d.geloescht || []; save(); renderAll(); toast('Wiederhergestellt'); }
+  try { let d = JSON.parse(t); if (!Array.isArray(d.katalog)) throw new Error(); d = sicherungBereinigen(d); if (!confirm('Aktuelle Daten durch den Text ersetzen?')) return; Object.keys(d).forEach(k => { if (!['version','erstellt','ui','__proto__','constructor','prototype'].includes(k)) S[k] = d[k]; }); S.katalog = d.katalog; S.einkaeufe = d.einkaeufe || []; S.preise = d.preise || {}; S.geloescht = d.geloescht || []; save(); renderAll(); toast('Wiederhergestellt'); }
   catch (e) { toast('Der Text passt nicht zur Sicherung'); }
 });
 // Mehrere Artikel auf einmal: getrennt durch Komma, „und“ oder Zeilenumbruch (z. B. per Diktat der Tastatur)
