@@ -944,3 +944,33 @@ html[data-theme="dark"] body .laden-mini{background:#22304D;border-color:rgba(15
 html body .laden-abbrechen{margin-left:6px;padding:6px 12px !important;min-height:32px;font-size:13px !important;font-weight:600;background:transparent !important;border:1px solid rgba(20,33,61,.25) !important;color:inherit !important;white-space:nowrap}
 html body .laden-abbrechen.warn{background:#E5484D !important;border-color:transparent !important;color:#FFFFFF !important}
 html[data-theme="dark"] body .laden-abbrechen{border-color:rgba(150,185,240,.4) !important}
+
+/* v168: Sorten-Auswahl kompakter, Sorte auf der Liste änderbar */
+html body .sorten-wahl{margin:2px 0 8px;padding:8px 10px 10px;border-radius:14px}
+html body .sorten-kopf{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px}
+html body .sorten-titel{font-size:12px;font-weight:700;margin:0;opacity:.8;text-transform:uppercase;letter-spacing:.04em}
+html body .sorten-zu{width:28px;height:28px;min-height:28px;padding:0 !important;border-radius:999px !important;font-size:18px;line-height:1;background:transparent !important;border:none !important;color:inherit !important;box-shadow:none !important}
+html body .sorten-chips{gap:6px}
+html body .sorte-chip{padding:4px 11px !important;min-height:30px;font-size:13px !important;font-weight:600}
+html body .sorte-eingabe{margin-top:8px}
+html body .sorte-eingabe input{min-height:34px;font-size:14px}
+html body .sorte-eingabe .primary{min-height:34px;padding:4px 12px !important;font-size:13px !important}
+html body #listen .row > .sorte-pill{position:absolute !important;left:14px;top:8px;z-index:4 !important;font-size:12px !important;font-weight:700;line-height:1.2;padding:3px 9px !important;min-height:0 !important;height:auto !important;border-radius:999px !important;background:rgba(255,255,255,.9) !important;color:#1A6496 !important;border:1px solid rgba(26,100,150,.25) !important;box-shadow:none !important;max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme="dark"] body #listen .row > .sorte-pill{background:rgba(20,34,60,.9) !important;color:#9ED0F5 !important;border-color:rgba(158,208,245,.3) !important}
+html body .card .sorten-wahl button.sorte-chip,html body .sorten-wahl button.sorte-chip{height:32px !important;min-height:32px !important;max-height:32px !important;padding:0 12px !important;font-size:13px !important;line-height:1 !important}
+html body .card .sorten-wahl button.sorten-zu,html body .sorten-wahl button.sorten-zu{height:28px !important;min-height:28px !important;width:28px !important;padding:0 !important}
+html body .card .sorten-wahl .sorte-eingabe button,html body .sorten-wahl .sorte-eingabe button{height:34px !important;min-height:34px !important;padding:0 12px !important;font-size:13px !important}
+html body .sorten-kopf{height:28px}
+html body .card #listen .row > button.sorte-pill,html body #listen .row > button.sorte-pill{height:22px !important;min-height:22px !important;padding:0 9px !important}
+#checkliste .sorten-wahl button.sorte-chip,#listen .sorten-wahl button.sorte-chip{height:32px !important;min-height:32px !important;max-height:32px !important;padding:0 12px !important;font-size:13px !important;line-height:1 !important}
+#checkliste .sorten-wahl button.sorten-zu,#listen .sorten-wahl button.sorten-zu{height:28px !important;min-height:28px !important;width:28px !important;padding:0 !important}
+#checkliste .sorten-wahl .sorte-eingabe button,#listen .sorten-wahl .sorte-eingabe button{height:34px !important;min-height:34px !important;padding:0 12px !important;font-size:13px !important}
+#listen .row > button.sorte-pill{height:22px !important;min-height:22px !important;padding:0 9px !important}
+/* v168: noch kleiner */
+#checkliste .sorten-wahl button.sorte-chip,#listen .sorten-wahl button.sorte-chip{height:26px !important;min-height:26px !important;max-height:26px !important;padding:0 9px !important;font-size:12px !important;font-weight:600 !important;box-shadow:none !important}
+#checkliste .sorten-chips,#listen .sorten-chips{gap:5px !important}
+#checkliste .sorten-wahl,#listen .sorten-wahl{padding:6px 9px 8px !important}
+#checkliste .sorten-kopf,#listen .sorten-kopf{height:24px;margin-bottom:4px}
+#checkliste .sorten-titel,#listen .sorten-titel{font-size:11px !important}
+#checkliste .sorten-wahl button.sorten-zu,#listen .sorten-wahl button.sorten-zu{height:24px !important;min-height:24px !important;width:24px !important;font-size:16px !important}
+html body .kat-zeile:not(.hat-foto) .ph-icon{font-size:28px !important}

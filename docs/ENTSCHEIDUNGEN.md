@@ -11,3 +11,9 @@
 - **Einkaufsliste:** Hinzugefügte Artikel erscheinen immer auf der Liste, auch wenn vorher keine Liste gestartet wurde.
 - **Laden-Anzeige:** Statt des großen Bildes steht oben nur ein kleines Banner mit Logo und „Lidl · Einkauf läuft“, darunter direkt die Artikel.
 - **Einkauf abbrechen:** Knopf im Banner, mit Rückfrage („Wirklich abbrechen?“). Es wird nichts gespeichert, die Artikel bleiben auf der Liste, der Korb wird zurückgelegt. Rückgängig ist möglich.
+
+## 11.12.2026 (v168)
+
+- **Sorte auf der Liste ändern:** Artikel mit Sorten zeigen auf der Einkaufsliste ein kleines Feld (z. B. „Gala ▾“). Antippen öffnet die Sorten-Auswahl, die gewählte Sorte ersetzt die alte.
+- **Sorten-Auswahl kleiner und sortiert:** „Egal“ steht vorn, dann alle Sorten alphabetisch, „+ Andere“ am Ende. Knöpfe und Symbole sind kleiner.
+- **Vorschau statt Pull Request:** Nach jeder Version bekommt der Nutzer den Link zur Claude-Vorschau. Ein Pull Request wird nur auf ausdrücklichen Wunsch erstellt.
