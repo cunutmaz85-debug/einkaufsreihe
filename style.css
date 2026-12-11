@@ -914,3 +914,24 @@ section{padding-left:max(16px,calc(50% - 280px)) !important;padding-right:max(16
 /* G1: Variablen, die vorher nirgends definiert waren */
 :root{--u-r-btn:999px;--glass-strong:rgba(255,255,255,.14);--shadow:0 8px 24px rgba(20,33,61,.18);--acc-text:#1A6496}
 :root[data-theme="dark"]{--shadow:0 8px 24px rgba(0,0,0,.4);--acc-text:#7CC0F0}
+
+/* v166: Sorten-Auswahl */
+html body .kat-zeile > .sorten-hinweis{position:absolute !important;left:14px;top:8px;z-index:3 !important;font-size:12px;font-weight:700;line-height:1.2;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.88);color:#1A6496;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48%;pointer-events:none}
+html[data-theme="dark"] body .kat-zeile > .sorten-hinweis{background:rgba(20,34,60,.88);color:#9ED0F5}
+.sorten-wahl{margin:4px 0 10px;padding:12px;border-radius:16px;background:rgba(79,166,227,.10);border:1px solid rgba(79,166,227,.35)}
+.sorten-titel{font-weight:700;font-size:14px;margin:0 0 8px}
+.sorten-chips{display:flex;flex-wrap:wrap;gap:8px}
+.sorte-chip{border-radius:999px !important;padding:8px 14px;min-height:40px;font-size:15px;font-weight:600;background:#FFFFFF;color:#14213D;border:1px solid rgba(20,33,61,.18);box-shadow:0 1px 3px rgba(20,33,61,.12);cursor:pointer}
+.sorte-chip.an{background:#4FA6E3;color:#FFFFFF;border-color:transparent}
+.sorte-chip.sorte-neu{background:transparent;border-style:dashed}
+html[data-theme="dark"] .sorte-chip{background:#2C3A56;color:#FFFFFF;border-color:rgba(150,185,240,.35)}
+html[data-theme="dark"] .sorte-chip.an{background:#4FA6E3}
+html[data-theme="dark"] .sorte-chip.sorte-neu{background:transparent}
+.sorte-eingabe{display:flex;gap:8px;margin-top:10px}
+.sorte-eingabe input{flex:1;min-width:0}
+.sorten-fuss{display:flex;justify-content:flex-end;margin-top:10px}
+
+/* v166: Kacheln ohne Foto, helle Fläche mit großem Symbol rechts statt dunkler Fläche */
+html body .kat-zeile:not(.hat-foto)::before{background:linear-gradient(90deg,#EEF3FA 0%,#E2EAF5 100%) !important}
+html[data-theme="dark"] body .kat-zeile:not(.hat-foto)::before{background:linear-gradient(90deg,#2A3A5C 0%,#34456A 100%) !important}
+html body .kat-zeile:not(.hat-foto) .ph-icon{left:auto !important;right:auto !important;left:44% !important;font-size:38px !important;opacity:.95 !important}

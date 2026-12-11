@@ -79,7 +79,10 @@ function regaleNormalisieren(d){
 }
 const UMBENENNUNG = {"Gauda mittelreif": "Gouda mittelreif", "Käse Schnitt Butterkäse oder gauda": "Käse Schnitt Butterkäse oder Gouda", "weich käse türkische": "Weichkäse türkisch", "Lachs 4 Portion": "Lachs (4 Portionen)", "Rinder Minuten Schnitzel": "Rinder-Minutensteaks", "Creme fresh": "Crème fraîche", "H Milch 2x": "H-Milch 2x", "piccolini": "Piccolini", "Magerquark 750g": "Magerquark 750 g", "Zahlstocher": "Zahnstocher", "türkische Fladenbrot 2-3": "türkisches Fladenbrot 2–3", "Puten oder Hähnchen Schinken": "Puten- oder Hähnchenschinken"};
 function umbenennen(d){
-  const r = n => (typeof n === 'string' && UMBENENNUNG[n]) ? UMBENENNUNG[n] : n;
+  const r = n => umName(n);
+  if (d.zuordnung) Object.keys(d.zuordnung).forEach(b => { d.zuordnung[b] = r(d.zuordnung[b]); });
+  if (d.eigeneFotos) { const neu = {}; Object.keys(d.eigeneFotos).forEach(k => { const t = r(k); if (!Object.prototype.hasOwnProperty.call(neu, t) || t === k) neu[t] = d.eigeneFotos[k]; }); d.eigeneFotos = neu; }
+  if (d.filialPreise) { const neu = {}; Object.keys(d.filialPreise).forEach(k => { const t = r(k); neu[t] = Object.assign({}, d.filialPreise[k], neu[t] || {}); }); d.filialPreise = neu; }
   (d.katalog||[]).forEach(k => { k.name = r(k.name); });
   (d.artikel||[]).forEach(a => { a.name = r(a.name); });
   if (d.preise) { const neu = {}; Object.keys(d.preise).forEach(k => { const t = r(k); const alt = neu[t] || []; const schluessel = x => (x.datum || '') + '|' + x.preis + '|' + (x.bon || ''); const gesehen = new Set(alt.map(schluessel)); neu[t] = alt.concat((d.preise[k] || []).filter(x => !gesehen.has(schluessel(x)))); }); d.preise = neu; }
@@ -121,6 +124,20 @@ function bonAehnlich(a, b){
   return gemeinsam / Math.max(na.size, nb.size) >= 0.6;
 }
 const SORTIMENT_NEU = [["Äpfel", "Obst", ["Apfel", "Äpfel Sorte", "Braeburn", "Gala", "Elstar"]], ["Bananen", "Obst", ["Banane", "Fairtrade Banane", "Bio Banane", "XXX-Fairtrade Banane"]], ["Birnen", "Obst", ["Birne", "Birnen Rocha", "Williams"]], ["Orangen", "Obst", ["Orange", "Bio Orangen", "Navel"]], ["Mandarinen", "Obst", ["Mandarine", "Clementinen", "Clementine"]], ["Zitronen", "Obst", ["Zitrone", "Zitronen Bio", "Zitrone Bio"]], ["Limetten", "Obst", ["Limette", "Limone"]], ["Grapefruit", "Obst", ["Grapefruit", "Pink Grapefruit"]], ["Kiwi", "Obst", ["Kiwi gold", "Kiwi Gold 3er", "Kiwi"]], ["Trauben", "Obst", ["Weintrauben", "Tafeltrauben", "Trauben kernlos"]], ["Erdbeeren", "Obst", ["Erdbeere", "Erdbeeren Schale"]], ["Heidelbeeren", "Obst", ["Heidelbeere", "Blaubeeren"]], ["Himbeeren", "Obst", ["Himbeere"]], ["Brombeeren", "Obst", ["Brombeere"]], ["Melone", "Obst", ["Wassermelone", "Honigmelone", "Galia"]], ["Ananas", "Obst", ["Ananas", "Ananas Stück"]], ["Mango", "Obst", ["Mango"]], ["Avocado", "Obst", ["Avocado", "Avocado vorger.", "Avocado reif"]], ["Pflaumen", "Obst", ["Pflaume", "Zwetschgen", "Zwetschen"]], ["Pfirsich", "Obst", ["Pfirsich", "Nektarine", "Nektarinen"]], ["Kirschen", "Obst", ["Kirsche", "Süßkirschen"]], ["Gurke", "Gemüse", ["Salatgurke", "Gurken", "Bio Gurken", "Minigurke"]], ["Tomaten", "Gemüse", ["Tomate", "Strauchtomaten", "Bio Strauchtomaten", "Tomaten Strauch", "Cherrytomaten", "Rispentomaten"]], ["Paprika", "Gemüse", ["Paprika rot", "Paprika gelb", "Snackpaprika"]], ["Karotten", "Gemüse", ["Möhren", "Bio Möhren", "Mohrrüben"]], ["Zwiebeln", "Gemüse", ["Zwiebel", "rote Zwiebeln", "Gemüsezwiebeln"]], ["Knoblauch", "Gemüse", ["Knoblauchzehe", "Knoblauch"]], ["Kartoffeln", "Gemüse", ["Kartoffel", "Speisekartoffeln", "Drillinge", "Pellkartoffeln"]], ["Süßkartoffeln", "Gemüse", ["Süßkartoffel", "Batate"]], ["Zucchini", "Gemüse", ["Zucchini", "Bio Zucchini", "Zuchini"]], ["Aubergine", "Gemüse", ["Auberginen", "Auberginen 4x"]], ["Brokkoli", "Gemüse", ["Brokkoli Grün", "Brokkoli", "Broccoli"]], ["Blumenkohl", "Gemüse", ["Blumenkohl"]], ["Kohlrabi", "Gemüse", ["Kohlrabi", "Bio Kohlrabi"]], ["Weißkohl", "Gemüse", ["Weißkohl", "Weisskohl", "Spitzkohl"]], ["Rotkohl", "Gemüse", ["Rotkohl", "Rotkraut"]], ["Rosenkohl", "Gemüse", ["Rosenkohl"]], ["Spinat", "Gemüse", ["Blattspinat", "frischer Spinat"]], ["Feldsalat", "Gemüse", ["Feldsalat", "Rapunzel"]], ["Salat", "Gemüse", ["Römersalat", "Kopfsalat", "Eisbergsalat", "Salatherz", "Salat"]], ["Rucola", "Gemüse", ["Rucola", "Rauke"]], ["Lauch", "Gemüse", ["Porree", "Lauch", "Stangenlauch"]], ["Sellerie", "Gemüse", ["Stangensellerie", "Knollensellerie", "Sellerie"]], ["Radieschen", "Gemüse", ["Radieschen", "Radiesschen"]], ["Champignons", "Gemüse", ["Champignons", "Champignon braun", "Pilze"]], ["Spargel", "Gemüse", ["Spargel", "grüner Spargel", "weißer Spargel"]], ["Ingwer", "Gemüse", ["Ingwer", "Ingwerwurzel"]], ["Chili", "Gemüse", ["Chilischoten", "Chili", "Peperoni"]], ["Frühlingszwiebeln", "Gemüse", ["Lauchzwiebeln", "Frühlingszwiebel"]], ["Kräuter", "Gemüse", ["Petersilie", "Schnittlauch", "Basilikum", "Dill", "Koriander", "Minze", "Kräuter frisch"]], ["Mais", "Gemüse", ["Maiskolben"]], ["Fenchel", "Gemüse", ["Fenchel"]], ["Mangold", "Gemüse", ["Mangold"]], ["Kürbis", "Gemüse", ["Hokkaido", "Kürbis"]], ["Brot", "Brot & Backwaren", ["Bauernbrot", "Brot Biol. Sau", "Brot Bauernkru", "Mischbrot"]], ["Vollkornbrot", "Brot & Backwaren", ["Vollkorn", "Körnerbrot", "Vollkornbrot"]], ["Toastbrot", "Brot & Backwaren", ["Toast", "Toastbrot", "Toastbrot Dinkel oder Vollkorn"]], ["Brötchen", "Brot & Backwaren", ["Brötchen", "Semmel", "Weizenbrötchen"]], ["Baguette", "Brot & Backwaren", ["Baguette"]], ["Ciabatta", "Brot & Backwaren", ["Ciabatta"]], ["Fladenbrot", "Brot & Backwaren", ["Fladenbrot", "türkisches Fladenbrot", "türkische Fladenbrot 2-3", "Pide"]], ["Wraps", "Brot & Backwaren", ["Wraps", "Tortillas"]], ["Croissant", "Brot & Backwaren", ["Croissant", "Croissants"]], ["Brezel", "Brot & Backwaren", ["Laugenbrezel", "Brezel", "Laugenstange"]], ["Knäckebrot", "Brot & Backwaren", ["Knäckebrot", "Knäcke"]], ["Grissini", "Brot & Backwaren", ["Grissini", "Stangenbrot"]], ["Kuchen", "Brot & Backwaren", ["Kuchen", "Apfelkuchen", "Käsekuchen", "Gugelhupf"]], ["Eier", "Eier", ["Eier", "Ei", "Bio-Eier", "Freiland-Eier", "Eier M", "Eier L"]], ["Milch", "Milchprodukte", ["Frische Milch", "Milch frisch 1", "5%", "Milch frisch 3", "5%", "Biol. Fri. Milch", "Frischmilch", "Bio-Milch"]], ["H-Milch", "Milchprodukte", ["H Milch 2x", "H-Milch", "Haltbare Milch"]], ["Joghurt", "Milchprodukte", ["Joghurt", "Joghurt Natur", "Naturjoghurt", "Joghurt 10%"]], ["Griechischer Joghurt", "Milchprodukte", ["Griech.Joghurt10%", "Griechischer Joghurt", "Griech. Joghurt"]], ["Quark", "Milchprodukte", ["Magerquark", "Magerquark 750g", "Quark", "Speisequark"]], ["Skyr", "Milchprodukte", ["Skyr", "Skyr Natur"]], ["Butter", "Milchprodukte", ["Butter", "Meggle Feine Butter", "Süßrahmbutter"]], ["Sahne", "Milchprodukte", ["Sahne", "Schlagsahne", "Kochsahne"]], ["Schmand", "Milchprodukte", ["Schmand", "Saure Sahne"]], ["Crème fraîche", "Milchprodukte", ["Creme fresh", "Crème fraîche", "Creme Fraiche"]], ["Frischkäse", "Milchprodukte", ["Frischkäse", "Frischkäse Sahnige"]], ["Pudding", "Milchprodukte", ["Pudding", "Vanillepudding", "Dessertcreme"]], ["Kefir", "Milchprodukte", ["Kefir", "Buttermilch"]], ["Margarine", "Milchprodukte", ["Margarine", "Streichfett"]], ["Pflanzendrink", "Milchprodukte", ["Hafermilch", "Sojamilch", "Haferdrink", "Mandeldrink"]], ["Tofu", "Milchprodukte", ["Tofu", "Räuchertofu", "Tofu natur"]], ["Gouda", "Käse & Aufschnitt", ["Gouda", "Gauda mittelreif", "Gouda mittelreif", "Gouda jung", "Käse Schnitt Butterkäse oder gauda"]], ["Butterkäse", "Käse & Aufschnitt", ["Butterkäse", "Butterkäse [OGT]"]], ["Emmentaler", "Käse & Aufschnitt", ["Emmentaler", "Emmental", "Schnittkäse"]], ["Hartkäse", "Käse & Aufschnitt", ["Hartkäse", "Bergkäse"]], ["Parmesan", "Käse & Aufschnitt", ["Parmesan", "Parmigiano", "Reibekäse", "Grana"]], ["Mozzarella", "Käse & Aufschnitt", ["Mozzarella", "Büffelmozzarella"]], ["Burrata", "Käse & Aufschnitt", ["Burrata"]], ["Feta", "Käse & Aufschnitt", ["Feta", "Schafskäse"]], ["Camembert", "Käse & Aufschnitt", ["Camembert", "Brie"]], ["Weichkäse", "Käse & Aufschnitt", ["Weichkäse", "weich käse türkische", "Weichkäse türkisch (Weichkäse OGT: Zuordnung prüfen)"]], ["Stracciatella-Käse", "Käse & Aufschnitt", ["Stracciatella", "Stracciatella-Käse"]], ["Mascarpone", "Käse & Aufschnitt", ["Mascarpone"]], ["Schinken", "Käse & Aufschnitt", ["Schinken", "Kochschinken", "Putenschinken", "Puten oder Hähnchen Schinken", "Puten- oder Hähnchenschinken"]], ["Salami", "Käse & Aufschnitt", ["Salami", "Salamischeiben"]], ["Bacon", "Käse & Aufschnitt", ["Bacon", "Bacon Bauch", "Speck Scheiben"]], ["Leberwurst", "Käse & Aufschnitt", ["Leberwurst", "Leberwurst grob"]], ["Fleischwurst", "Käse & Aufschnitt", ["Fleischwurst", "Lyoner"]], ["Mettwurst", "Käse & Aufschnitt", ["Mettwurst", "Teewurst"]], ["Fleischsalat", "Käse & Aufschnitt", ["Fleischsalat"]], ["Wiener Würstchen", "Käse & Aufschnitt", ["Wiener", "Wiener Würstchen", "Würstchen", "Bockwurst"]], ["Bratwurst", "Fleisch & Fisch", ["Bratwurst", "Grillbratwurst", "Thüringer"]], ["Hähnchenbrust", "Fleisch & Fisch", ["Hähnchen Innenfilet", "Hähnchenninnenfilets", "Hähnchenfilet", "Hähnchenbrustfilet", "Innenfilet"]], ["Hähnchenflügel", "Fleisch & Fisch", ["Hähnchenflügel", "Flügel"]], ["Hähnchenschenkel", "Fleisch & Fisch", ["Hähnchenschenkel", "Hähnchenkeule", "Unterschenkel"]], ["Hackfleisch", "Fleisch & Fisch", ["Hackfleisch", "Hackfleisch Bio Rind", "Gemischtes Hack", "Rinderhack"]], ["Rinder-Minutensteaks", "Fleisch & Fisch", ["Rinder Minuten Schnitzel", "Rinderminutensteaks", "Rinder-Minutensteaks", "Minutensteak"]], ["Putenschnitzel", "Fleisch & Fisch", ["Putenschnitzel", "Putenbrust"]], ["Schweinefleisch", "Fleisch & Fisch", ["Schweinenacken", "Schweinefilet", "Schweineschnitzel"]], ["Lachs", "Fleisch & Fisch", ["Lachs", "Lachs 4 Portion", "Lachsfilet", "Bio Norw.Lachsfilet", "Räucherlachs"]], ["Garnelen", "Fleisch & Fisch", ["Garnelen", "Shrimps", "Krabben"]], ["Fischfilet", "Fleisch & Fisch", ["Fischfilet", "Seelachs", "Kabeljau", "Pangasius"]], ["Tiefkühl-Pizza", "Tiefkühl", ["TK-Pizza", "Pizza", "Pizza Margherita"]], ["Pommes", "Tiefkühl", ["TK-Pommes", "Pommes", "Pommes frites", "Kartoffelecken"]], ["Fischstäbchen", "Tiefkühl", ["Fischstäbchen"]], ["TK-Gemüse", "Tiefkühl", ["TK-Gemüse", "Erbsen", "Spinat TK", "Bohnen TK", "Mischgemüse"]], ["TK-Obst", "Tiefkühl", ["Tiefkühl Mango", "TK-Beeren", "Himbeeren TK", "Beerenmix"]], ["Maultaschen", "Tiefkühl", ["Maultaschen", "Bürger Rindfl.Mault."]], ["Eis", "Tiefkühl", ["Eis", "Speiseeis", "Eiscreme"]], ["Nudeln", "Trockenware", ["Spaghetti", "Penne", "Rigatoni", "Fusilli", "Tortellini", "Pasta"]], ["Reis", "Trockenware", ["Reis", "Basmati", "Risotto"]], ["Milchreis", "Trockenware", ["Milchreis"]], ["Mehl", "Trockenware", ["Mehl", "Weizenmehl", "Dinkelmehl", "Backmehl"]], ["Zucker", "Trockenware", ["Zucker", "Zuckerpulver", "Puderzucker", "Rohrzucker"]], ["Salz", "Trockenware", ["Salz", "Meersalz", "Jodsalz"]], ["Öl", "Trockenware", ["Rapsöl", "Olivenöl", "Sonnenblumenöl", "Öl"]], ["Essig", "Trockenware", ["Essig", "Apfelessig", "Balsamico", "Weinessig"]], ["Ketchup", "Trockenware", ["Ketchup", "Tomatenketchup"]], ["Mayonnaise", "Trockenware", ["Mayonnaise", "Mayo"]], ["Senf", "Trockenware", ["Senf", "mittelscharfer Senf", "süßer Senf"]], ["Tomatenmark", "Trockenware", ["Tomatenmark", "Bio Tomatenmark"]], ["Passierte Tomaten", "Trockenware", ["Passierte Tomaten", "Bio Passierte Tomat.", "Passata"]], ["Dosentomaten", "Trockenware", ["Dosentomaten", "Stückige Tomaten", "Geschälte Tomaten"]], ["Tomatensauce", "Trockenware", ["Tomatensauce", "Pastasauce", "Soße", "Sauce"]], ["Kokosmilch", "Trockenware", ["Kokosmilch"]], ["Linsen", "Trockenware", ["Linsen", "Rote Linsen", "Linsen Dose"]], ["Kichererbsen", "Trockenware", ["Kichererbsen", "Kichererbsen Dose"]], ["Bohnen", "Trockenware", ["Kidneybohnen", "Weiße Bohnen", "Bohnen Dose"]], ["Mais (Dose)", "Trockenware", ["Maiskörner", "Mais Dose"]], ["Thunfisch (Dose)", "Trockenware", ["Thunfisch Dose", "Thunfisch", "Thun (Zuordnung zu Thunfisch Frische prüfen)"]], ["Müsli", "Trockenware", ["Müsli", "Cornflakes", "Müsli Cornflakes"]], ["Müsliriegel", "Trockenware", ["Müsliriegel", "Obstriegel", "Riegel"]], ["Haferflocken", "Trockenware", ["Haferflocken", "Haferflocken kernig", "Hafer"]], ["Brühe", "Trockenware", ["Brühe", "Gemüsebrühe", "Bouillon", "Fond"]], ["Backpulver", "Trockenware", ["Backpulver", "Hefe", "Trockenhefe"]], ["Kakao", "Trockenware", ["Kakao", "Backkakao", "Kakaopulver", "Kakaobutter"]], ["Honig", "Trockenware", ["Honig", "Ahornsirup", "Sirup"]], ["Marmelade", "Trockenware", ["Marmelade", "Konfitüre", "Erdbeermarmelade"]], ["Schokoaufstrich", "Trockenware", ["Schokoaufstrich", "Nussnougatcreme"]], ["Nüsse", "Trockenware", ["Walnüsse", "Mandeln", "Haselnüsse", "Geröstete Haselnuss", "Nüsse"]], ["Chips", "Trockenware", ["Chips", "Kartoffelchips", "Salzstangen", "Flips"]], ["Schokolade", "Trockenware", ["Schokolade", "Tafelschokolade", "Vollmilchschokolade"]], ["Kekse", "Trockenware", ["Kekse", "Butterkekse", "Keks", "Plätzchen"]], ["Gummibärchen", "Trockenware", ["Gummibärchen", "Fruchtgummi", "Weingummi", "Honigkugeln"]], ["Pesto", "Trockenware", ["Pesto", "Pesto Rosso"]], ["Gewürze", "Trockenware", ["Pfeffer", "Paprikapulver", "Curry", "Oregano", "Gewürzmischung"]], ["Vanille", "Trockenware", ["Vanilleschoten", "Vanillezucker"]], ["Eintopf", "Trockenware", ["Eintopf", "Suppe", "Tütensuppe", "Fertigsuppe"]], ["Fertiggericht", "Trockenware", ["Fertiggericht", "Fertiggerichte"]], ["Oliven", "Trockenware", ["Oliven", "grüne Oliven", "schwarze Oliven"]], ["Mineralwasser", "Getränke", ["Mineralwasser", "Mineralwasser medium", "Wasser", "Sprudel"]], ["Orangensaft", "Getränke", ["Orangensaft", "O-Saft"]], ["Apfelsaft", "Getränke", ["Apfelsaft", "Bioland Apfelsaft"]], ["Multivitaminsaft", "Getränke", ["Multivitaminsaft", "Saft"]], ["Cola", "Getränke", ["Cola", "Limo", "Limonade"]], ["Kaffee", "Getränke", ["Kaffee", "Kaffee Latte Macch.", "Kaffeebohnen", "Filterkaffee"]], ["Tee", "Getränke", ["Tee", "Kamillentee", "Kamillentee 70% RFA", "Pfefferminztee", "Früchtetee"]], ["Isogetränk", "Getränke", ["Free Iso Sport", "Iso Sport"]], ["Bier", "Getränke", ["Bier", "Pils"]], ["Wein", "Getränke", ["Wein", "Rotwein", "Weißwein", "Sekt"]], ["Milchdrink", "Getränke", ["Milchdrink", "Kakaogetränk", "Schoko-Drink"]], ["Toilettenpapier", "Drogerie & Haushalt", ["Toilettenpapier", "Klopapier", "Toilettenpapier XXL"]], ["Küchenrolle", "Drogerie & Haushalt", ["Küchenrolle", "Küchentücher", "Küchentücher 4x64Bl.", "Küchenkrepp"]], ["Taschentücher", "Drogerie & Haushalt", ["Taschentücher", "Tempos"]], ["Waschmittel", "Drogerie & Haushalt", ["Waschmittel", "Vollwaschmittel", "Waschpulver"]], ["Weichspüler", "Drogerie & Haushalt", ["Weichspüler"]], ["Geschirrspülmittel", "Drogerie & Haushalt", ["Spülmittel", "Geschirrspülmittel", "Geschirrspül"]], ["Spülmaschinentabs", "Drogerie & Haushalt", ["Spülmaschinentabs", "Tabs"]], ["Müllbeutel", "Drogerie & Haushalt", ["Müllbeutel", "Müllsäcke"]], ["Alufolie", "Drogerie & Haushalt", ["Alufolie", "Frischhaltefolie", "Backpapier"]], ["Batterien", "Drogerie & Haushalt", ["Batterien", "Batterie AA", "Batterie AAA"]], ["Zahnstocher", "Drogerie & Haushalt", ["Zahnstocher", "Zahlstocher"]], ["Shampoo", "Drogerie & Haushalt", ["Shampoo", "Haarspülung"]], ["Duschgel", "Drogerie & Haushalt", ["Duschgel", "Handseife", "Seife"]], ["Zahnpasta", "Drogerie & Haushalt", ["Zahnpasta", "Zahncreme"]], ["Deo", "Drogerie & Haushalt", ["Deo", "Deodorant"]], ["Schwamm", "Drogerie & Haushalt", ["Schwamm", "Spülschwamm"]], ["Kinderpunsch", "Snacks", ["Kinderpunsch", "Kinder Punsch"]]];
+// v166: Sorten-Auswahl. Ein Artikel mit Sorten hat nur eine Kachel; die Sorten liegen als "Artikel (Sorte)" versteckt im Katalog.
+const SORTEN = {"Apfel": ["Braeburn", "Elstar", "Gala", "Jonagold", "Pink Lady", "Granny Smith", "Brauenbeuren"], "Birne": ["Williams", "Rocha", "Conference", "Abate"], "Bananen": ["Bio", "Fairtrade"], "Orangen": ["Navel", "Saftorangen", "Blutorangen", "Bio"], "Mandarinen": ["Clementinen", "Satsumas"], "Zitronen": ["Bio", "unbehandelt"], "Kiwi": ["grün", "gold"], "Trauben": ["hell", "rot", "kernlos"], "Melone": ["Wassermelone", "Honigmelone", "Galia", "Cantaloupe"], "Pfirsich": ["gelb", "Plattpfirsich"], "Pflaumen": ["Zwetschgen", "Mirabellen"], "Tomaten": ["Strauch", "Rispen", "Cherry", "Fleisch", "Bio"], "Paprika": ["rot", "gelb", "grün", "Spitzpaprika", "Snackpaprika"], "Kartoffeln": ["festkochend", "vorwiegend festkochend", "mehligkochend", "Drillinge"], "Zwiebeln": ["gelb", "rot", "Gemüsezwiebeln"], "Gurke": ["Salatgurke", "Minigurken", "Bio"], "Karotten": ["lose", "Bund", "Bio"], "Salat": ["Kopfsalat", "Römersalat", "Eisbergsalat", "Lollo Rosso"], "Champignons": ["weiß", "braun"], "Brokkoli": ["Bio"], "Milch": ["frisch 1,5 %", "frisch 3,5 %", "laktosefrei", "Bio"], "H-Milch": ["1,5 %", "3,5 %"], "Joghurt": ["Natur", "griechisch", "Frucht"], "Gouda": ["jung", "mittelreif", "alt"], "Weichkäse": ["türkisch"], "Hackfleisch": ["Rind", "gemischt", "Bio Rind"], "Eier": ["M", "L", "Bio", "Freiland"], "Brot": ["Bauernbrot", "Mischbrot", "Sauerteig"], "Toastbrot": ["Weizen", "Dinkel", "Vollkorn"], "Tee": ["Kamille", "Pfefferminz", "Früchte", "schwarz", "grün"], "Mineralwasser": ["still", "medium", "classic"], "Bier": ["Pils", "Weizen", "alkoholfrei"], "Wein": ["rot", "weiß", "rosé", "Sekt"]};
+// doppelte Kacheln: alter Name -> neuer Name (Preise und Verlauf werden zusammengeführt)
+const SORTEN_ZUSAMMEN = {"Äpfel": "Apfel", "Äpfel Sorte (Brauenbeuren)": "Apfel (Brauenbeuren)", "Birnen": "Birne", "Limetten": "Limette", "Kiwi gold": "Kiwi (gold)", "Zitrone Bio": "Zitronen (Bio)", "Wassermelone": "Melone (Wassermelone)", "Brokkoli Grün": "Brokkoli", "Milch frisch 3,5%": "Milch (frisch 3,5 %)", "Joghurt Natur": "Joghurt (Natur)", "Griechischer Joghurt": "Joghurt (griechisch)", "Gouda mittelreif": "Gouda (mittelreif)", "Weichkäse türkisch": "Weichkäse (türkisch)", "Hackfleisch Bio Rind": "Hackfleisch (Bio Rind)", "Kamillentee": "Tee (Kamille)", "Wasser": "Mineralwasser", "Tiefkühl-Pizza": "TK-Pizza", "Pommes": "TK-Pommes", "Eintopf": "Eintopf / Suppe", "Backpulver": "Hefe / Backpulver"};
+Object.assign(UMBENENNUNG, SORTEN_ZUSAMMEN);
+function umName(n){ let x = n, i = 0; while (typeof x === 'string' && Object.prototype.hasOwnProperty.call(UMBENENNUNG, x) && UMBENENNUNG[x] !== x && i++ < 6) x = UMBENENNUNG[x]; return x; }
+SORTIMENT_NEU.forEach(e => { e[0] = umName(e[0]); });
+// "Apfel (Gala)" -> {basis: "Apfel", sorte: "Gala"}; nur für Artikel mit Sorten
+function sorteTeile(name){ const m = /^(.+?) \((.+)\)$/.exec(String(name || '')); return m && Object.prototype.hasOwnProperty.call(SORTEN, m[1]) ? { basis: m[1], sorte: m[2] } : null; }
+function sortenName(basis, sorte){ return sorte ? `${basis} (${sorte})` : basis; }
+function hatSorten(name){ return Object.prototype.hasOwnProperty.call(SORTEN, name); }
+// Fotos: Ersatzbild für Artikel ohne eigenes Foto
+const FOTO_ALIAS = {"Melone": "Wassermelone", "Öl": "Olivenöl", "Vanille": "Vanilleschoten", "Fladenbrot": "türkisches Fladenbrot 2–3", "Linsen": "Rote Linsen", "Passierte Tomaten": "Tomaten gehackt", "Rinder-Minutensteaks": "Rinder-Minutensteak", "Weichkäse": "weich käse türkische", "Weichkäse (türkisch)": "weich käse türkische"};
+const NAME_ICON = {"Feldsalat": "🥬", "Fenchel": "🌿", "Frühlingszwiebeln": "🧅", "Ingwer": "🫚", "Kürbis": "🎃", "Mangold": "🥬", "Rotkohl": "🥬", "Brezel": "🥨", "Ciabatta": "🥖", "Grissini": "🥖", "Kuchen": "🍰", "Ahornsirup": "🍁", "Bohnen": "🫘", "Kichererbsen": "🫘", "Linsen": "🫘", "Mais (Dose)": "🌽", "Margarine": "🧈", "Pflanzendrink": "🥛", "Pudding": "🍮", "Fleischwurst": "🌭", "Mettwurst": "🌭", "Stracciatella-Käse": "🧀", "Weichkäse": "🧀", "Hähnchenschenkel": "🍗", "Eis": "🍨", "TK-Obst": "🫐", "Bier": "🍺", "Isogetränk": "🥤", "Multivitaminsaft": "🧃", "Wein": "🍷", "Alufolie": "🧻", "Deo": "🧴", "Duschgel": "🧴", "Müllbeutel": "🗑️", "Schwamm": "🧽", "Shampoo": "🧴", "Spülmaschinentabs": "🫧", "Weichspüler": "🫧", "Zahnpasta": "🪥", "Kinderpunsch": "☕", "Limette": "🍋", "Melone": "🍉", "Öl": "🫒", "Vanille": "🍦", "Passierte Tomaten": "🥫", "Eintopf / Suppe": "🍲", "Hefe / Backpulver": "🧁"};
 function katalogErgaenzen(d){
   d.katalog = d.katalog || [];
   if (!(d.migriert || []).includes('laden2026')) { (d.einkaeufe || []).forEach(e => { if (!e.laden && String(e.datum || '').startsWith('2026')) e.laden = 'Lidl'; }); d.migriert = (d.migriert || []).concat(['laden2026']); }
@@ -163,6 +180,8 @@ function katalogErgaenzen(d){
   });
   d.regale = d.regale || [];
   if (!d.regale.includes('Snacks')) d.regale.push('Snacks');
+  d.zuordnung = d.zuordnung || {};
+  Object.entries(SORTEN_ZUSAMMEN).forEach(([alt, neu]) => { if (!d.zuordnung[alt] || d.zuordnung[alt] === sorteTeile(neu)?.basis) d.zuordnung[alt] = neu; });
   SORTIMENT_NEU.forEach(([n, r, syn]) => {
     if (!d.katalog.some(k => k.name === n) && !(d.geloescht || []).includes(n)) d.katalog.push({ id: 'sort-' + n, name: n, regal: r });
     d.zuordnung = d.zuordnung || {};
@@ -189,7 +208,7 @@ function loadRoh(){
       fehlend.forEach(x => d.katalog.push({ id: uid(), name: x.name, regal: x.regal }));
       EXTRA_KATALOG_R4.concat(EXTRA_KATALOG_R5).forEach(x => { if (!d.katalog.some(k => k.name === x.name) && !weg.includes(x.name)) d.katalog.push({ id: uid(), name: x.name, regal: x.regal }); });
       d.preise = d.preise || {};
-      Object.entries(KASSENPREISE).forEach(([n, p]) => { const nn = UMBENENNUNG[n] || n; if (!d.preise[nn] || !d.preise[nn].length) d.preise[nn] = [{ datum: KASSEN_DATUM, preis: p }]; });
+      Object.entries(KASSENPREISE).forEach(([n, p]) => { const nn = umName(n); if (!d.preise[nn] || !d.preise[nn].length) d.preise[nn] = [{ datum: KASSEN_DATUM, preis: p }]; });
       return d;
     }
   } catch(e){ try { const r0 = localStorage.getItem(KEY); if (r0) localStorage.setItem(KEY + '.defekt', r0); } catch(_){} }
@@ -385,7 +404,42 @@ function preisPfeil(name){
 }
 function letzterPreisVon(name){ const v = ((S.preise || {})[name] || []).slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || '')); if (v.length) return v[v.length - 1].preis; return Object.prototype.hasOwnProperty.call(KASSENPREISE, name) ? KASSENPREISE[name] : null; }
 const PH_ICON = {'Obst':'🍎','Gemüse':'🥕','Brot & Backwaren':'🥖','Trockenware':'🥫','Eier':'🥚','Milchprodukte':'🥛','Käse & Aufschnitt':'🧀','Fleisch & Fisch':'🍗','Tiefkühl':'❄️','Getränke':'🥤','Drogerie & Haushalt':'🧴'};
-function phIcon(regal){ return `<span class="ph-icon" aria-hidden="true">${PH_ICON[regal] || '🛒'}</span>`; }
+function phIcon(regal, name){ return `<span class="ph-icon" aria-hidden="true">${NAME_ICON[name] || PH_ICON[regal] || '🛒'}</span>`; }
+// v166: Sorten
+let uiSorten = null, uiSorteEingabe = false;
+function sorteUmschalten(kb, sorte, el){
+  const n = sortenName(kb.name, sorte);
+  if (protoName(n)) return;
+  const da = S.artikel.find(a => a.name === n);
+  if (da) { S.artikel = S.artikel.filter(a => a !== da); save(); renderAll(); return; }
+  if (sorte && !(S.katalog || []).some(x => x.name === n)) S.katalog.push({ id: 'sorte-' + n, name: n, regal: kb.regal });
+  zuListe(n, kb.regal);
+  if (el) flieg(el, document.getElementById('zielListe'), n);
+  uiSorten = null; uiSorteEingabe = false;
+  const sf = document.getElementById('auswahlSuche'); if (sf) sf.value = '';
+  save(); renderAll(); toast(n + ' auf der Liste');
+}
+function sorteEigeneUebernehmen(){
+  const i = document.getElementById('sorteNeuText'); const kb = (S.katalog || []).find(x => x.id === uiSorten);
+  const t = i ? i.value.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+  if (!kb || !t) return;
+  sorteUmschalten(kb, t, i);
+}
+function sortenAufListe(basis){ return S.artikel.filter(a => a.name === basis || (sorteTeile(a.name) || {}).basis === basis); }
+function istAufListe(k, auf){ return auf.has(k.name) || (hatSorten(k.name) && S.artikel.some(a => (sorteTeile(a.name) || {}).basis === k.name)); }
+function sortenAlle(basis){ const eigene = (S.katalog || []).map(x => sorteTeile(x.name)).filter(t => t && t.basis === basis).map(t => t.sorte); return [...new Set([...SORTEN[basis], ...eigene])]; }
+function gruppenPreisName(basis){
+  if (!hatSorten(basis)) return basis;
+  const namen = [basis, ...sortenAlle(basis).map(x => sortenName(basis, x))];
+  let best = basis, bestDatum = '';
+  namen.forEach(n => { const v = (S.preise || {})[n] || []; v.forEach(x => { if ((x.datum || '') > bestDatum) { bestDatum = x.datum || ''; best = n; } }); });
+  return best;
+}
+function sortenWahlHtml(k){
+  const auf = new Set(S.artikel.map(a => a.name));
+  const chip = (sorte, label) => { const n = sortenName(k.name, sorte); const an = auf.has(n); return `<button class="sorte-chip${an ? ' an' : ''}" data-sorte-basis="${esc(k.id)}" data-sorte="${esc(sorte)}" aria-pressed="${an}">${an ? '✓ ' : ''}${esc(label)}</button>`; };
+  return `<div class="sorten-wahl" role="group" aria-label="Sorte für ${esc(k.name)} wählen"><div class="sorten-titel">Welche Sorte?</div><div class="sorten-chips">${chip('', 'Egal')}${sortenAlle(k.name).map(x => chip(x, x)).join('')}${uiSorteEingabe ? '' : `<button class="sorte-chip sorte-neu" data-sorte-neu="${esc(k.id)}">+ Andere</button>`}</div>${uiSorteEingabe ? `<div class="sorte-eingabe"><input id="sorteNeuText" maxlength="40" placeholder="Sorte, z. B. Boskoop" aria-label="Eigene Sorte"><button class="primary" data-sorte-ok="1">Hinzufügen</button></div>` : ''}<div class="sorten-fuss"><button class="lk-klein" data-sorte-zu="1">Schließen</button></div></div>`;
+}
 function katRowHtml(k, gewaehlt){
   const foto = FOTO({ name: k.name });
   const klasse = foto ? ' hat-foto' : '';
@@ -394,11 +448,12 @@ function katRowHtml(k, gewaehlt){
     return `<div class="kat-form" data-kat-form="${esc(k.id)}"><input id="edName" value="${esc(k.name)}" aria-label="Name"><input id="edGruppe" value="${esc(k.gruppe || '')}" placeholder="Oberbegriff, z. B. Äpfel (optional)" aria-label="Oberbegriff"><select id="edRegal" aria-label="Regal">${S.regale.map(r => `<option ${r === k.regal ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select><label class="kat-foto-zeile">${uiFotoNeu && uiFotoNeu.id === k.id ? 'Neues Foto gewählt' : (foto ? 'Foto ändern' : 'Foto hinzufügen')} <input type="file" id="edFoto" accept="image/*" data-kat="${esc(k.id)}"></label>${foto ? `<button class="kat-btn wide" data-kat-act="foto-weg" data-kat="${esc(k.id)}">Foto entfernen</button>` : ''}<div class="kat-form-btns"><button class="kat-btn wide" data-kat-act="speichern" data-kat="${esc(k.id)}">Speichern</button><button class="kat-btn wide" data-kat-act="abbrechen">Abbrechen</button></div></div>`;
   }
   const loeschOffen = uiDel === k.id;
-  const lp = letzterPreisVon(k.name);
+  const pn = gruppenPreisName(k.name);
+  const lp = letzterPreisVon(pn);
   const ang = (S.angebote || {})[k.name];
   const angebotAktiv = ang && (new Date() - new Date(ang.datum + 'T00:00:00')) < 7 * 86400000;
   const angebotTeil = angebotAktiv ? (() => { const diff = lp ? (ang.preis - lp) / lp * 100 : null; return `<span class="angebot-tag">Angebot ${eur(ang.preis)}${diff != null ? ' · ' + pct(diff) : ''}</span>`; })() : '';
-  return `<div class="row kat-zeile${klasse}${gewaehlt ? ' gewaehlt' : ''}"${stil} data-kat="${esc(k.id)}">${foto ? '' : phIcon(k.regal)}<div class="name"><b>${esc(k.name)}</b></div>${angebotTeil}<span class="kat-gruppe">${angebotAktiv ? '<span class="kat-rechts kat-leer"></span>' : lp != null ? `<span class="kat-preis kat-rechts">${eur(lp)}${preisPfeil(k.name)}</span>` : '<span class="kat-rechts kat-leer"></span>'}<span class="kat-werkzeug"><button class="kat-btn" style="border-radius:999px!important" data-kat-act="bearbeiten" data-kat="${esc(k.id)}" aria-label="bearbeiten"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button><button class="kat-btn${loeschOffen ? ' warn' : ''}" style="border-radius:999px!important" data-kat-act="loeschen" data-kat="${esc(k.id)}" aria-label="löschen">${loeschOffen ? 'Sicher?' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'}</button></span><span class="kat-punkt">${gewaehlt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>'}</span></span></div>`;
+  return `<div class="row kat-zeile${klasse}${gewaehlt ? ' gewaehlt' : ''}"${stil} data-kat="${esc(k.id)}">${foto ? '' : phIcon(k.regal, k.name)}${hatSorten(k.name) ? `<span class="sorten-hinweis">${(() => { const l = sortenAufListe(k.name).map(a => (sorteTeile(a.name) || {}).sorte || 'egal'); return l.length ? esc(l.join(', ')) : 'Sorten ›'; })()}</span>` : ''}<div class="name"><b>${esc(k.name)}</b></div>${angebotTeil}<span class="kat-gruppe">${angebotAktiv ? '<span class="kat-rechts kat-leer"></span>' : lp != null ? `<span class="kat-preis kat-rechts">${eur(lp)}${preisPfeil(pn)}</span>` : '<span class="kat-rechts kat-leer"></span>'}<span class="kat-werkzeug"><button class="kat-btn" style="border-radius:999px!important" data-kat-act="bearbeiten" data-kat="${esc(k.id)}" aria-label="bearbeiten"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button><button class="kat-btn${loeschOffen ? ' warn' : ''}" style="border-radius:999px!important" data-kat-act="loeschen" data-kat="${esc(k.id)}" aria-label="löschen">${loeschOffen ? 'Sicher?' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'}</button></span><span class="kat-punkt">${gewaehlt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>'}</span></span></div>` + (uiSorten === k.id && hatSorten(k.name) ? sortenWahlHtml(k) : '');
 }
 const BILDER = [
   [/banane/i,'🍌'],[/tomate/i,'🍅'],[/gurke/i,'🥒'],[/paprika/i,'🫑'],[/karotte|möhre/i,'🥕'],[/zwiebel/i,'🧅'],[/kartoffel/i,'🥔'],
@@ -440,7 +495,16 @@ Object.assign(KACHELN_R3, {"Joghurt": D[362]});
 Object.assign(KACHELN_R3, {"Äpfel Sorte (Brauenbeuren)": D[383], "Apfel": D[383], "Rigatoni": D[384], "Spaghetti": D[385], "Zucchini": D[386], "Zitrone Bio": D[387], "Zitronen": D[387], "Toilettenpapier": D[388], "Kartoffeln": D[389], "Taschentücher": D[390], "Karotten": D[391], "Batterien": D[392], "Orangen": D[393], "Paprika": D[394], "Gurke": D[395], "Brokkoli Grün": D[396], "Pesto": D[397], "Champignons": D[398], "Pilze": D[398], "Kamillentee": D[399], "Fischfilet": D[400], "Mandeln": D[401]});
 Object.assign(KACHELN_R3, {"Klopapier": D[402], "Spargel": D[403], "Baguette": D[404], "K\u00fcrbiskerne": D[405], "Haferflocken": D[406], "Ananas": D[407], "Reis": D[408], "Rote Linsen": D[409], "Tomaten": D[410], "Blumenkohl": D[411], "Erdbeeren": D[412], "Schweineschnitzel": D[413], "Salat": D[414], "Zahnstocher": D[415], "Mandarinen": D[416], "H\u00e4hnchenfl\u00fcgel": D[417], "Zwiebeln": D[418], "Rigatoni": D[419], "Spaghetti": D[420]});
 let FOTO_FIX = {};
-function FOTO(a){ if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, a.name)) return S.eigeneFotos[a.name] || null; if (Object.prototype.hasOwnProperty.call(NEU_FOTOS, a.name)) return NEU_FOTOS[a.name]; if (Object.prototype.hasOwnProperty.call(FOTO_FIX, a.name)) return FOTO_FIX[a.name]; return FOTOS[a.name] || NEU_FOTOS[a.name] || EINGEBETTET[a.name] || KACHELN_R3[a.name] || KACHELN[a.name] || kachelFuer(a.name) || null; }
+function FOTO(a){
+  const n = a && a.name;
+  if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, n)) return S.eigeneFotos[n] || null;
+  const direkt = fotoRoh(a); if (direkt) return direkt;
+  const alt = Object.keys(SORTEN_ZUSAMMEN).find(k => SORTEN_ZUSAMMEN[k] === n); if (alt) { const f = fotoRoh({ name: alt }); if (f) return f; }
+  if (Object.prototype.hasOwnProperty.call(FOTO_ALIAS, n)) { const f = fotoRoh({ name: FOTO_ALIAS[n] }); if (f) return f; }
+  const st = sorteTeile(n); if (st) return FOTO({ name: st.basis });
+  return null;
+}
+function fotoRoh(a){ if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, a.name)) return S.eigeneFotos[a.name] || null; if (Object.prototype.hasOwnProperty.call(NEU_FOTOS, a.name)) return NEU_FOTOS[a.name]; if (Object.prototype.hasOwnProperty.call(FOTO_FIX, a.name)) return FOTO_FIX[a.name]; return FOTOS[a.name] || NEU_FOTOS[a.name] || EINGEBETTET[a.name] || KACHELN_R3[a.name] || KACHELN[a.name] || kachelFuer(a.name) || null; }
 let FOTOS = {};
 try { FOTOS = JSON.parse(localStorage.getItem('einkauf.fotos') || '{}'); } catch (e) { FOTOS = {}; }
 function fotoSpeichern(){ try { localStorage.setItem('einkauf.fotos', JSON.stringify(FOTOS)); } catch (e) { toast('Speicher voll – Foto zu groß'); } }
@@ -662,7 +726,7 @@ function renderCheck(){
   const auf = new Set(S.artikel.map(a => a.name));
   { const az = document.getElementById('anlegenZeile'); const raw = (document.getElementById('auswahlSuche') ? document.getElementById('auswahlSuche').value : '').trim(); if (az) { const exakt = (S.katalog || []).some(k => k.name.toLowerCase() === raw.toLowerCase()); az.innerHTML = raw && !exakt ? `<button class="primary" id="neuKatBtn" style="width:100%;margin-top:8px">„${esc(raw)}“ als neuen Artikel anlegen</button>` : ''; } }
   const q = (document.getElementById('auswahlSuche') ? document.getElementById('auswahlSuche').value : '').trim().toLowerCase();
-  const alle = S.regale.map((r, i) => [r, i, (S.katalog || []).filter(k => k.regal === r).sort((x, y) => x.name.localeCompare(y.name, 'de'))]).filter(([, , l]) => l.length);
+  const alle = S.regale.map((r, i) => [r, i, (S.katalog || []).filter(k => k.regal === r && !sorteTeile(k.name)).sort((x, y) => x.name.localeCompare(y.name, 'de'))]).filter(([, , l]) => l.length);
   if (uiKat && !alle.some(([r]) => r === uiKat)) uiKat = null;
   const sichtbar = alle.filter(([r]) => !uiKat || r === uiKat);
   const gruppen = sichtbar.map(([r, i, l]) => [r, i, q ? l.filter(k => k.name.toLowerCase().includes(q)) : l]).filter(([, , l]) => l.length);
@@ -682,19 +746,23 @@ function renderCheck(){
       if (nl.includes(q)) return 2;
       return 9;
     };
-    const treffer = (S.katalog || []).filter(k => k.name.toLowerCase().includes(q))
-      .map(k => ({ k, s: bewertung(k.name) }))
+    const basisVon = k => { const t = sorteTeile(k.name); return t ? ((S.katalog || []).find(x => x.name === t.basis) || k) : k; };
+    const passt = k => k.name.toLowerCase().includes(q) || (hatSorten(k.name) && sortenAlle(k.name).some(x => x.toLowerCase().includes(q)));
+    const trefferMap = new Map(); (S.katalog || []).filter(passt).forEach(k => { const b = basisVon(k); if (!trefferMap.has(b.id)) trefferMap.set(b.id, b); });
+    const treffer = [...trefferMap.values()]
+      .map(k => ({ k, s: Math.min(bewertung(k.name), hatSorten(k.name) && sortenAlle(k.name).some(x => x.toLowerCase().startsWith(q)) ? 1 : 9) }))
       .sort((x, y) => x.s - y.s || x.k.name.localeCompare(y.k.name, 'de'));
     document.getElementById('checkliste').innerHTML = '' + (treffer.length
-      ? `<div class="regal"><span>Treffer</span><span>${treffer.length}</span></div><div class="card" style="padding:4px 16px">${treffer.map(t => katRowHtml(t.k, auf.has(t.k.name))).join('')}</div>`
+      ? `<div class="regal"><span>Treffer</span><span>${treffer.length}</span></div><div class="card" style="padding:4px 16px">${treffer.map(t => katRowHtml(t.k, istAufListe(t.k, auf))).join('')}</div>`
       : '<div class="card"><div class="muted">Keine Treffer.</div></div>');
     return;
   }
   document.getElementById('checkliste').innerHTML = menue + register + (gruppen.length
-    ? gruppen.map(([r, i, l]) => `<div class="regal" id="regal-${i}"><span>${esc(r)}</span><span>${l.filter(k => auf.has(k.name)).length}/${l.length}</span></div><div class="card" style="padding:4px 16px">${l.map(k => `<div data-buchst="${esc(k.name.charAt(0).toUpperCase())}">${katRowHtml(k, auf.has(k.name))}</div>`).join('')}</div>`).join('')
+    ? gruppen.map(([r, i, l]) => `<div class="regal" id="regal-${i}"><span>${esc(r)}</span><span>${l.filter(k => istAufListe(k, auf)).length}/${l.length}</span></div><div class="card" style="padding:4px 16px">${l.map(k => `<div data-buchst="${esc(k.name.charAt(0).toUpperCase())}">${katRowHtml(k, istAufListe(k, auf))}</div>`).join('')}</div>`).join('')
     : '<div class="card"><div class="muted">Keine Treffer.</div></div>');
 }
-document.getElementById('auswahlSuche').addEventListener('input', () => renderCheck());
+document.getElementById('auswahlSuche').addEventListener('input', () => { uiSorten = null; uiSorteEingabe = false; renderCheck(); });
+document.getElementById('checkliste').addEventListener('keydown', e => { if (e.target && e.target.id === 'sorteNeuText' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sorteEigeneUebernehmen(); } if (e.key === 'Escape' && uiSorten) { uiSorten = null; uiSorteEingabe = false; renderCheck(); } });
 document.getElementById('auswahlSuche').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { const sf = document.getElementById('auswahlSuche'); const treffer = document.querySelectorAll('#checkliste .kat-zeile[data-kat]'); if (treffer.length === 1) { if (!treffer[0].classList.contains('gewaehlt')) treffer[0].click(); if (sf) sf.value = ''; renderCheck(); return; } if (treffer.length === 0) { const b = document.getElementById('neuKatBtn'); if (b) b.click(); } } });
 document.getElementById('auswahlSuche').addEventListener('focus', e => { setTimeout(() => { const k = e.target.closest('.suche-sticky') || e.target; k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350); });
 document.getElementById('checkliste').addEventListener('click', e => {
@@ -806,7 +874,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v165';
+const APP_VERSION = 'v166';
 function renderAll(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
@@ -884,8 +952,24 @@ document.getElementById('checkliste').addEventListener('click', e => {
     }
     return;
   }
+  const sc = e.target.closest('[data-sorte-basis]');
+  if (sc) { const kb = S.katalog.find(x => x.id === sc.dataset.sorteBasis); if (kb) sorteUmschalten(kb, sc.dataset.sorte || '', sc); return; }
+  const sn = e.target.closest('[data-sorte-neu]');
+  if (sn) { uiSorteEingabe = true; renderCheck(); setTimeout(() => { const i = document.getElementById('sorteNeuText'); if (i) i.focus(); }, 30); return; }
+  const so = e.target.closest('[data-sorte-ok]');
+  if (so) { sorteEigeneUebernehmen(); return; }
+  if (e.target.closest('[data-sorte-zu]')) { uiSorten = null; uiSorteEingabe = false; renderCheck(); return; }
+  if (e.target.closest('.sorten-wahl')) return;
   const z = e.target.closest('[data-kat]'); if (!z) return;
   if (uiEdit) return;
+  const kS = S.katalog.find(x => x.id === z.dataset.kat);
+  if (kS && hatSorten(kS.name)) {
+    const drauf = sortenAufListe(kS.name);
+    if (e.target.closest('.kat-punkt') && drauf.length) { const weg = new Set(drauf); S.artikel = S.artikel.filter(a => !weg.has(a)); uiSorten = null; save(); renderAll(); return; }
+    uiSorten = uiSorten === kS.id ? null : kS.id; uiSorteEingabe = false; renderCheck();
+    setTimeout(() => { const w = document.querySelector('.sorten-wahl'); if (w) w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60);
+    return;
+  }
   if (e.target.closest('.kat-punkt')) {
     const kp = S.katalog.find(x => x.id === z.dataset.kat);
     if (kp) {
@@ -1056,7 +1140,7 @@ document.getElementById('teilen').addEventListener('click', async () => {
 
 // Theme wie Objektbuch
 const dark = matchMedia('(prefers-color-scheme: dark)');
-function theme(){ document.documentElement.dataset.theme = dark.matches ? 'dark' : 'light'; }
+function theme(){ let w = 'system'; try { w = localStorage.getItem('einkauf.theme') || 'system'; } catch (e) {} if (w !== 'system') return; document.documentElement.dataset.theme = dark.matches ? 'dark' : 'light'; }
 theme(); dark.addEventListener?.('change', theme);
 
 const CY = 21;
@@ -1726,12 +1810,13 @@ document.getElementById('listen').addEventListener('click', e => {
   const wahl = localStorage.getItem('einkauf.theme') || 'system';
   function anwenden(w){
     const html = document.documentElement;
-    if (w === 'system') html.removeAttribute('data-theme'); else html.setAttribute('data-theme', w);
+    if (w === 'system') html.setAttribute('data-theme', window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); else html.setAttribute('data-theme', w);
     const b = document.getElementById('themeBtn');
     const dunkel = w === 'dark' || (w === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     if (b) b.textContent = dunkel ? '☀' : '☾';
   }
   anwenden(wahl);
+  if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); const neu = () => { const w = localStorage.getItem('einkauf.theme') || 'system'; if (w === 'system') anwenden('system'); }; if (mq.addEventListener) mq.addEventListener('change', neu); }
   const b = document.getElementById('themeBtn');
   if (b) b.addEventListener('click', () => {
     const jetzt = document.documentElement.getAttribute('data-theme');
