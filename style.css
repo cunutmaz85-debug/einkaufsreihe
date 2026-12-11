@@ -1129,7 +1129,6 @@ html body #checkliste .kat-zeile .name b{white-space:normal !important;display:-
 html body #checkliste .kat-zeile.mit-sorten .name b{-webkit-line-clamp:1}
 html body #checkliste .kat-zeile .kat-anz{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:999px;background:rgba(46,173,98,.14);color:#146B3A;font-size:13px;font-weight:800}
 html[data-theme="dark"] body #checkliste .kat-zeile .kat-anz{background:rgba(61,214,160,.18);color:#8EF0C8}
-html body #checkliste .kat-zeile.gewaehlt{box-shadow:inset 4px 0 0 #2EAD62}
 html body #checkliste .kat-zeile > .sorten-hinweis{display:inline-flex;align-items:center;gap:1px;max-width:60%}
 
 /* --- B5: Stift-Formular --- */
@@ -1184,3 +1183,40 @@ html body #listen .card .row.done > .korb-preis > button.preis-tag::before{conte
 html body #listen .card .row.done > .korb-preis > .preis-eingabe{margin:0 !important;width:96px !important;height:32px;padding:0 10px !important;font-size:16px !important;background:var(--card,#fff) !important;color:var(--ink) !important;border:2px solid var(--acc) !important}
 html[data-theme="dark"] body #listen .card .row.done > .korb-preis > button.preis-tag{background:rgba(20,33,61,.9) !important;color:#EAF1FF !important;border-color:rgba(234,241,255,.4) !important}
 html body #abschluss-box{margin-top:16px !important}
+
+/* v174: Korb-Zeile – Preis oben links klar beschriftet, Name unten in voller Breite, rechts ein Knopf „zurück auf die Liste“ */
+html body #listen .card .row.done > .korb-preis{left:14px !important;top:7px !important}
+html body #listen .card .row.done > .korb-preis > button.preis-tag{height:26px !important;min-height:26px !important;max-height:26px !important;padding:0 10px !important;border-style:solid !important;border-color:rgba(20,33,61,.18) !important;background:rgba(255,255,255,.95) !important;color:#14213D !important;font-size:13px !important;white-space:nowrap}
+html body #listen .card .row.done > .korb-preis > button.preis-tag.preis-leer{background:#1A6496 !important;color:#FFFFFF !important;border-color:#1A6496 !important}
+html[data-theme="dark"] body #listen .card .row.done > .korb-preis > button.preis-tag{background:rgba(20,33,61,.94) !important;color:#EAF1FF !important;border-color:rgba(234,241,255,.35) !important}
+html[data-theme="dark"] body #listen .card .row.done > .korb-preis > button.preis-tag.preis-leer{background:#7CC0F0 !important;color:#0E1A30 !important;border-color:#7CC0F0 !important}
+html body #listen .card .row.done > .korb-preis > .preis-eingabe{height:30px !important;min-height:30px !important}
+html body #listen .card .row.done .name{max-width:calc(82% - 26px) !important;padding-right:0 !important}
+html body #listen .card .row.done > button.korb-zurueck{position:absolute !important;right:14px !important;top:50% !important;transform:translateY(-50%) !important;margin:0 !important;width:28px !important;height:28px !important;min-width:28px !important;max-width:28px !important;min-height:28px !important;max-height:28px !important;padding:0 !important;border-radius:999px !important;display:grid !important;place-items:center !important;background:#FFFFFF !important;color:#14213D !important;border:1px solid #D3DEEE !important;z-index:3 !important;overflow:visible !important}
+html body #listen .card .row.done > button.korb-zurueck::before{content:"";position:absolute;inset:-8px}
+html body #listen .card .row.done > button.korb-zurueck .sym{width:16px !important;height:16px !important;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+html[data-theme="dark"] body #listen .card .row.done > button.korb-zurueck{background:#2C3A56 !important;color:#FFFFFF !important;border-color:rgba(205,225,250,.6) !important}
+
+/* v174: „Bald wieder fällig“ als eine zugeklappte Zeile */
+html body .faellig-karte{padding:0 16px !important}
+html body .faellig-karte > summary.faellig-kopf{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
+html body .faellig-karte > summary.faellig-kopf::-webkit-details-marker{display:none}
+html body .faellig-karte > summary .chevron{width:18px;height:18px;transform:rotate(-90deg);transition:transform .2s}
+html body .faellig-karte[open] > summary .chevron{transform:rotate(0deg)}
+html body .faellig-karte > summary:focus-visible{outline:3px solid #1A6496;outline-offset:2px;border-radius:10px}
+html body .faellig-karte .faellig-info{font-size:13px;margin:0 0 8px}
+html body .faellig-karte .faellig-chips{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:12px}
+html body .faellig-karte .faellig-chips .mini-chip{min-height:40px}
+
+/* v174: Sorten bearbeiten – kleiner Knopf im Kopf, im Modus „Bearbeiten“ hat jede Sorte ein × */
+html body .sorten-kopf{gap:8px}
+html body .sorten-kopf .sorten-titel{flex:1 1 auto;min-width:0}
+html body .sorten-wahl button.sorten-bearb{height:28px !important;min-height:28px !important;max-height:28px !important;width:auto !important;min-width:0 !important;padding:0 10px !important;font-size:12px !important;font-weight:700 !important;border-radius:999px !important;background:transparent !important;color:#1A6496 !important;border:1px solid rgba(26,100,150,.35) !important;box-shadow:none !important;position:relative;overflow:visible !important}
+html body .sorten-wahl button.sorten-bearb::before{content:"";position:absolute;inset:-8px -2px}
+html body .sorten-wahl button.sorten-bearb.an{background:#1A6496 !important;color:#FFFFFF !important;border-color:#1A6496 !important}
+html[data-theme="dark"] body .sorten-wahl button.sorten-bearb{color:#9ED0F5 !important;border-color:rgba(158,208,245,.45) !important}
+html[data-theme="dark"] body .sorten-wahl button.sorten-bearb.an{background:#7CC0F0 !important;color:#0E1A30 !important;border-color:#7CC0F0 !important}
+html body .sorten-wahl .sorten-bearb-info{font-size:12px;margin:0 0 6px}
+html body .sorten-wahl button.sorte-chip.sorte-weg{display:inline-flex !important;align-items:center;gap:6px;padding:0 6px 0 12px !important}
+html body .sorten-wahl button.sorte-chip.sorte-weg .sorte-x{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:999px;background:rgba(194,38,44,.12);color:#C2262C;font-size:15px;font-weight:800;line-height:1}
+html[data-theme="dark"] body .sorten-wahl button.sorte-chip.sorte-weg .sorte-x{background:rgba(255,140,140,.18);color:#FF9C9C}
