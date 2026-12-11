@@ -89,3 +89,6 @@ Status: **bestätigt** = im Code und/oder im Test nachgewiesen. **offen** = nur 
 
 ## v174
 - 45 fehlende Produktbilder mit KI (Figma) erzeugt und eingesetzt. Test: jeder Katalog-Artikel hat ein Bild.
+
+## v175
+- Bon-Fotos werden beim Start aus den öffentlichen Dateien ins Gerät übernommen. Danach können images/e3b7511acce2.jpg und images/a26b1d4b6201.jpg entfernt werden.

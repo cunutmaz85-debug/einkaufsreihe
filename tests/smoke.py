@@ -172,6 +172,10 @@ with sync_playwright() as p:
     # --- v173: Neuer Nutzer ohne fremde Einkäufe, mit Katalog, Startpreisen und Vorauswahl ---
     r = pg.evaluate("() => S.katalog.filter(k => !FOTO(k) && !/^Test/.test(k.name)).map(k => k.name)")
     pruefe("v174: Jeder Katalog-Artikel hat ein Bild", r == [], str(r))
+    r = pg.evaluate("""async b => { const f0 = window.fetch; const bin = Uint8Array.from(atob(b.split(',')[1]), c => c.charCodeAt(0)); window.fetch = async () => new Response(new Blob([bin], { type: 'image/jpeg' }));
+      S.einkaeufe.push({ id: 'tbf', datum: '2026-12-01', positionen: [], bonFoto: BON_FOTO_0412 }); const n = await bonFotosEinbetten(); window.fetch = f0;
+      const e = S.einkaeufe.find(x => x.id === 'tbf'); const ok = e.bonFoto.startsWith('data:image/jpeg'); S.einkaeufe = S.einkaeufe.filter(x => x.id !== 'tbf'); save(); return [n >= 1, ok]; }""", BILD)
+    pruefe("v175: Bon-Foto wird ins Gerät übernommen", r == [True, True], str(r))
     pg.evaluate("() => localStorage.clear()"); pg.reload(); pg.wait_for_timeout(3000)
     r = pg.evaluate("() => [S.einkaeufe.length, S.katalog.length > 200, letzterPreisVon('Bananen') > 0, vorwahlKandidaten().length >= 8, JSON.stringify(S.einkaeufe).includes('bon2026')]")
     pruefe("Neuer Nutzer: keine Einkäufe, voller Katalog, Startpreise, Vorauswahl", r == [0, True, True, True, False], str(r))

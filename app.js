@@ -290,6 +290,21 @@ function startArtikel(){ return SEED_NAMEN.map(n => ({ id: uid(), name: n, menge
 const uid = () => Math.random().toString(36).slice(2, 9);
 const heute = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 S = load();
+// v175: Bon-Fotos aus öffentlichen Bilddateien ins Gerät übernehmen (danach können die Dateien weg)
+async function bonFotosEinbetten(){
+  const alt = (S.einkaeufe || []).filter(e => e.bonFoto === BON_FOTO_0412 || e.bonFoto === BON_FOTO_0812);
+  let neu = 0;
+  for (const e of alt) {
+    try {
+      const r = await fetch(e.bonFoto); if (!r.ok) continue;
+      const b = await r.blob();
+      const url = await new Promise((ok, f) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = f; fr.readAsDataURL(b); });
+      if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(url)) { const v = e.bonFoto; e.bonFoto = url; if (save()) neu++; else e.bonFoto = v; }
+    } catch (_) {}
+  }
+  return neu;
+}
+setTimeout(() => { bonFotosEinbetten(); }, 1500);
 const eur = v => (Number(v) || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
 const pct = v => (v > 0 ? '+' : '') + (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' %';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -944,7 +959,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v174';
+const APP_VERSION = 'v175';
 // Bildschirm bleibt an, solange ein Einkauf läuft und Artikel offen sind (falls der Browser es kann)
 let wachSperre = null;
 async function wachHalten(){
