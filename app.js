@@ -219,7 +219,7 @@ function katalogErgaenzen(d){
   }
   return d;
 }
-var SORTEN_FEST = {"Milch 1,5 %": "Milch", "Milch 3,5 %": "Milch"};
+var SORTEN_FEST = {"Milch 1,5 %": ["Milch", "1,5 %"], "Milch 3,5 %": ["Milch", "3,5 %"], "Joghurt natur": ["Joghurt", "natur"], "Griechischer Joghurt": ["Joghurt", "griechisch"], "Rapsöl": ["Öl", "Raps"], "Olivenöl": ["Öl", "Oliven"]};
 function load(){ return sortenFest(regaleFest168(katalogBereinigen(umbenennen(katalogErgaenzen(umbenennen(bonsEinpflegen(regaleNormalisieren(loadRoh())))))))); }
 function loadRoh(){
   try {
@@ -599,7 +599,7 @@ function rowHtml(a, mitSteuerung){
   const hint = FOTO(a) ? ` style="--foto:url(${esc(FOTO(a))})"` : '';
   const fotoKlasse = FOTO(a) ? ' hat-foto' : '';
   const preisTeil = a.erledigt ? (uiPreis === a.id ? `<input class="preis-eingabe" data-preis-input="${esc(a.id)}" type="text" inputmode="decimal" placeholder="0,00" value="${a.letzterPreis != null && !isNaN(Number(a.letzterPreis)) ? esc(String(Number(a.letzterPreis)).replace('.', ',')) : ''}" aria-label="Preis in Euro">` : `<button class="preis-tag" data-act="preis" data-id="${esc(a.id)}">${a.letzterPreis != null ? eur(a.letzterPreis) + preisPfeil(a.name) : '+ Preis'}</button>`) : '';
-  return `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}"${hint} data-row="${esc(a.id)}">${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${a.erledigt ? '<span class="korb-haken" aria-hidden="true">✓</span>' : ''}${bild}${basisVon(a.name) ? `<button class="sorte-tag" data-act="sorte" data-id="${esc(a.id)}" aria-label="Sorte wechseln">${esc(sorteLabel(a.name))} ▾</button>` : ''}<div class="name"><b>${esc(basisVon(a.name) || a.name)}</b>${preisTeil}${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${a.erledigt ? '' : guenstigerHinweis(a.name)}${!a.erledigt && letzterPreisVon(a.name) != null ? `<span class="kat-preis kat-rechts">${eur(letzterPreisVon(a.name))}</span>` : '<span class="kat-rechts kat-leer"></span>'}${rechts}</div>`;
+  return `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}"${hint} data-row="${esc(a.id)}">${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${a.erledigt ? '<span class="korb-haken" aria-hidden="true">✓</span>' : ''}${bild}${basisVon(a.name) ? `<button class="sorte-tag" data-act="sorte" data-id="${esc(a.id)}" aria-label="Sorte wechseln">Sorte ▾</button>` : ''}<div class="name"><b>${esc(a.name)}</b>${preisTeil}${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${a.erledigt ? '' : guenstigerHinweis(a.name)}${!a.erledigt && letzterPreisVon(a.name) != null ? `<span class="kat-preis kat-rechts">${eur(letzterPreisVon(a.name))}</span>` : '<span class="kat-rechts kat-leer"></span>'}${rechts}</div>`;
 }
 function anzahlAendern(id, d){
   const a = S.artikel.find(x => x.id === id); if (!a) return;
@@ -852,10 +852,16 @@ document.getElementById('checkliste').addEventListener('click', e => {
   if (bst) { const ziel = [...document.querySelectorAll('#checkliste [data-buchst]')].find(x => x.dataset.buchst === bst.dataset.buchstabe); if (ziel) ziel.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
 }, true);
 // v180: Sorten (z. B. Milch 1,5 % / 3,5 %) gehören zu einem Grundartikel (k.gruppe)
-function sortenFest(d){ (d.katalog || []).forEach(k => { if (SORTEN_FEST[k.name] && !k.gruppe) k.gruppe = SORTEN_FEST[k.name]; }); return d; }
+function sortenFest(d){
+  d.katalog = d.katalog || [];
+  // Neue Sorte „Joghurt natur“ übernimmt die bisherigen Joghurt-Preise
+  if (!d.katalog.some(k => k.name === 'Joghurt natur') && !(d.geloescht || []).includes('Joghurt natur')) { const j = d.katalog.find(k => k.name === 'Joghurt'); if (j) { d.katalog.push({ id: 'neu-Joghurt natur', name: 'Joghurt natur', regal: j.regal }); d.preise = d.preise || {}; if (!(d.preise['Joghurt natur'] || []).length && (d.preise['Joghurt'] || []).length) d.preise['Joghurt natur'] = d.preise['Joghurt'].map(x => Object.assign({}, x)); } }
+  d.katalog.forEach(k => { const f = SORTEN_FEST[k.name]; if (f && !k.gruppe) k.gruppe = f[0]; if (f && !k.sorte) k.sorte = f[1]; });
+  return d;
+}
 function basisVon(name){ const k = (S.katalog || []).find(x => x.name === name); return k && k.gruppe && k.gruppe !== name && (S.katalog || []).some(x => x.name === k.gruppe) ? k.gruppe : null; }
-function sortenVon(basis){ return (S.katalog || []).filter(x => x.gruppe === basis && x.name !== basis).map(x => x.name); }
-function sorteLabel(name){ const b = basisVon(name); return b && name.startsWith(b) ? name.slice(b.length).trim() || name : name; }
+function sortenVon(basis){ const reihe = Object.keys(SORTEN_FEST); const i = n => { const j = reihe.indexOf(n); return j < 0 ? 999 : j; }; return (S.katalog || []).filter(x => x.gruppe === basis && x.name !== basis).map(x => x.name).sort((a, b) => i(a) - i(b)); }
+function sorteLabel(name){ const ks = (S.katalog || []).find(x => x.name === name); if (ks && ks.sorte) return ks.sorte; const b = basisVon(name); return b && name.startsWith(b) ? name.slice(b.length).trim() || name : name; }
 function zuListe(name, regal){
   { const so = sortenVon(name); if (so.length) { const z = (S.sorteZuletzt || {})[name]; name = so.includes(z) ? z : so[0]; const ks = S.katalog.find(x => x.name === name); if (ks) regal = ks.regal; } }
   if (S.artikel.some(a => a.name === name)) return false;
@@ -985,7 +991,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v180';
+const APP_VERSION = 'v181';
 // Bildschirm bleibt an, solange ein Einkauf läuft und Artikel offen sind (falls der Browser es kann)
 let wachSperre = null;
 async function wachHalten(){

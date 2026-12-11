@@ -110,3 +110,6 @@ Status: **bestätigt** = im Code und/oder im Test nachgewiesen. **offen** = nur 
 
 ## v180
 - Sorten-Feld auf der Liste (Milch 1,5 % / 3,5 %), Sorten in der Auswahl unter dem Grundartikel, letzte Sorte wird gemerkt.
+
+## v181
+- Sorten-Gruppen Joghurt und Öl ergänzt; Liste zeigt vollen Produktnamen und Preis pro Sorte.

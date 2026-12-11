@@ -1,4 +1,4 @@
-const CACHE = 'einkauf-v180';
+const CACHE = 'einkauf-v181';
 const BILDER = 'einkauf-bilder'; // Bilder bleiben über Versionen erhalten (Namen sind Prüfsummen)
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest'];
 self.addEventListener('install', e => {

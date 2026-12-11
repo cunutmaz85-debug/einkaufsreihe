@@ -188,6 +188,9 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(3000)
     r = pg.evaluate("() => { S.artikel = []; const m = S.katalog.find(k => k.name === 'Milch'); zuListe(m.name, m.regal); return S.artikel[0].name; }")
     pruefe("v180: Zuletzt gewählte Sorte wird übernommen", r == "Milch 3,5 %", str(r))
+    r = pg.evaluate("""() => { S.artikel = []; ['Joghurt','Öl'].forEach(n => { const k = S.katalog.find(x => x.name === n); zuListe(k.name, k.regal); }); renderAll();
+      const namen = [...document.querySelectorAll('#listen .row .name b')].map(b => b.textContent); return [S.artikel.map(a => a.name), namen.includes('Joghurt natur')]; }""")
+    pruefe("v181: Joghurt und Öl mit Sorten, voller Name auf der Liste", r == [["Joghurt natur", "Rapsöl"], True] or r == [["Rapsöl", "Joghurt natur"], True], str(r))
     pg.evaluate("() => localStorage.clear()"); pg.reload(); pg.wait_for_timeout(3000)
     r = pg.evaluate("() => ['Bananen','Zitronen','Äpfel','Eier','Kekse'].filter(n => S.katalog.some(k => k.name === n)).concat(['Banane','Zitrone','Apfel','Ei','Keks'].filter(n => !S.katalog.some(k => k.name === n)))")
     pruefe("v176: Namen in Einzahl", r == [], str(r))
