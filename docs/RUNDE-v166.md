@@ -60,3 +60,22 @@ Alles andere steht in `docs/OFFENE-FRAGEN.md`.
 - Vorauswahl: Die Meldung nennt die Zahl der tatsächlich hinzugefügten Artikel.
 - „Entfernen“-Knopf mit Beschriftung für Screenreader.
 - Tests: 26 von 26 bestanden.
+
+# v168 – Entscheidungen vom 11.12.2026 umgesetzt
+
+- Bon ersetzt den in der App abgeschlossenen Einkauf vom selben Tag (Knopf „Beide behalten“ zum Rückgängigmachen).
+- Rabatte und Pfand ändern die Artikelpreise nicht mehr; sie werden getrennt am Einkauf gespeichert. Die Summenprüfung rechnet Artikel + Pfand + Rabatte.
+- Gewichtsware: Kilopreis und Gewicht werden gespeichert und im Preisverlauf gezeigt.
+- Angetippte Artikel stehen sofort auf der Liste.
+- Knopf „Standort erkennen“ entfernt, gespeicherte GPS-Werte werden gelöscht; PLZ bleibt.
+- Doppelte Artikel zusammengeführt (Birne, Limette, TK-Pizza, TK-Pommes, Hefe / Backpulver, Eintopf / Suppe, Kiwi, Zitronen,
+  Wassermelone, Brokkoli, Thunfisch (Dose), Müsli); Preise, Filialpreise und Zuordnungen wandern mit.
+  Wieder ergänzte Startartikel werden sofort umbenannt (gelöschte kehren nicht zurück).
+- Regale: Frischkäse → Milchprodukte, Snacks-Regal gefüllt, Kinderpunsch → Getränke, „gewürfelt schicken“ → Speckwürfel.
+- Größere unsichtbare Trefferflächen an − / +, Haken und Entfernen.
+- Hinweis „Produktbilder mit KI erzeugt · Alle Daten bleiben auf diesem Gerät“ unten in der App und im README.
+- Netlify veröffentlicht nur noch die App-Dateien (nicht docs/, tests/, CLAUDE.md), mit noindex.
+- Tests: 32 von 32.
+
+Noch offen aus den Entscheidungen: persönliche Start-Bons aus app.js nehmen (vorhandene Daten auf dem Handy bleiben),
+danach die neuen Funktionen (Bildschirm an, Laden aus Bon, bald fällig, günstigerer Laden, Teuerung, gültig bis, Sprache, CSV/Aldi Nord).

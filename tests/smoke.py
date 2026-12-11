@@ -62,7 +62,8 @@ with sync_playwright() as p:
     r = pg.evaluate("t => bonParsen(t)", LIDL)
     summe_pos = round(sum(x["preis"] for x in r["positionen"]), 2)
     pruefe("Bon: keine MwSt- und Zahlungszeilen als Artikel", len(r["positionen"]) == 4, str([x["bon"] for x in r["positionen"]]))
-    pruefe("Bon: Summe = Positionen + Pfand", abs(r["summe"] - summe_pos - r["pfand"]) < 0.01, f'{r["summe"]} / {summe_pos} / {r["pfand"]}')
+    pruefe("Bon: Summe = Artikel + Pfand + Rabatte", abs(r["summe"] - summe_pos - r["pfand"] - r["rabatt"]) < 0.01, f'{r["summe"]} / {summe_pos} / {r["pfand"]} / {r["rabatt"]}')
+    pruefe("Bon: Rabatt ändert den Artikelpreis nicht", any(x["bon"] == "Butter" and x["preis"] == 2.29 for x in r["positionen"]), str(r["positionen"]))
     pruefe("Bon: Datum mit zweistelligem Jahr", r["datum"] == "2026-12-11", r["datum"])
     ALDI = "ALDI\nSpeisequark 1,78 A\n  2 x 0,89\nGegeben 5,00\nTomaten\n1,026 kg x 1,99 EUR/kg 2,04 A\nSumme 3,82\nRückgeld 1,18"
     r = pg.evaluate("t => bonParsen(t)", ALDI)
@@ -103,13 +104,27 @@ with sync_playwright() as p:
     namen = [x["bon"] for x in r["positionen"]]
     summe_pos = round(sum(x["preis"] for x in r["positionen"]), 2)
     pruefe("Bon: '2 x 0,79' unter Namen ohne Preis", any(n.startswith("Joghurt") for n in namen) and "Bananen" in namen, str(r["positionen"]))
-    pruefe("Bon: Rabatt beim richtigen Artikel, Summe stimmt", abs(summe_pos + r["pfand"] - 4.01) < 0.005, f"{summe_pos} + {r['pfand']}")
+    pruefe("Bon: Summe mit Pfand und Rabatt stimmt", abs(summe_pos + r["pfand"] + r["rabatt"] - 4.01) < 0.005, f"{summe_pos} + {r['pfand']} + {r['rabatt']}")
+    pruefe("Bon: Kilopreis gespeichert", any(x["bon"] == "Bananen" and x.get("kgPreis") == 2.99 for x in r["positionen"]), str(r["positionen"]))
     z = pg.evaluate("() => ['Gouda jung 400g','Milch 3,5% 1l','Rinderhackfleisch','Kräuterbutter'].map(n => bonNameFuer(n, S.katalog, {}))")
     pruefe("Bon-Zuordnung nimmt den genauesten Artikel", z == ["Gouda", "Milch frisch 3,5%", "Hackfleisch", "Butter"], str(z))
     pg.evaluate("""() => { S.aktiv = true; S.artikel = []; S.ui.tab = 'liste'; zuKatalog('Testkäse R3'); const k = S.katalog.find(x => x.name === 'Testkäse R3');
       zuListe(k.name, k.regal); renderAll(); haken(S.artikel[0].id); }""")
     pg.wait_for_timeout(200)
     pruefe("Preisfeld beim Abhaken ohne Preis", pg.evaluate("() => !!document.querySelector('#listen [data-preis-input]')"))
+
+    # --- v168: Entscheidungen vom 11.12. ---
+    pg.evaluate("() => { S.aktiv = false; S.artikel = []; const k = S.katalog.find(x => x.name === 'Bananen'); zuListe(k.name, k.regal); S.ui.tab = 'liste'; save(); renderAll(); }")
+    pruefe("Angetippter Artikel steht sofort auf der Liste", pg.evaluate("() => S.aktiv && document.querySelectorAll('#listen [data-row]').length >= 1"))
+    r = pg.evaluate("""() => { const vorher = S.einkaeufe.length; S.artikel = []; const k = S.katalog.find(x => x.name === 'Butter'); zuListe(k.name, k.regal); S.artikel[0].erledigt = true; abschliessen();
+      const nachAbschluss = S.einkaeufe.length;
+      document.getElementById('bonText').value = 'Butter 2,29 A\\nzu zahlen 2,29\\n' + heute().split('-').reverse().join('.') + ' 10:00';
+      document.getElementById('bonPruefen').click(); document.getElementById('bonUebernehmen').click();
+      return [vorher, nachAbschluss, S.einkaeufe.length, S.einkaeufe[S.einkaeufe.length - 1].summe]; }""")
+    pruefe("Bon ersetzt den abgeschlossenen Einkauf", r[1] == r[0] + 1 and r[2] == r[0] + 1 and r[3] == 2.29, str(r))
+    kat = pg.evaluate("() => ['Birnen','Kiwi gold','Brokkoli Grün','gewürfelt schicken'].map(n => S.katalog.some(k => k.name === n)).concat([(S.katalog.find(k => k.name === 'Frischkäse') || {}).regal, (S.katalog.find(k => k.name === 'Chips') || {}).regal])")
+    pruefe("Doppelte zusammengeführt, Regale angepasst", kat == [False, False, False, False, "Milchprodukte", "Snacks"], str(kat))
+    pruefe("Standort-Knopf entfernt", pg.evaluate("() => !document.querySelector('[data-gps]')"))
 
     b.close()
 

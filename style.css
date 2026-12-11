@@ -923,3 +923,7 @@ html[data-theme="light"] body .pfeil.up{color:#C2412D}
 html[data-theme="light"] body .pfeil.down{color:#18794E}
 html body .row.done .name b{opacity:1!important;text-decoration:line-through!important;text-decoration-thickness:2px!important}
 html body .laden-label{background:rgba(15,25,46,.72)!important;border-color:rgba(255,255,255,.6)!important}
+
+/* v168: größere Trefferfläche bei kleinen Knöpfen (Icons bleiben klein, Entscheidung 11.12.) */
+html body .steuer button.icon, html body .row .check, html body .row button[data-act="weg"]{position:relative}
+html body .steuer button.icon::before, html body .row .check::before, html body .row button[data-act="weg"]::before{content:"";position:absolute;inset:-8px -4px;}

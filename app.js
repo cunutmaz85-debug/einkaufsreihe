@@ -90,6 +90,18 @@ function regaleNormalisieren(d){
   return d;
 }
 const UMBENENNUNG = {"Gauda mittelreif": "Gouda mittelreif", "Käse Schnitt Butterkäse oder gauda": "Käse Schnitt Butterkäse oder Gouda", "weich käse türkische": "Weichkäse türkisch", "Lachs 4 Portion": "Lachs (4 Portionen)", "Rinder Minuten Schnitzel": "Rinder-Minutensteaks", "Creme fresh": "Crème fraîche", "H Milch 2x": "H-Milch 2x", "piccolini": "Piccolini", "Magerquark 750g": "Magerquark 750 g", "Zahlstocher": "Zahnstocher", "türkische Fladenbrot 2-3": "türkisches Fladenbrot 2–3", "Puten oder Hähnchen Schinken": "Puten- oder Hähnchenschinken"};
+// Entscheidung 11.12.2026: doppelte Artikel zusammenführen, „gewürfelt schicken“ heißt Speckwürfel
+Object.assign(UMBENENNUNG, {"Birnen": "Birne", "Limetten": "Limette", "Tiefkühl-Pizza": "TK-Pizza", "Pommes": "TK-Pommes", "Backpulver": "Hefe / Backpulver", "Eintopf": "Eintopf / Suppe", "Kiwi gold": "Kiwi", "Zitrone Bio": "Zitronen", "Melone": "Wassermelone", "Brokkoli Grün": "Brokkoli", "Thunfisch": "Thunfisch (Dose)", "Müsli / Cornflakes": "Müsli", "gewürfelt schicken": "Speckwürfel"});
+// Startpreise unter dem neuen Namen führen
+Object.keys(KASSENPREISE).forEach(k => { const t = UMBENENNUNG[k]; if (!t) return; if (!(t in KASSENPREISE)) KASSENPREISE[t] = KASSENPREISE[k]; delete KASSENPREISE[k]; });
+const REGAL_FEST_168 = {"Thunfisch (Dose)": "Trockenware", "Frischkäse": "Milchprodukte", "Kinderpunsch": "Getränke", "Speckwürfel": "Fleisch & Fisch", "Chips": "Snacks", "Kekse": "Snacks", "Gummibärchen": "Snacks", "Schokolade": "Snacks", "Nüsse": "Snacks", "Salzstangen": "Snacks"};
+function regaleFest168(d){
+  if ((d.migriert || []).includes('regale168')) return d;
+  (d.katalog || []).forEach(k => { if (REGAL_FEST_168[k.name]) k.regal = REGAL_FEST_168[k.name]; });
+  (d.artikel || []).forEach(a => { if (REGAL_FEST_168[a.name]) a.regal = REGAL_FEST_168[a.name]; });
+  d.migriert = (d.migriert || []).concat(['regale168']);
+  return d;
+}
 function umbenennen(d){
   const r = n => (typeof n === 'string' && UMBENENNUNG[n]) ? UMBENENNUNG[n] : n;
   (d.katalog||[]).forEach(k => { k.name = r(k.name); });
@@ -101,6 +113,8 @@ function umbenennen(d){
   (d.reiheVerlauf||[]).forEach((rr,i,arr) => { arr[i] = rr.map(r); });
   if (d.reiheAktuell) d.reiheAktuell = d.reiheAktuell.map(r);
   if (d.geloescht) d.geloescht = d.geloescht.map(r);
+  if (d.zuordnung) Object.keys(d.zuordnung).forEach(k => { d.zuordnung[k] = r(d.zuordnung[k]); });
+  if (d.filialPreise) { const neu = {}; Object.keys(d.filialPreise).forEach(k => { const t = r(k); neu[t] = Object.assign({}, d.filialPreise[k], neu[t] || {}); }); d.filialPreise = neu; }
   return d;
 }
 function katalogBereinigen(d){
@@ -185,7 +199,7 @@ function katalogErgaenzen(d){
   d.katalog.forEach(k => { if (!k.id) k.id = 'neu-' + k.name; });
   return d;
 }
-function load(){ return katalogBereinigen(katalogErgaenzen(umbenennen(bonsEinpflegen(regaleNormalisieren(loadRoh()))))); }
+function load(){ return regaleFest168(katalogBereinigen(umbenennen(katalogErgaenzen(umbenennen(bonsEinpflegen(regaleNormalisieren(loadRoh()))))))); }
 function loadRoh(){
   try {
     const r = localStorage.getItem(KEY);
@@ -304,7 +318,7 @@ const LADEN_MODUS_ICON = {
 function einstellungenHtml(){
   const plz = (S.standort && S.standort.plz) || '';
   const gps = S.standort && S.standort.gps;
-  return `<div class="card einst-karte"><b>Einstellungen · Standort</b><div class="muted" style="margin:4px 0 8px">Die Postleitzahl hilft, den richtigen Markt zu finden.</div><div class="einst-zeile"><input id="plzFeld" inputmode="numeric" maxlength="5" placeholder="Postleitzahl" value="${esc(plz)}" aria-label="Postleitzahl"><button class="primary" data-plz-save="1">Speichern</button></div><div class="einst-zeile" style="margin-top:8px"><button class="lk-klein" data-gps="1">Standort erkennen</button><span class="muted" id="gpsStatus">${gps ? 'Standort gespeichert' : ''}</span></div></div>`;
+  return `<div class="card einst-karte"><b>Einstellungen · Standort</b><div class="muted" style="margin:4px 0 8px">Die Postleitzahl hilft, den richtigen Markt zu finden.</div><div class="einst-zeile"><input id="plzFeld" inputmode="numeric" maxlength="5" placeholder="Postleitzahl" value="${esc(plz)}" aria-label="Postleitzahl"><button class="primary" data-plz-save="1">Speichern</button></div></div>`;
 }
 function ladenKartenHtml(){
   const modus = S.ladenModus === 'liste' ? 'liste' : 'karussell';
@@ -576,7 +590,7 @@ function renderPreise(){
         const vor = gleich.sort((a, b) => (b.datum || '').localeCompare(a.datum || ''))[0];
         const ae = vor && vor.preis > 0 ? (q.preis - vor.preis) / vor.preis * 100 : null;
         const c = ae == null ? '' : ae > 0 ? 'up' : ae < 0 ? 'down' : '';
-        return `<div class="pdl"><span class="pdl-d">${esc(q.datum || '')}</span><span class="pdl-b">${esc(q.bon || '(ohne Bon-Name)')}</span><b class="pdl-p">${eur(q.preis)}</b>${grundpreisText(q.bon, q.preis)}<span class="pdl-c ${c}">${ae == null ? '–' : pct(ae)}</span></div>`;
+        return `<div class="pdl"><span class="pdl-d">${esc(q.datum || '')}</span><span class="pdl-b">${esc(q.bon || '(ohne Bon-Name)')}</span><b class="pdl-p">${eur(q.preis)}</b>${q.kgPreis ? ` <span class="muted">· ${eur(q.kgPreis)}/kg</span>` : grundpreisText(q.bon, q.preis)}<span class="pdl-c ${c}">${ae == null ? '–' : pct(ae)}</span></div>`;
       }).join('');
       const ae = info.aenderung ? `Preis in der Auswahl: ${eur(info.preis)} seit ${esc(info.datum || '')} (vorher ${eur(info.aenderung.von)}, ${pct(info.aenderung.prozent)}).` : `Preis in der Auswahl: ${eur(info.preis)}.`;
       zeilen.push(`<tr class="pdetail"><td colspan="3"><div class="muted" style="margin:4px 0 6px">${ae} Ein Bon ändert diesen Preis erst, wenn zwei Bons hintereinander denselben neuen Preis zeigen.</div><div class="muted" style="margin:4px 0 6px">${eintraege.length} erkannte Einträge. Veränderung je Bon-Name.</div>${detail}</td></tr>`);
@@ -748,6 +762,7 @@ function zuListe(name, regal){
   let pos = 0;
   for (let i = S.artikel.length - 1; i >= 0; i--) { if (regalIndex(S.artikel[i].regal) <= idx) { pos = i + 1; break; } }
   S.artikel.splice(pos, 0, neu);
+  S.aktiv = true;
   return true;
 }
 function zuKatalog(name){
@@ -841,9 +856,9 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v167';
+const APP_VERSION = 'v168';
 function renderAll(){
-  const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
+  const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION + ' · Produktbilder mit KI erzeugt · Alle Daten bleiben auf diesem Gerät, ohne Konto';
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
   const info = document.getElementById('listenInfo'); if (info) info.textContent = !S.aktiv ? 'Noch keine Liste gestartet' : (S.artikel.length ? `${S.artikel.filter(a => !a.erledigt).length} offen · ${S.artikel.filter(a => a.erledigt).length} im Korb` : 'Leer – wähle unten aus');
   const ab = document.getElementById('abschluss-box'); if (ab) ab.classList.toggle('hide', !S.aktiv || S.ui.tab !== 'liste' || !S.artikel.some(a => a.erledigt));
@@ -975,7 +990,6 @@ function sicherungBereinigen(d){
     const st = d.standort; const neu = {};
     if (st && typeof st === 'object') {
       if (typeof st.plz === 'string' && /^\d{5}$/.test(st.plz)) neu.plz = st.plz;
-      if (st.gps && typeof st.gps === 'object' && isFinite(st.gps.lat) && isFinite(st.gps.lon)) neu.gps = { lat: Math.round(Number(st.gps.lat) * 100) / 100, lon: Math.round(Number(st.gps.lon) * 100) / 100 };
     }
     d.standort = Object.keys(neu).length ? neu : null;
   }
@@ -1257,7 +1271,7 @@ function bonParsen(text){
   const erkannt = bonDatum(text);
   const datum = erkannt || heute();
   const positionen = [];
-  let summe = null, pfand = 0, nachSumme = false, ohnePreis = '';
+  let summe = null, pfand = 0, rabatt = 0, nachSumme = false, ohnePreis = '';
   const zahl = s => Number(String(s).replace(',', '.'));
   const runde = v => Math.round(v * 100) / 100;
   for (let i = 0; i < zeilen.length; i++) {
@@ -1273,9 +1287,12 @@ function bonParsen(text){
     const mz = z.match(/^(\d+)\s*(?:stk\.?)?\s*x\s*(\d+,\d{2})(?:\s+(-?\d+,\d{2}))?\s*[AB]?$/i);
     if (mz) { const vor = positionen[positionen.length - 1]; if (mz[3] && ohnePreis) { positionen.push({ bon: ohnePreis, preis: zahl(mz[3]) }); ohnePreis = ''; } else if (vor && mz[3] && Math.abs(vor.preis - zahl(mz[2])) < 0.005) vor.preis = zahl(mz[3]); continue; }
     // Gewichtszeile: "1,026 kg x 1,99 EUR/kg [2,04]"
-    const gz = z.match(/^(\d+[,.]\d+)\s*kg\s*x\s*\d+[,.]\d{2}\s*(?:eur|€)?\s*\/\s*kg(?:\s+(-?\d+,\d{2}))?\s*[AB]?$/i);
+    const gz = z.match(/^(\d+[,.]\d+)\s*kg\s*x\s*(\d+[,.]\d{2})\s*(?:eur|€)?\s*\/\s*kg(?:\s+(-?\d+,\d{2}))?\s*[AB]?$/i);
     if (gz) {
-      if (gz[2]) { const vor = positionen[positionen.length - 1]; const preis = zahl(gz[2]); if (ohnePreis) { positionen.push({ bon: ohnePreis, preis }); ohnePreis = ''; } else if (!vor || Math.abs(vor.preis - preis) >= 0.005) positionen.push({ bon: 'Gewichtsware', preis }); }
+      const kg = { gewicht: zahl(gz[1]), kgPreis: zahl(gz[2]) };
+      const vor = positionen[positionen.length - 1];
+      if (gz[3]) { const preis = zahl(gz[3]); if (ohnePreis) { positionen.push(Object.assign({ bon: ohnePreis, preis }, kg)); ohnePreis = ''; } else if (!vor || Math.abs(vor.preis - preis) >= 0.005) positionen.push(Object.assign({ bon: 'Gewichtsware', preis }, kg)); else Object.assign(vor, kg); }
+      else if (vor) Object.assign(vor, kg);
       continue;
     }
     // Menge x Einzelpreis: "Name 2,39 x 2 4,78 A" -> Name, 4,78
@@ -1288,11 +1305,11 @@ function bonParsen(text){
     const preis = zahl(m[2]);
     if (isNaN(preis)) continue;
     if (/pfandrückgabe|leergut|pfand/i.test(name)) { pfand = runde(pfand + preis); continue; }
-    if (/rabatt|preisvorteil|lidl plus|nachlass|coupon|ersparnis/i.test(name)) { if (preis < 0 && positionen.length) { const vor = positionen[positionen.length - 1]; vor.preis = runde(vor.preis + preis); } continue; }
+    if (/rabatt|preisvorteil|lidl plus|nachlass|coupon|ersparnis/i.test(name)) { if (preis < 0) rabatt = runde(rabatt + preis); continue; }
     if (preis <= 0) continue;
     positionen.push({ bon: name, preis });
   }
-  return { datum, datumErkannt: !!erkannt, positionen, summe, pfand };
+  return { datum, datumErkannt: !!erkannt, positionen, summe, pfand, rabatt };
 }
 function bonZuordnen(positionen){
   const norm = x => x.toLowerCase().replace(/[^a-zäöüß0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -1303,25 +1320,25 @@ function bonZuordnen(positionen){
     const bw = wortTeile(p.bon);
     const zu = bonNameFuer(p.bon, S.katalog || [], S.zuordnung || {});
     const treffer = zu ? (S.katalog || []).find(k => k.name === zu) : null;
-    return { bon: p.bon, preis: p.preis, name: treffer ? treffer.name : null };
+    return Object.assign({}, p, { name: treffer ? treffer.name : null });
   });
 }
 function bonZeigen(erg){
   const el = document.getElementById('bonVorschau');
   if (!erg || !erg.positionen.length) { el.innerHTML = '<div class="muted">Keine Positionen erkannt. Bitte den Text prüfen.</div>'; return; }
   const posSumme = Math.round(erg.positionen.reduce((a, p) => a + (Number(p.preis) || 0), 0) * 100) / 100;
-  const pfand = Number(erg.pfand) || 0;
+  const pfand = Number(erg.pfand) || 0, rabatt = Number(erg.rabatt) || 0;
   let pruef = '';
   if (erg.summe != null) {
-    const diff = Math.round((erg.summe - posSumme - pfand) * 100) / 100;
-    pruef = `<div class="muted" style="margin:6px 0">Bon-Summe ${eur(erg.summe)} · erkannt ${eur(posSumme)}${pfand ? ' · Pfand ' + eur(pfand) : ''}</div>` + (Math.abs(diff) > 0.05 ? `<div style="margin:6px 0;color:#c0392b"><b>Achtung:</b> Es fehlen ${eur(diff)} (oder sind zu viel). Bitte die Positionen prüfen.</div>` : '<div class="muted" style="margin:6px 0">Summe stimmt.</div>');
+    const diff = Math.round((erg.summe - posSumme - pfand - rabatt) * 100) / 100;
+    pruef = `<div class="muted" style="margin:6px 0">Bon-Summe ${eur(erg.summe)} · Artikel ${eur(posSumme)}${pfand ? ' · Pfand ' + eur(pfand) : ''}${rabatt ? ' · Rabatte ' + eur(rabatt) : ''}</div>` + (Math.abs(diff) > 0.05 ? `<div style="margin:6px 0;color:#c0392b"><b>Achtung:</b> Es fehlen ${eur(diff)} (oder sind zu viel). Bitte die Positionen prüfen.</div>` : '<div class="muted" style="margin:6px 0">Summe stimmt.</div>');
   } else pruef = `<div class="muted" style="margin:6px 0">Keine Bon-Summe gefunden. Erkannt: ${eur(posSumme)}</div>`;
   const datHinweis = erg.datumErkannt === false ? ' <b style="color:#c0392b">(kein Datum im Bon gefunden, heute angenommen)</b>' : '';
   el.innerHTML = `<div class="muted" style="margin:6px 0">${erg.positionen.length} Positionen, Datum ${esc(erg.datum)}${datHinweis}</div>` + pruef + erg.positionen.map(p => `<div class="row"><span class="name"><b>${esc(p.bon)}</b><span class="muted">${p.name ? '→ ' + esc(p.name) : '→ Sonstiges (nur als Ausgabe gezählt)'}</span></span><span>${eur(p.preis)}</span></div>`).join('');
 }
 document.getElementById('bonPruefen').addEventListener('click', () => {
   const t = document.getElementById('bonText').value; const base = bonParsen(t);
-  bonErgebnis = { datum: base.datum, datumErkannt: base.datumErkannt, summe: base.summe, pfand: base.pfand, positionen: bonZuordnen(base.positionen) };
+  bonErgebnis = { datum: base.datum, datumErkannt: base.datumErkannt, summe: base.summe, pfand: base.pfand, rabatt: base.rabatt, positionen: bonZuordnen(base.positionen) };
   bonZeigen(bonErgebnis);
 });
 document.getElementById('bonUebernehmen').addEventListener('click', () => {
@@ -1331,11 +1348,18 @@ document.getElementById('bonUebernehmen').addEventListener('click', () => {
   S.preise = S.preise || {};
   const fil = (document.getElementById('bonFiliale') || {}).value || '';
   S.filialPreise = S.filialPreise || {};
-  bonErgebnis.positionen.forEach(p => { if (p.name) { S.preise[p.name] = (S.preise[p.name] || []).concat([{ datum: bonErgebnis.datum, preis: p.preis, bon: p.bon || p.name }]); if (fil) { S.filialPreise[p.name] = S.filialPreise[p.name] || {}; S.filialPreise[p.name][fil] = { preis: p.preis, datum: bonErgebnis.datum }; } } });
-  S.einkaeufe = (S.einkaeufe || []).concat([{ id: 'bon' + Date.now(), datum: bonErgebnis.datum, summe: bonErgebnis.summe, pfand: bonErgebnis.pfand || 0, laden: fil || null, positionen: bonErgebnis.positionen.map(p => ({ name: p.name || 'Sonstiges', preis: p.preis, bon: p.bon })) }]);
+  const kgTeil = p => p.kgPreis ? { kgPreis: p.kgPreis, gewicht: p.gewicht } : {};
+  // Entscheidung 11.12.: Der Bon ersetzt den in der App abgeschlossenen Einkauf vom selben Tag (und Laden)
+  const ersetzt = (S.einkaeufe || []).filter(x => x.datum === bonErgebnis.datum && x.summe == null && (x.quelle === 'liste' || !String(x.id || '').startsWith('bon')) && (!fil || !x.laden || x.laden === fil));
+  const vorherEink = (S.einkaeufe || []).slice();
+  if (ersetzt.length) S.einkaeufe = S.einkaeufe.filter(x => !ersetzt.includes(x));
+  bonErgebnis.positionen.forEach(p => { if (p.name) { S.preise[p.name] = (S.preise[p.name] || []).concat([Object.assign({ datum: bonErgebnis.datum, preis: p.preis, bon: p.bon || p.name }, kgTeil(p))]); if (fil) { S.filialPreise[p.name] = S.filialPreise[p.name] || {}; S.filialPreise[p.name][fil] = { preis: p.preis, datum: bonErgebnis.datum }; } } });
+  S.einkaeufe = (S.einkaeufe || []).concat([{ id: 'bon' + Date.now(), datum: bonErgebnis.datum, summe: bonErgebnis.summe, pfand: bonErgebnis.pfand || 0, rabatt: bonErgebnis.rabatt || 0, laden: fil || null, positionen: bonErgebnis.positionen.map(p => Object.assign({ name: p.name || 'Sonstiges', preis: p.preis, bon: p.bon }, kgTeil(p))) }]);
   const n = bonErgebnis.positionen.filter(p => p.name).length;
   bonErgebnis = null; document.getElementById('bonText').value = ''; document.getElementById('bonVorschau').innerHTML = '';
-  save(); renderAll(); toast(n + ' Preise übernommen');
+  save(); renderAll();
+  if (ersetzt.length) { const neuEink = S.einkaeufe.slice(); toastAktion(n + ' Preise übernommen, Einkauf aus der Liste ersetzt', 'Beide behalten', () => { S.einkaeufe = vorherEink.concat([neuEink[neuEink.length - 1]]); save(); renderAll(); toast('Beide Einkäufe behalten'); }); }
+  else toast(n + ' Preise übernommen');
 });
 
 
