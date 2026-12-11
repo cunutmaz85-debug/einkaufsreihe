@@ -138,10 +138,19 @@ function katalogErgaenzen(d){
   bonDubletten(d);
   (d.einkaeufe || []).forEach(e => { if (['bon2026-12-04','bon2026-12-08'].includes(e.id) && !e.laden) e.laden = 'Lidl'; });
   (d.einkaeufe || []).forEach(e => e.positionen.forEach(q => { if (q.bon && !d.katalog.some(k => k.name === q.name)) { const z = bonNameFuer(q.bon, d.katalog, d.zuordnung || {}); if (z && z !== q.name) { q.name = z; d.preise = d.preise || {}; d.preise[z] = (d.preise[z] || []).concat([{ datum: e.datum, preis: q.preis, bon: q.bon }]); } } }));
-  if (!(d.einkaeufe || []).some(e => e.id === 'bon2026-12-08')) {
+  if (!(d.einkaeufe || []).some(e => e.id === 'bon2026-12-08') && !(d.importiert || []).includes('bon2026-12-08')) {
+    d.importiert = (d.importiert || []).concat(['bon2026-12-08']);
     d.einkaeufe = (d.einkaeufe || []).concat([{ id: 'bon2026-12-08', datum: '2026-12-08', summe: 86.77, bonFoto: BON_FOTO_0812, vollstaendig: true,
       positionen: BON_0812.map(([n, pr]) => { const nm = bonNameFuer(n, d.katalog, d.zuordnung || {}) || n; return { name: nm, preis: pr, bon: n }; }) }]);
   }
+  (d.einkaeufe || []).filter(e => e.id === 'bon2026-12-08').forEach(e => {
+    d.preise = d.preise || {}; d.filialPreise = d.filialPreise || {};
+    e.positionen.forEach(q => { if (d.katalog.some(k => k.name === q.name)) {
+      d.preise[q.name] = d.preise[q.name] || [];
+      if (!d.preise[q.name].some(x => x.datum === e.datum && x.preis === q.preis)) d.preise[q.name].push({ datum: e.datum, preis: q.preis, bon: q.bon });
+      d.filialPreise[q.name] = d.filialPreise[q.name] || {}; if (!d.filialPreise[q.name].Lidl) d.filialPreise[q.name].Lidl = { preis: q.preis, datum: e.datum };
+    } });
+  });
   (d.einkaeufe || []).forEach(e => {
     if (e.id === 'bon2026-12-04' && e.summe == null) e.summe = 53.15;
     if (e.id === 'bon2026-12-04' && !e.bonFoto) e.bonFoto = BON_FOTO_0412;
@@ -188,7 +197,7 @@ function loadRoh(){
 }
 // Gemeinsame Liste: optional über die Datenbank der Veröffentlichung (sonst nur auf diesem Gerät)
 let dbRef = null, zuletzt = '', schreibt = false, wartet = false;
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} sendeAn(); }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast('Speichern fehlgeschlagen, der Speicher ist voll. Bitte jetzt eine Sicherung machen.'); } sendeAn(); }
 function gemeinsam(){ const { ui, ...rest } = S; return rest; }
 async function sendeAn(){
   if (!dbRef) return;
@@ -239,7 +248,7 @@ const SEED_NAMEN = ["Zahlstocher", "Tortellini", "Kaffee", "Hartkäse", "Oliven"
 const SEED_REGAL = {"Kiwi gold": "Obst & Gemüse", "Karotten": "Obst & Gemüse", "Brokkoli Grün": "Obst & Gemüse", "Radieschen": "Obst & Gemüse", "Zucchini": "Obst & Gemüse", "Mandarinen": "Obst & Gemüse", "Avocado": "Obst & Gemüse", "Zitrone Bio": "Obst & Gemüse", "Bananen": "Obst & Gemüse", "Äpfel Sorte (Brauenbeuren)": "Obst & Gemüse", "Zwiebeln": "Obst & Gemüse", "Kartoffeln": "Obst & Gemüse", "Gurke": "Obst & Gemüse", "Paprika": "Obst & Gemüse", "Tomaten": "Obst & Gemüse", "Salat": "Obst & Gemüse", "Orangen": "Obst & Gemüse", "Auberginen 4x": "Obst & Gemüse", "Orangensaft": "Getränke", "Mineralwasser": "Getränke", "Kaffee": "Getränke", "Kamillentee": "Getränke", "Tortellini": "Trockenware", "Oliven": "Trockenware", "piccolini": "Trockenware", "Zuckerpulver": "Trockenware", "Müsliriegel": "Trockenware", "Obstriegel": "Trockenware", "Milchreis": "Trockenware", "Salz": "Trockenware", "Rapsöl": "Trockenware", "Rigatoni": "Trockenware", "Tomatensauce": "Trockenware", "Mayonnaise": "Trockenware", "Kokosmilch": "Trockenware", "Butterkekse": "Trockenware", "geröstete Haselnuss": "Trockenware", "Magerquark 750g": "Milchprodukte", "Joghurt": "Milchprodukte", "Joghurt Natur": "Milchprodukte", "Milch frisch 1,5% 2x": "Milchprodukte", "Milch frisch 3,5%": "Milchprodukte", "H Milch 2x": "Milchprodukte", "Butter": "Milchprodukte", "Sahne": "Milchprodukte", "Creme fresh": "Milchprodukte", "Hartkäse": "Käse & Aufschnitt", "Mozzarella": "Käse & Aufschnitt", "Burrata": "Käse & Aufschnitt", "Mascarpone": "Käse & Aufschnitt", "Gauda mittelreif": "Käse & Aufschnitt", "Frischkäse": "Käse & Aufschnitt", "weich käse türkische": "Käse & Aufschnitt", "Käse Schnitt Butterkäse oder gauda": "Käse & Aufschnitt", "Puten oder Hähnchen Schinken": "Käse & Aufschnitt", "Lachs 4 Portion": "Fleisch & Fisch", "Hackfleisch Bio Rind": "Fleisch & Fisch", "Rinder Minuten Schnitzel": "Fleisch & Fisch", "Hähnchenflügel": "Fleisch & Fisch", "Hähnchen Innenfilet": "Fleisch & Fisch", "Putenschnitzel": "Fleisch & Fisch", "gewürfelt schicken": "Fleisch & Fisch", "türkische Fladenbrot 2-3": "Brot & Backwaren", "Toastbrot Dinkel oder Vollkorn": "Brot & Backwaren", "Eier": "Eier", "Tiefkühl Mango": "Tiefkühl", "Maultaschen": "Tiefkühl", "Zahlstocher": "Drogerie & Haushalt", "Batterien": "Drogerie & Haushalt"};
 function startArtikel(){ return SEED_NAMEN.map(n => ({ id: uid(), name: n, menge: '', regal: SEED_REGAL[n] || erkenneRegal(n), erledigt: false, neu: true, preise: [], letzterPreis: null })); }
 const uid = () => Math.random().toString(36).slice(2, 9);
-const heute = () => new Date().toISOString().slice(0, 10);
+const heute = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 S = load();
 const eur = v => (Number(v) || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
 const pct = v => (v > 0 ? '+' : '') + (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' %';
@@ -361,7 +370,7 @@ function renderListe(){
   document.getElementById('vorschlaege').innerHTML = namen.map(n => `<option value="${esc(n)}">`).join('');
 }
 let uiEdit = null, uiDel = null, uiFotoNeu = null;
-function letzterPreisVon(name){ const v = (S.preise || {})[name] || []; if (v.length) return v[v.length - 1].preis; return Object.prototype.hasOwnProperty.call(KASSENPREISE, name) ? KASSENPREISE[name] : null; }
+function letzterPreisVon(name){ const v = ((S.preise || {})[name] || []).slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || '')); if (v.length) return v[v.length - 1].preis; return Object.prototype.hasOwnProperty.call(KASSENPREISE, name) ? KASSENPREISE[name] : null; }
 const PH_ICON = {'Obst':'🍎','Gemüse':'🥕','Brot & Backwaren':'🥖','Trockenware':'🥫','Eier':'🥚','Milchprodukte':'🥛','Käse & Aufschnitt':'🧀','Fleisch & Fisch':'🍗','Tiefkühl':'❄️','Getränke':'🥤','Drogerie & Haushalt':'🧴'};
 function phIcon(regal){ return `<span class="ph-icon" aria-hidden="true">${PH_ICON[regal] || '🛒'}</span>`; }
 function katRowHtml(k, gewaehlt){
@@ -541,7 +550,7 @@ function renderPreise(){
 
 // ---------- Übersicht ----------
 function einkaufSumme(e){ return e.positionen.reduce((s, p) => s + (Number(p.preis) || 0), 0); }
-function wochenSchluessel(datum){ const d = new Date(datum + 'T00:00:00'); const j = new Date(d.getFullYear(), 0, 1); const w = Math.ceil(((d - j) / 86400000 + j.getDay() + 1) / 7); return d.getFullYear() + '-KW' + String(w).padStart(2, '0'); }
+function wochenSchluessel(datum){ const [y, m, t] = datum.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1, t)); const tag = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - tag); const jahr = d.getUTCFullYear(); const ersterTag = new Date(Date.UTC(jahr, 0, 1)); const w = Math.ceil(((d - ersterTag) / 86400000 + 1) / 7); return jahr + '-KW' + String(w).padStart(2, '0'); }
 let uiEinkauf = null;
 let uiPosEdit = null;
 let uiBonDel = null;
@@ -549,7 +558,7 @@ let uiBonFoto = null;
 let uiPreisAuf = null;
 let uiEinstOffen = false;
 function renderUeber(){
-  const eins = [...S.einkaeufe].filter(x => /^bon/.test(x.id)).sort((a, b) => b.datum.localeCompare(a.datum));
+  const eins = [...S.einkaeufe].filter(x => x.datum).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
   const katNamen = new Set((S.katalog || []).map(k => k.name));
   const regalVon = n => { const k = (S.katalog || []).find(x => x.name === n); return k ? k.regal : ''; };
   const posZeile = (e, p, idx, mitLabel) => {
