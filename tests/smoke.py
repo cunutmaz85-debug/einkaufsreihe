@@ -97,6 +97,20 @@ with sync_playwright() as p:
     pruefe("PLZ bleibt nach Neuladen erhalten", plz == "79211", str(plz))
     pruefe("Keine Seitenfehler in den neuen Prüfungen", not fehler, "; ".join(fehler[:2]))
 
+    # --- v167: Rückmeldungen des Testers ---
+    BON = "LIDL\nMilch 3,5% 1l 1,09 A\nBananen\n0,512 kg x 2,99 EUR/kg 1,53 A\nJoghurt Natur 500g\n2 x 0,79 1,58 A\nRabatt 20% -0,44\nPfand 0,25 EUR 0,25 A\nzu zahlen 4,01\nKartenzahlung 4,01\nA 7% 0,26 3,75 4,01\n05.12.26 14:32"
+    r = pg.evaluate("t => bonParsen(t)", BON)
+    namen = [x["bon"] for x in r["positionen"]]
+    summe_pos = round(sum(x["preis"] for x in r["positionen"]), 2)
+    pruefe("Bon: '2 x 0,79' unter Namen ohne Preis", any(n.startswith("Joghurt") for n in namen) and "Bananen" in namen, str(r["positionen"]))
+    pruefe("Bon: Rabatt beim richtigen Artikel, Summe stimmt", abs(summe_pos + r["pfand"] - 4.01) < 0.005, f"{summe_pos} + {r['pfand']}")
+    z = pg.evaluate("() => ['Gouda jung 400g','Milch 3,5% 1l','Rinderhackfleisch','Kräuterbutter'].map(n => bonNameFuer(n, S.katalog, {}))")
+    pruefe("Bon-Zuordnung nimmt den genauesten Artikel", z == ["Gouda", "Milch frisch 3,5%", "Hackfleisch", "Butter"], str(z))
+    pg.evaluate("""() => { S.aktiv = true; S.artikel = []; S.ui.tab = 'liste'; zuKatalog('Testkäse R3'); const k = S.katalog.find(x => x.name === 'Testkäse R3');
+      zuListe(k.name, k.regal); renderAll(); haken(S.artikel[0].id); }""")
+    pg.wait_for_timeout(200)
+    pruefe("Preisfeld beim Abhaken ohne Preis", pg.evaluate("() => !!document.querySelector('#listen [data-preis-input]')"))
+
     b.close()
 
 print(f"\n{sum(ergebnis)} von {len(ergebnis)} Prüfungen bestanden")

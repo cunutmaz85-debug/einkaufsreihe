@@ -50,3 +50,13 @@ Alles andere steht in `docs/OFFENE-FRAGEN.md`.
 - Gelöschte umbenannte Startartikel kehren zurück (Rollen 1 und 4 widersprechen sich, nachprüfen).
 - Design: abgeschnittene Mengenangabe, Name auf dunklem Foto, Hinweis bei leerer Liste, aria-Labels.
 - Hinweis „lokal, ohne Konto“ in der App.
+
+# Nachtrag → v167 (Bericht des Testers)
+
+- Bon: Mengenzeile „2 x 0,79 1,58“ unter einem Namen ohne Preis wird diesem Artikel zugeordnet; der Rabatt darunter trifft den richtigen Artikel.
+- Bon-Zuordnung nimmt den genauesten Katalog-Artikel statt des ersten (Gouda jung → Gouda, Milch 3,5 % → Milch frisch 3,5 %,
+  Rinderhackfleisch → Hackfleisch, Kräuterbutter → Butter, Schlagsahne → Sahne, Weizenmehl → Mehl).
+- Im Korb erscheint beim Abhaken eines Artikels ohne Preis das Preisfeld.
+- Vorauswahl: Die Meldung nennt die Zahl der tatsächlich hinzugefügten Artikel.
+- „Entfernen“-Knopf mit Beschriftung für Screenreader.
+- Tests: 26 von 26 bestanden.

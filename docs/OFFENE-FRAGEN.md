@@ -14,6 +14,11 @@ nichts umgesetzt. Antworte einfach im Chat, zum Beispiel „Frage 2: klein lasse
    beim Artikel darüber bleiben oder als eigene Zeile „Rabatt“ gespeichert werden?
 3. **Echte Bons zum Testen:** Hast du Bon-Texte von Lidl, Aldi, Rewe, Edeka (abgetippt
    oder aus der App kopiert)? Die Tests nutzen bisher nachgebaute Bons.
+4a. **Artikel antippen ohne „Übernehmen“:** Wählst du einen Laden und tippst in der Auswahl Artikel an,
+   ohne „Übernehmen“ zu drücken, erscheint „hinzugefügt“, aber die Liste bleibt leer. Sollen angetippte
+   Artikel sofort auf der Liste stehen (Empfehlung), oder erst nach „Übernehmen“ (dann ohne irreführende Meldung)?
+4b. **Kilopreis:** Bei Gewichtsware (Bananen 0,512 kg x 2,99 €/kg) wird nur der Betrag (1,53 €) gespeichert.
+   Soll zusätzlich der Kilopreis im Preisverlauf stehen?
 4. **Mengen:** Ist „2 ×“ bei einem Artikel die Anzahl Packungen? (aus v152, P2-9)
 
 ## Daten, Recht, Veröffentlichung

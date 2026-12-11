@@ -40,8 +40,20 @@ function bonNameFuer(bonName, katalog, zuordnung){
   const stamm = w => w.replace(/\d+/g, '').replace(/(en|n|e|s)$/, '');
   const wortTeile = x => norm(x).split(' ').map(stamm).filter(w => w.length >= 4);
   const bw = wortTeile(bonName);
-  const treffer = katalog.find(k => wortTeile(k.name).some(kw => bw.includes(kw)));
-  return treffer ? treffer.name : null;
+  // Bester Treffer statt erster: gemeinsame Wörter (auch Wortende, z. B. Rinderhackfleisch → Hackfleisch),
+  // gleiche Zahlen (3,5 %) und kurze Wörter (H-Milch) zählen; überzählige Wörter im Katalognamen kosten Punkte.
+  const zahlen = x => (String(x).match(/\d+(?:[.,]\d+)?/g) || []).map(z => z.replace('.', ','));
+  const kurz = x => norm(x).split(' ').filter(w => w.length > 0 && w.length < 4 && /[a-zäöü]/.test(w));
+  const bz = zahlen(bonName), bk = kurz(bonName);
+  let best = null, bestPunkte = 0;
+  katalog.forEach(k => {
+    const kt = wortTeile(k.name);
+    const gemeinsam = kt.filter(kw => bw.some(w => w === kw || (kw.length >= 4 && w.endsWith(kw)))).length;
+    if (!gemeinsam) return;
+    const punkte = gemeinsam * 10 + zahlen(k.name).filter(z => bz.includes(z)).length * 3 + kurz(k.name).filter(w => bk.includes(w)).length * 4 - (kt.length - gemeinsam);
+    if (punkte > bestPunkte) { best = k; bestPunkte = punkte; }
+  });
+  return best ? best.name : null;
 }
 function bonsEinpflegen(d){
   d.importiert = d.importiert || [];
@@ -368,7 +380,7 @@ function renderListe(){
   let html = '';
   if (S.aktiv) {
     if (offen.length) html += `<div class="regal"><span>Auf deiner Liste</span><span>${offen.length}</span></div><div class="card" style="padding:4px 16px">${offen.map(a => rowHtml(a, true)).join('')}</div>`;
-    if (erledigt.length) html += `<div class="regal"><span>Im Korb</span><span>${erledigt.length}</span></div><div class="card" style="padding:4px 16px">${erledigt.map(a => { const k = (S.katalog || []).find(x => x.name === a.name); return k ? katRowHtml(k, true).replace('kat-zeile', 'kat-zeile korb').replace(/<button[^>]*data-kat-act=\"bearbeiten\"[^>]*>.*?<\/button>/, '') : rowHtml(a, false); }).join('')}</div>`;
+    if (erledigt.length) html += `<div class="regal"><span>Im Korb</span><span>${erledigt.length}</span></div><div class="card" style="padding:4px 16px">${erledigt.map(a => { const k = (S.katalog || []).find(x => x.name === a.name); return k && uiPreis !== a.id && (letzterPreisVon(a.name) != null || a.letzterPreis != null) ? katRowHtml(k, true).replace('kat-zeile', 'kat-zeile korb').replace(/<button[^>]*data-kat-act=\"bearbeiten\"[^>]*>.*?<\/button>/, '') : rowHtml(a, false); }).join('')}</div>`;
   }
   document.getElementById('startSlot').innerHTML = (uiEinstOffen ? einstellungenHtml() : '') + (S.laden ? `<div class="card laden-karte"><img class="laden-bild" src="${LADEN_BILDER[S.laden] || LADEN_BILDER.Allgemein}" alt="${esc(S.laden)}"><div class="laden-fuss"><span class="laden-label">${esc(S.laden)} · Einkauf läuft</span></div></div>` : ladenKartenHtml());
   { const vs = document.getElementById('vorwahlSlot'); if (vs) vs.innerHTML = S.laden ? startKarte() : ''; }
@@ -496,7 +508,7 @@ function rowHtml(a, mitSteuerung){
   const offen = mitSteuerung && !a.erledigt;
   const rechts = offen
     ? `<div class="steuer"><button class="icon" data-act="minus" data-id="${esc(a.id)}" aria-label="weniger"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><span class="anz">${Number(n) || 1}</span><button class="icon" data-act="plus" data-id="${esc(a.id)}" aria-label="mehr"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div><span class="griff" data-griff="${esc(a.id)}" aria-label="verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`
-    : `<button class="icon" style="border-radius:999px!important" data-act="weg" data-id="${esc(a.id)}" title="Entfernen"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>`;
+    : `<button class="icon" style="border-radius:999px!important" data-act="weg" data-id="${esc(a.id)}" title="Entfernen" aria-label="Entfernen"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>`;
   const hint = FOTO(a) ? ` style="--foto:url(${esc(FOTO(a))})"` : '';
   const fotoKlasse = FOTO(a) ? ' hat-foto' : '';
   const preisTeil = a.erledigt ? (uiPreis === a.id ? `<input class="preis-eingabe" data-preis-input="${esc(a.id)}" type="text" inputmode="decimal" placeholder="0,00" value="${a.letzterPreis != null && !isNaN(Number(a.letzterPreis)) ? esc(String(Number(a.letzterPreis)).replace('.', ',')) : ''}" aria-label="Preis in Euro">` : `<button class="preis-tag" data-act="preis" data-id="${esc(a.id)}">${a.letzterPreis != null ? eur(a.letzterPreis) + preisPfeil(a.name) : '+ Preis'}</button>`) : '';
@@ -829,7 +841,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v166';
+const APP_VERSION = 'v167';
 function renderAll(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
@@ -1259,7 +1271,7 @@ function bonParsen(text){
     if (/^[A-G]\s*=?\s*\d+([,.]\d+)?\s*%/.test(z)) continue;
     // Menge in eigener Zeile: "2 x 0,89" oder "2 Stk x 0,79" (optional mit Gesamtpreis)
     const mz = z.match(/^(\d+)\s*(?:stk\.?)?\s*x\s*(\d+,\d{2})(?:\s+(-?\d+,\d{2}))?\s*[AB]?$/i);
-    if (mz) { const vor = positionen[positionen.length - 1]; if (vor && mz[3] && Math.abs(vor.preis - zahl(mz[2])) < 0.005) vor.preis = zahl(mz[3]); continue; }
+    if (mz) { const vor = positionen[positionen.length - 1]; if (mz[3] && ohnePreis) { positionen.push({ bon: ohnePreis, preis: zahl(mz[3]) }); ohnePreis = ''; } else if (vor && mz[3] && Math.abs(vor.preis - zahl(mz[2])) < 0.005) vor.preis = zahl(mz[3]); continue; }
     // Gewichtszeile: "1,026 kg x 1,99 EUR/kg [2,04]"
     const gz = z.match(/^(\d+[,.]\d+)\s*kg\s*x\s*\d+[,.]\d{2}\s*(?:eur|€)?\s*\/\s*kg(?:\s+(-?\d+,\d{2}))?\s*[AB]?$/i);
     if (gz) {
@@ -1290,7 +1302,7 @@ function bonZuordnen(positionen){
     const wortTeile = x => norm(x).split(' ').map(stamm).filter(w => w.length >= 4);
     const bw = wortTeile(p.bon);
     const zu = bonNameFuer(p.bon, S.katalog || [], S.zuordnung || {});
-    const treffer = zu ? (S.katalog || []).find(k => k.name === zu) : (S.katalog || []).find(k => wortTeile(k.name).some(kw => bw.includes(kw)));
+    const treffer = zu ? (S.katalog || []).find(k => k.name === zu) : null;
     return { bon: p.bon, preis: p.preis, name: treffer ? treffer.name : null };
   });
 }
@@ -1945,10 +1957,12 @@ document.addEventListener('click', e => {
     const gewaehlt = vorwahlKandidaten().filter(n => !aus.includes(n));
     S.vorwahlAus = [];
     S.aktiv = true;
+    const vorher = (S.artikel || []).length;
     gewaehlt.forEach(n => { const k = (S.katalog || []).find(x => x.name === n); if (k) zuListe(k.name, k.regal); });
     uiVerwOffen = false;
     save(); renderAll();
-    toast(gewaehlt.length + ' Artikel auf der Liste');
+    const dazu = (S.artikel || []).length - vorher;
+    toast(dazu === 1 ? '1 Artikel auf die Liste gesetzt' : dazu + ' Artikel auf die Liste gesetzt');
   }
 });
 
