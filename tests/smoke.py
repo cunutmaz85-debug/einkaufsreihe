@@ -160,6 +160,15 @@ with sync_playwright() as p:
       const z = document.querySelector('#preisliste [data-preis-art]'); z.click(); const auf = document.querySelectorAll('#preisliste tr').length; return [zu, auf]; }""")
     pruefe("Preisliste eingeklappt, öffnet beim Antippen", r[1] > r[0], str(r))
 
+    # --- v172: Bilder nach Umbenennen/Zusammenführen ---
+    r = pg.evaluate("() => [FOTO({name:'Kiwi'}), FOTO({name:'Kiwi gold'}), FOTO({name:'Brokkoli'}), FOTO({name:'Brokkoli Grün'})]")
+    pruefe("Kiwi und Brokkoli behalten das schärfere Bild", bool(r[0]) and r[0] == r[1] and r[2] == r[3], str(r))
+    BILD = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q=="
+    pg.evaluate("b => { S.eigeneFotos = Object.assign({}, S.eigeneFotos, { 'Limetten': b }); save(); }", BILD)
+    pg.reload(); pg.wait_for_timeout(3000)
+    r = pg.evaluate("b => [FOTO({name:'Limette'}) === b, !(S.eigeneFotos || {}).hasOwnProperty('Limetten')]", BILD)
+    pruefe("Eigenes Foto wandert beim Umbenennen mit", r == [True, True], str(r))
+
     b.close()
 
 print(f"\n{sum(ergebnis)} von {len(ergebnis)} Prüfungen bestanden")

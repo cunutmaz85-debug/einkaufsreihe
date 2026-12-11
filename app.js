@@ -114,6 +114,7 @@ function umbenennen(d){
   if (d.reiheAktuell) d.reiheAktuell = d.reiheAktuell.map(r);
   if (d.geloescht) d.geloescht = d.geloescht.map(r);
   if (d.zuordnung) Object.keys(d.zuordnung).forEach(k => { d.zuordnung[k] = r(d.zuordnung[k]); });
+  if (d.eigeneFotos && typeof d.eigeneFotos === 'object') Object.keys(d.eigeneFotos).forEach(k => { const t = r(k); if (t !== k) { if (!d.eigeneFotos[t]) d.eigeneFotos[t] = d.eigeneFotos[k]; delete d.eigeneFotos[k]; } });
   if (d.filialPreise) { const neu = {}; Object.keys(d.filialPreise).forEach(k => { const t = r(k); neu[t] = Object.assign({}, d.filialPreise[k], neu[t] || {}); }); d.filialPreise = neu; }
   return d;
 }
@@ -491,7 +492,17 @@ Object.assign(KACHELN_R3, {"Joghurt": D[362]});
 Object.assign(KACHELN_R3, {"Äpfel Sorte (Brauenbeuren)": D[383], "Apfel": D[383], "Rigatoni": D[384], "Spaghetti": D[385], "Zucchini": D[386], "Zitrone Bio": D[387], "Zitronen": D[387], "Toilettenpapier": D[388], "Kartoffeln": D[389], "Taschentücher": D[390], "Karotten": D[391], "Batterien": D[392], "Orangen": D[393], "Paprika": D[394], "Gurke": D[395], "Brokkoli Grün": D[396], "Pesto": D[397], "Champignons": D[398], "Pilze": D[398], "Kamillentee": D[399], "Fischfilet": D[400], "Mandeln": D[401]});
 Object.assign(KACHELN_R3, {"Klopapier": D[402], "Spargel": D[403], "Baguette": D[404], "K\u00fcrbiskerne": D[405], "Haferflocken": D[406], "Ananas": D[407], "Reis": D[408], "Rote Linsen": D[409], "Tomaten": D[410], "Blumenkohl": D[411], "Erdbeeren": D[412], "Schweineschnitzel": D[413], "Salat": D[414], "Zahnstocher": D[415], "Mandarinen": D[416], "H\u00e4hnchenfl\u00fcgel": D[417], "Zwiebeln": D[418], "Rigatoni": D[419], "Spaghetti": D[420]});
 let FOTO_FIX = {};
-function FOTO(a){ if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, a.name)) return S.eigeneFotos[a.name] || null; if (Object.prototype.hasOwnProperty.call(NEU_FOTOS, a.name)) return NEU_FOTOS[a.name]; if (Object.prototype.hasOwnProperty.call(FOTO_FIX, a.name)) return FOTO_FIX[a.name]; return FOTOS[a.name] || NEU_FOTOS[a.name] || EINGEBETTET[a.name] || KACHELN_R3[a.name] || KACHELN[a.name] || kachelFuer(a.name) || null; }
+// Bei diesen zusammengeführten Artikeln war das Bild unter dem alten Namen schärfer
+const BILD_VOM_ALTEN_NAMEN = {"Kiwi": "Kiwi gold", "Brokkoli": "Brokkoli Grün"};
+function FOTO(a){
+  if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, a.name)) return S.eigeneFotos[a.name] || null;
+  if (BILD_VOM_ALTEN_NAMEN[a.name]) { const f = fotoRoh({ name: BILD_VOM_ALTEN_NAMEN[a.name] }); if (f) return f; }
+  const f = fotoRoh(a); if (f) return f;
+  const alte = Object.keys(UMBENENNUNG).filter(k => UMBENENNUNG[k] === a.name);
+  for (const n of alte) { const g = (S && S.eigeneFotos && S.eigeneFotos[n]) || fotoRoh({ name: n }); if (g) return g; }
+  return null;
+}
+function fotoRoh(a){ if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, a.name)) return S.eigeneFotos[a.name] || null; if (Object.prototype.hasOwnProperty.call(NEU_FOTOS, a.name)) return NEU_FOTOS[a.name]; if (Object.prototype.hasOwnProperty.call(FOTO_FIX, a.name)) return FOTO_FIX[a.name]; return FOTOS[a.name] || NEU_FOTOS[a.name] || EINGEBETTET[a.name] || KACHELN_R3[a.name] || KACHELN[a.name] || kachelFuer(a.name) || null; }
 let FOTOS = {};
 try { FOTOS = JSON.parse(localStorage.getItem('einkauf.fotos') || '{}'); } catch (e) { FOTOS = {}; }
 function fotoSpeichern(){ try { localStorage.setItem('einkauf.fotos', JSON.stringify(FOTOS)); } catch (e) { toast('Speicher voll – Foto zu groß'); } }
@@ -925,7 +936,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v171';
+const APP_VERSION = 'v172';
 // Bildschirm bleibt an, solange ein Einkauf läuft und Artikel offen sind (falls der Browser es kann)
 let wachSperre = null;
 async function wachHalten(){
