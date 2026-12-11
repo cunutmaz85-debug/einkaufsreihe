@@ -176,6 +176,10 @@ with sync_playwright() as p:
       S.einkaeufe.push({ id: 'tbf', datum: '2026-12-01', positionen: [], bonFoto: BON_FOTO_0412 }); const n = await bonFotosEinbetten(); window.fetch = f0;
       const e = S.einkaeufe.find(x => x.id === 'tbf'); const ok = e.bonFoto.startsWith('data:image/jpeg'); S.einkaeufe = S.einkaeufe.filter(x => x.id !== 'tbf'); save(); return [n >= 1, ok]; }""", BILD)
     pruefe("v175: Bon-Foto wird ins Gerät übernommen", r == [True, True], str(r))
+    pg.evaluate("() => { ['Banane','Birne','Ei'].forEach(n => { S.katalog = S.katalog.filter(k => k.name !== n); S.geloescht = (S.geloescht || []).concat([n]); }); save(); }")
+    pg.reload(); pg.wait_for_timeout(3000)
+    r = pg.evaluate("() => ['Banane','Birne','Ei'].filter(n => S.katalog.some(k => k.name === n))")
+    pruefe("v177: Gelöschte umbenannte Artikel bleiben gelöscht", r == [], str(r))
     pg.evaluate("() => localStorage.clear()"); pg.reload(); pg.wait_for_timeout(3000)
     r = pg.evaluate("() => ['Bananen','Zitronen','Äpfel','Eier','Kekse'].filter(n => S.katalog.some(k => k.name === n)).concat(['Banane','Zitrone','Apfel','Ei','Keks'].filter(n => !S.katalog.some(k => k.name === n)))")
     pruefe("v176: Namen in Einzahl", r == [], str(r))

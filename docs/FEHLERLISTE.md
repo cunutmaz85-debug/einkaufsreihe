@@ -97,3 +97,6 @@ Status: **bestätigt** = im Code und/oder im Test nachgewiesen. **offen** = nur 
 - Artikelnamen einheitlich in Einzahl (38 Umbenennungen, Preise/Fotos/Verlauf wandern mit).
 - Alle bisherigen Einkäufe auf Laden Lidl gesetzt.
 - Öffentliche Bon-Fotos entfernt (liegen jetzt nur auf dem Gerät).
+
+## v177
+- Fehler: Gelöschte Artikel kamen nach Neustart zurück, wenn sie umbenannt wurden (z. B. Banane, Birne, Ei). Behoben mit Test.

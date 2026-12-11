@@ -106,6 +106,8 @@ function regaleFest168(d){
   d.migriert = (d.migriert || []).concat(['regale168']);
   return d;
 }
+// Gelöscht? Auch unter dem neuen Namen (Umbenennung) prüfen
+function istWeg(weg, n){ return weg.includes(n) || (!!UMBENENNUNG[n] && weg.includes(UMBENENNUNG[n])); }
 function umbenennen(d){
   const r = n => (typeof n === 'string' && UMBENENNUNG[n]) ? UMBENENNUNG[n] : n;
   (d.katalog||[]).forEach(k => { k.name = r(k.name); });
@@ -195,12 +197,12 @@ function katalogErgaenzen(d){
   d.regale = d.regale || [];
   if (!d.regale.includes('Snacks')) d.regale.push('Snacks');
   SORTIMENT_NEU.forEach(([n, r, syn]) => {
-    if (!d.katalog.some(k => k.name === n) && !(d.geloescht || []).includes(n)) d.katalog.push({ id: 'sort-' + n, name: n, regal: r });
+    if (!d.katalog.some(k => k.name === n) && !istWeg(d.geloescht || [], n)) d.katalog.push({ id: 'sort-' + n, name: n, regal: r });
     d.zuordnung = d.zuordnung || {};
-    if ((d.geloescht || []).includes(n)) return;
+    if (istWeg(d.geloescht || [], n)) return;
     syn.forEach(w => { if (!d.zuordnung[w] && !d.katalog.some(k => k.name === w)) d.zuordnung[w] = n; });
   });
-  NEU_ARTIKEL.forEach(a => { if (!d.katalog.some(k => k.name === a.name) && !(d.geloescht || []).includes(a.name)) d.katalog.push({ id: 'neu-' + a.name, name: a.name, regal: a.regal }); });
+  NEU_ARTIKEL.forEach(a => { if (!d.katalog.some(k => k.name === a.name) && !istWeg(d.geloescht || [], a.name)) d.katalog.push({ id: 'neu-' + a.name, name: a.name, regal: a.regal }); });
   d.katalog.forEach(k => { if (!k.id) k.id = 'neu-' + k.name; });
   return d;
 }
@@ -216,9 +218,9 @@ function loadRoh(){
       if (!d.katalog || !d.katalog.length) { d.katalog = katalogAus(d.artikel && d.artikel.length ? d.artikel : startArtikel()); d.artikel = []; }
       // Alle Startartikel sind immer in der Auswahl (fehlende werden ergänzt)
       const weg = d.geloescht || [];
-      const fehlend = startArtikel().filter(x => !d.katalog.some(k => k.name === x.name) && !weg.includes(x.name));
+      const fehlend = startArtikel().filter(x => !d.katalog.some(k => k.name === x.name) && !istWeg(weg, x.name));
       fehlend.forEach(x => d.katalog.push({ id: uid(), name: x.name, regal: x.regal }));
-      EXTRA_KATALOG_R4.concat(EXTRA_KATALOG_R5).forEach(x => { if (!d.katalog.some(k => k.name === x.name) && !weg.includes(x.name)) d.katalog.push({ id: uid(), name: x.name, regal: x.regal }); });
+      EXTRA_KATALOG_R4.concat(EXTRA_KATALOG_R5).forEach(x => { if (!d.katalog.some(k => k.name === x.name) && !istWeg(weg, x.name)) d.katalog.push({ id: uid(), name: x.name, regal: x.regal }); });
       d.preise = d.preise || {};
       Object.entries(KASSENPREISE).forEach(([n, p]) => { const nn = UMBENENNUNG[n] || n; if (!d.preise[nn] || !d.preise[nn].length) d.preise[nn] = [{ datum: KASSEN_DATUM, preis: p }]; });
       return d;
@@ -963,7 +965,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v176';
+const APP_VERSION = 'v177';
 // Bildschirm bleibt an, solange ein Einkauf läuft und Artikel offen sind (falls der Browser es kann)
 let wachSperre = null;
 async function wachHalten(){
