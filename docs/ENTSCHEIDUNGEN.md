@@ -27,3 +27,8 @@
 - **Laden automatisch:** Wer ohne Ladenwahl direkt in der Auswahl einen Artikel antippt, bekommt automatisch den Laden, der im Karussell vorne steht (sonst den häufigsten). Danach steht „Lidl · Einkauf läuft“. Die Vorauswahl-Karte erscheint dabei nicht.
 - **Prospekt:** Unter dem Laden-Banner gibt es eine Verknüpfung „Prospekt von … ansehen“.
 - **Laden ändern:** Antippen des Laden-Banners öffnet eine kleine Auswahl (Rewe, Edeka, Lidl, Aldi, Allgemein). Die Liste bleibt dabei erhalten.
+
+## 11.12.2026 (v171)
+
+- **Ein Oberbegriff je Artikelgruppe:** Milch umfasst jetzt frische Milch, H-Milch, Hafermilch, Sojamilch, Mandeldrink, Kondensmilch usw. als Sorten. Ebenso zusammengelegt: Hähnchen (Brust, Innenfilet, Flügel, Schenkel), Öl (Oliven-, Raps-, Sonnenblumenöl), Nüsse, Müsli, Müsliriegel, Zucker, Kekse, Vanille, Toastbrot, Fladenbrot, Aubergine, TK-Obst, Lachs.
+- **Preise:** In der Auswahl stehen keine Preise mehr. Auf der Einkaufsliste (und im Korb) wird der Preis angezeigt.
