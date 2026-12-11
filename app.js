@@ -16,8 +16,8 @@ let S;
 const PROTO_NAMEN = ['__proto__','constructor','prototype','tostring','valueof','hasownproperty','isprototypeof','propertyisenumerable','tolocalestring'];
 function protoName(n){ return PROTO_NAMEN.includes(String(n || '').trim().toLowerCase()); }
 // Feldprüfung: nur bekannte Felder mit passendem Typ werden übernommen
-const FELD_ARRAY = ['artikel','katalog','einkaeufe','listen','regale','geloescht','vorwahlAus','filialen'];
-const FELD_OBJ = ['preise','filialPreise','eigeneFotos','angebote','zuordnung','reiheProLaden','synGelernt','ui','lieblingeZu','fotos'];
+const FELD_ARRAY = ['artikel','katalog','einkaeufe','listen','regale','geloescht','vorwahlAus','filialen','synGelernt'];
+const FELD_OBJ = ['preise','filialPreise','eigeneFotos','angebote','zuordnung','reiheProLaden','ui','lieblingeZu','fotos'];
 const FELD_STR = ['listenId','listenName','standort','ladenModus'];
 const FELD_BOOL = ['aktiv','wiederherV1'];
 const FELD_ANY = ['laden','budget','reiheAktuell','migriert','importiert'];
@@ -638,13 +638,39 @@ function renderUeber(){
 }
 
 // ---------- Abschluss ----------
-function abschliessen(){
+function abschlussFragen(ohne, weiter){
+  const n = ohne.length;
+  const bg = document.createElement('div');
+  bg.className = 'abschluss-dialog';
+  bg.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+  const box = document.createElement('div');
+  box.style.cssText = 'background:var(--card);color:var(--ink);border-radius:18px;padding:18px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)';
+  const h = document.createElement('div');
+  h.style.cssText = 'font-weight:700;font-size:16px;margin-bottom:8px';
+  h.textContent = n === 1 ? '1 Artikel hat noch keinen Preis' : n + ' Artikel haben noch keinen Preis';
+  const p = document.createElement('div');
+  p.style.cssText = 'font-size:13px;opacity:.75;margin-bottom:14px';
+  p.textContent = ohne.map(a => a.name).slice(0, 5).join(', ') + (n > 5 ? ' …' : '');
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+  const mk = (t, stil) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'flex:1;min-width:120px;border-radius:999px;padding:10px 12px;font-weight:600;' + stil; return b; };
+  const bNull = mk('Mit 0 € speichern', 'background:var(--acc);color:#fff;border:0');
+  const bPreis = mk('Preis eintragen', 'background:var(--well);color:var(--ink);border:1px solid var(--edge)');
+  const bAbbr = mk('Abbrechen', 'background:transparent;color:var(--ink);border:1px solid var(--edge)');
+  const zu = () => bg.remove();
+  bNull.onclick = () => { zu(); weiter(); };
+  bPreis.onclick = () => { zu(); uiPreis = ohne[0].id; renderAll(); toast('Bitte Preis eintragen'); };
+  bAbbr.onclick = zu;
+  bg.onclick = e => { if (e.target === bg) zu(); };
+  row.append(bNull, bPreis, bAbbr); box.append(h, p, row); bg.append(box); document.body.append(bg);
+}
+function abschliessen(ok){
   const vorher = JSON.parse(JSON.stringify({ artikel: S.artikel || [], einkaeufe: S.einkaeufe || [], laden: S.laden || null, reiheAktuell: S.reiheAktuell || [], reiheProLaden: S.reiheProLaden || {} }));
   const laden = S.laden || null;
   const erledigt = S.artikel.filter(a => a.erledigt);
   if (!erledigt.length) { S.laden = null; uiVorwahlOffen = false; save(); renderAll(); toast('Einkauf beendet'); return; }
   const ohnePreis = erledigt.filter(a => a.letzterPreis == null && letzterPreisVon(a.name) == null);
-  if (ohnePreis.length && !confirm((ohnePreis.length === 1 ? '1 Artikel ohne Preis wird' : ohnePreis.length + ' Artikel ohne Preis werden') + ' mit 0 € gespeichert.\n\nOK = trotzdem speichern.\nAbbrechen = zuerst Preis eintragen.')) { uiPreis = ohnePreis[0].id; renderAll(); toast('Bitte Preis eintragen'); return; }
+  if (ohnePreis.length && !ok) { abschlussFragen(ohnePreis, () => abschliessen(true)); return; }
   const stueck = a => { const vv = letzterPreisVon(a.name); const v = vv != null ? vv : a.letzterPreis; return v != null && !isNaN(Number(v)) ? Number(v) : 0; };
   const positionen = erledigt.map(a => ({ name: a.name, anzahl: a.anzahl || 1, stueckPreis: stueck(a), preis: stueck(a) * (a.anzahl || 1) }));
   S.einkaeufe.push({ id: uid(), datum: heute(), positionen, laden: S.laden || null });
@@ -806,7 +832,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v170';
+const APP_VERSION = 'v171';
 function renderAll(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
@@ -929,7 +955,7 @@ function sicherungBereinigen(d){
   if (d.preise) { d.preise = sauber(d.preise); Object.keys(d.preise).forEach(k => { if (!Array.isArray(d.preise[k])) { delete d.preise[k]; return; } d.preise[k] = d.preise[k].filter(x => x && typeof x === 'object').map(x => { const q = sauber(x); q.preis = Number(q.preis) || 0; return q; }); }); }
   if (d.geloescht && !Array.isArray(d.geloescht)) d.geloescht = [];
   if (d.fotos && typeof d.fotos === 'object') { d.fotos = Object.keys(d.fotos).filter(k => istBild(d.fotos[k])).reduce((r, k) => { r[k] = d.fotos[k]; return r; }, {}); }
-  if (d.eigeneFotos && typeof d.eigeneFotos === 'object') { d.eigeneFotos = Object.keys(d.eigeneFotos).filter(k => !['__proto__', 'constructor', 'prototype'].includes(k) && istBild(d.eigeneFotos[k])).reduce((r, k) => { r[k] = d.eigeneFotos[k]; return r; }, {}); }
+  if (d.eigeneFotos && typeof d.eigeneFotos === 'object') { d.eigeneFotos = Object.keys(d.eigeneFotos).filter(k => !['__proto__', 'constructor', 'prototype'].includes(k) && (d.eigeneFotos[k] === '' || istBild(d.eigeneFotos[k]))).reduce((r, k) => { r[k] = d.eigeneFotos[k]; return r; }, {}); }
   return d;
 }
 function sicherungsDaten() {
@@ -986,7 +1012,7 @@ document.addEventListener('click', e => { if (!e.target.closest || !e.target.clo
   document.getElementById('auswahlSuche').value = ''; renderCheck();
   save(); renderAll(); toast(teile.length === 1 ? teile[0] + ' hinzugefügt' : teile.length + ' Artikel hinzugefügt');
 });
-document.getElementById('abschluss').addEventListener('click', abschliessen);
+document.getElementById('abschluss').addEventListener('click', () => abschliessen(false));
 document.getElementById('vorschlag-box').addEventListener('click', e => {
   const el = e.target.closest('[data-act="vorschlag"]'); if (!el) return;
   const n = el.dataset.name; const r = erkenneRegal(n);
@@ -1200,7 +1226,7 @@ function bonParsen(text){
     const m = mq || z.match(/^(.+?)\s+(-?\d+,\d{2})\s*[AB]?$/);
     if (!m) continue;
     const name = m[1].trim().replace(/^\d+\s*x\s*\d+,\d{2}\s+/i, '');
-    if (/^(zu zahlen|karte|summe|mwst|netto|brutto|pfandrückgabe|gesamt|bar|eur)\b/i.test(name)) continue;
+    if (/^(zu zahlen|summe|mwst|netto|brutto|pfandrückgabe|gesamt|eur)\b/i.test(name) || /^(bar|karte)\b[\d,.\s€]*$/i.test(name)) continue;
     const preis = Number(m[2].replace(',', '.'));
     if (/rabatt|preisvorteil|lidl plus/i.test(name) && preis < 0) { if (positionen.length) { const vor = positionen[positionen.length - 1]; vor.preis = Math.round((vor.preis + preis) * 100) / 100; } continue; }
     if (/pfand|rabatt|preisvorteil|lidl plus/i.test(name)) continue;
@@ -1235,12 +1261,15 @@ document.getElementById('bonPruefen').addEventListener('click', () => {
 document.getElementById('bonUebernehmen').addEventListener('click', () => {
   if (!bonErgebnis || !bonErgebnis.positionen.length) { toast('Erst prüfen'); return; }
   if (bonErgebnis.summe == null && (S.einkaeufe || []).some(x => x.datum === bonErgebnis.datum && (x.positionen || []).some(q => bonErgebnis.positionen.some(p => (p.bon || p.name || '').toLowerCase() === (q.bon || q.name || '').toLowerCase()))) && !confirm('Am selben Tag gibt es schon einen ähnlichen Bon. Trotzdem übernehmen?')) return;
-  if ((S.einkaeufe || []).some(x => x.datum === bonErgebnis.datum && bonAehnlich(x, { summe: bonErgebnis.summe, positionen: bonErgebnis.positionen }))) { toast('Dieser Bon ist schon vorhanden'); return; }
+  if ((S.einkaeufe || []).some(x => x.datum === bonErgebnis.datum && (x.bon || String(x.id).startsWith('bon')) && bonAehnlich(x, { summe: bonErgebnis.summe, positionen: bonErgebnis.positionen }))) { toast('Dieser Bon ist schon vorhanden'); return; }
   S.preise = S.preise || {};
   const fil = (document.getElementById('bonFiliale') || {}).value || '';
   S.filialPreise = S.filialPreise || {};
   bonErgebnis.positionen.forEach(p => { if (p.name) { S.preise[p.name] = (S.preise[p.name] || []).concat([{ datum: bonErgebnis.datum, preis: p.preis, bon: p.bon || p.name }]); if (fil) { S.filialPreise[p.name] = S.filialPreise[p.name] || {}; S.filialPreise[p.name][fil] = { preis: p.preis, datum: bonErgebnis.datum }; } } });
-  S.einkaeufe = (S.einkaeufe || []).concat([{ id: 'bon' + Date.now(), datum: bonErgebnis.datum, summe: bonErgebnis.summe, laden: fil || null, positionen: bonErgebnis.positionen.map(p => ({ name: p.name || 'Sonstiges', preis: p.preis, bon: p.bon })) }]);
+  const bonPos = bonErgebnis.positionen.map(p => ({ name: p.name || 'Sonstiges', preis: p.preis, bon: p.bon }));
+  const manuell = (S.einkaeufe || []).find(x => x.datum === bonErgebnis.datum && !x.bon && x.summe == null && !String(x.id).startsWith('bon'));
+  if (manuell) { manuell.positionen = bonPos; manuell.summe = bonErgebnis.summe; manuell.bon = true; if (fil) manuell.laden = fil; }
+  else S.einkaeufe = (S.einkaeufe || []).concat([{ id: 'bon' + Date.now(), datum: bonErgebnis.datum, summe: bonErgebnis.summe, laden: fil || null, bon: true, positionen: bonPos }]);
   const n = bonErgebnis.positionen.filter(p => p.name).length;
   bonErgebnis = null; document.getElementById('bonText').value = ''; document.getElementById('bonVorschau').innerHTML = '';
   save(); renderAll(); toast(n + ' Preise übernommen');
@@ -1647,6 +1676,11 @@ function katUmbenennen(alt, neu, bon){
   if (S.filialPreise && S.filialPreise[alt]) { S.filialPreise[neu] = Object.assign({}, S.filialPreise[alt], S.filialPreise[neu] || {}); delete S.filialPreise[alt]; }
   if (S.eigeneFotos && S.eigeneFotos[alt] !== undefined) { S.eigeneFotos[neu] = S.eigeneFotos[alt]; delete S.eigeneFotos[alt]; }
   if (S.angebote && S.angebote[alt]) { S.angebote[neu] = S.angebote[alt]; delete S.angebote[alt]; }
+  if (Array.isArray(S.reiheAktuell)) S.reiheAktuell = S.reiheAktuell.map(n => n === alt ? neu : n);
+  if (Array.isArray(S.vorwahlAus)) S.vorwahlAus = S.vorwahlAus.map(n => n === alt ? neu : n);
+  if (S.reiheProLaden) Object.keys(S.reiheProLaden).forEach(l => { S.reiheProLaden[l] = (S.reiheProLaden[l] || []).map(r => (r || []).map(n => n === alt ? neu : n)); });
+  if (Array.isArray(S.synGelernt)) S.synGelernt.forEach(g => { if (g[1] === alt) g[1] = neu; });
+  if (!(S.geloescht || []).includes(alt)) S.geloescht = (S.geloescht || []).concat([alt]);
   if (S.zuordnung) Object.keys(S.zuordnung).forEach(b => { if (S.zuordnung[b] === alt) S.zuordnung[b] = neu; });
   if (bon && bon !== neu) { S.zuordnung = S.zuordnung || {}; S.zuordnung[bon] = neu; }
   uiPosEdit = null; save(); renderAll(); toast('Umbenannt: ' + neu);

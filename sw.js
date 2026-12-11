@@ -1,4 +1,4 @@
-const CACHE = 'einkauf-v170';
+const CACHE = 'einkauf-v171';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(fetch(e.request).then(res => {
-    if (res.ok) caches.open(CACHE).then(c => c.put(e.request, res.clone()).catch(() => {}));
-    return res;
+    if (res.ok) { caches.open(CACHE).then(c => c.put(e.request, res.clone()).catch(() => {})); return res; }
+    return caches.match(e.request).then(r => r || res);
   }).catch(() => caches.match(e.request).then(r => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));
 });
