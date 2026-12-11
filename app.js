@@ -16,10 +16,12 @@ let S;
 const PROTO_NAMEN = ['__proto__','constructor','prototype','tostring','valueof','hasownproperty','isprototypeof','propertyisenumerable','tolocalestring'];
 function protoName(n){ return PROTO_NAMEN.includes(String(n || '').trim().toLowerCase()); }
 // Feldprüfung: nur bekannte Felder mit passendem Typ werden übernommen
-const FELD_ARRAY = ['artikel','katalog','einkaeufe','listen','regale','geloescht','vorwahlAus','filialen'];
-const FELD_OBJ = ['preise','filialPreise','eigeneFotos','angebote','zuordnung','reiheProLaden','synGelernt','ui','lieblingeZu'];
-const FELD_STR = ['listenId','listenName','standort','ladenModus'];
-const FELD_BOOL = ['aktiv','wiederherV1'];
+// v173 (A0): Jedes neue Feld in S muss hier stehen, sonst löscht typSauber es beim nächsten Laden.
+// ladenAuto/lieblingeZu sind Wahrheitswerte, standort ist ein Objekt {plz, gps}, synGelernt eine Liste von Paaren.
+const FELD_ARRAY = ['artikel','katalog','einkaeufe','listen','regale','geloescht','vorwahlAus','filialen','synGelernt'];
+const FELD_OBJ = ['preise','filialPreise','eigeneFotos','angebote','zuordnung','reiheProLaden','ui','standort'];
+const FELD_STR = ['listenId','listenName','ladenModus'];
+const FELD_BOOL = ['aktiv','wiederherV1','ladenAuto','lieblingeZu'];
 const FELD_ANY = ['laden','budget','reiheAktuell','migriert','importiert'];
 function typSauber(d){ if (!d || typeof d !== 'object' || Array.isArray(d)) return {}; Object.keys(d).forEach(k => { const v = d[k]; let ok = false; if (FELD_ARRAY.includes(k)) ok = Array.isArray(v); else if (FELD_OBJ.includes(k)) ok = !!v && typeof v === 'object' && !Array.isArray(v); else if (FELD_STR.includes(k)) ok = typeof v === 'string'; else if (FELD_BOOL.includes(k)) ok = typeof v === 'boolean'; else if (FELD_ANY.includes(k)) ok = v === null || ['string','number','object'].includes(typeof v); if (!ok) delete d[k]; }); return d; }
 function leer(){ return { regale: STD_REGALE.slice(), artikel: [], listenId: 'l1', listenName: 'Einkauf', listen: [], angebote: {}, katalog: [], geloescht: [], wiederherV1: true, aktiv: false, einkaeufe: [], preise: {}, ui: { tab: 'liste' } }; }
@@ -81,13 +83,15 @@ const UMBENENNUNG = {"Gauda mittelreif": "Gouda mittelreif", "Käse Schnitt Butt
 function umbenennen(d){
   const r = n => umName(n);
   if (d.zuordnung) Object.keys(d.zuordnung).forEach(b => { d.zuordnung[b] = r(d.zuordnung[b]); });
-  if (d.eigeneFotos) { const neu = {}; Object.keys(d.eigeneFotos).forEach(k => { const t = r(k); if (!Object.prototype.hasOwnProperty.call(neu, t) || t === k) neu[t] = d.eigeneFotos[k]; }); d.eigeneFotos = neu; }
+  // v173 (A7/C-M9): Der Eintrag unter dem eigenen Namen gewinnt immer (auch der Marker '' = Foto bewusst entfernt).
+  // Unter alten Namen schlägt ein echtes Foto einen ''-Marker.
+  if (d.eigeneFotos) { const neu = {}, eigen = new Set(); Object.keys(d.eigeneFotos).forEach(k => { const t = r(k), v = d.eigeneFotos[k]; if (t === k) { neu[t] = v; eigen.add(t); return; } if (eigen.has(t)) return; if (!Object.prototype.hasOwnProperty.call(neu, t) || (neu[t] === '' && v)) neu[t] = v; }); d.eigeneFotos = neu; }
   if (d.filialPreise) { const neu = {}; Object.keys(d.filialPreise).forEach(k => { const t = r(k); neu[t] = Object.assign({}, d.filialPreise[k], neu[t] || {}); }); d.filialPreise = neu; }
   (d.katalog||[]).forEach(k => { k.name = r(k.name); });
   (d.artikel||[]).forEach(a => { a.name = r(a.name); });
   if (d.preise) { const neu = {}; Object.keys(d.preise).forEach(k => { const t = r(k); const alt = neu[t] || []; const schluessel = x => (x.datum || '') + '|' + x.preis + '|' + (x.bon || ''); const gesehen = new Set(alt.map(schluessel)); neu[t] = alt.concat((d.preise[k] || []).filter(x => !gesehen.has(schluessel(x)))); }); d.preise = neu; }
   (d.einkaeufe||[]).forEach(e => (e.positionen||[]).forEach(p => { p.name = r(p.name); }));
-  if (d.angebote) { const neu = {}; Object.keys(d.angebote).forEach(k => { neu[r(k)] = d.angebote[k]; }); d.angebote = neu; }
+  if (d.angebote) { const neu = {}; Object.keys(d.angebote).forEach(k => { const t = r(k), v = d.angebote[k]; if (!neu[t] || String((v && v.datum) || '') > String((neu[t] && neu[t].datum) || '')) neu[t] = v; }); d.angebote = neu; } // v173 (A7): das neuere Angebot gewinnt
   if (d.vorwahlAus) d.vorwahlAus = d.vorwahlAus.map(r);
   (d.reiheVerlauf||[]).forEach((rr,i,arr) => { arr[i] = rr.map(r); });
   if (d.reiheAktuell) d.reiheAktuell = d.reiheAktuell.map(r);
@@ -98,8 +102,9 @@ function katalogBereinigen(d){
   const gesehen = new Set();
   (d.katalog || []).slice().forEach(k => { const t = sorteTeile(k.name); if (t && !(d.katalog || []).some(x => x.name === t.basis) && !(d.geloescht || []).includes(t.basis)) d.katalog.push({ id: 'sort-' + t.basis, name: t.basis, regal: k.regal }); });
   d.katalog = (d.katalog || []).filter(k => { if (gesehen.has(k.name)) return false; gesehen.add(k.name); return true; });
-  const aufListe = new Set();
-  d.artikel = (d.artikel || []).filter(a => { if (aufListe.has(a.name)) return false; aufListe.add(a.name); return true; });
+  // v173 (A7/C-M9): doppelte Listeneinträge nach Umbenennung zusammenlegen, Anzahlen addieren (im Korb nur, wenn beide im Korb)
+  const aufListe = new Map();
+  d.artikel = (d.artikel || []).filter(a => { const da = aufListe.get(a.name); if (da) { da.anzahl = (Number(da.anzahl) || 1) + (Number(a.anzahl) || 1); da.erledigt = !!(da.erledigt && a.erledigt); return false; } aufListe.set(a.name, a); return true; });
   return d;
 }
 const NEU_ARTIKEL = [
@@ -126,9 +131,11 @@ function bonAehnlich(a, b){
 }
 const SORTIMENT_NEU = [["Äpfel", "Obst", ["Apfel", "Äpfel Sorte", "Braeburn", "Gala", "Elstar"]], ["Bananen", "Obst", ["Banane", "Fairtrade Banane", "Bio Banane", "XXX-Fairtrade Banane"]], ["Birnen", "Obst", ["Birne", "Birnen Rocha", "Williams"]], ["Orangen", "Obst", ["Orange", "Bio Orangen", "Navel"]], ["Mandarinen", "Obst", ["Mandarine", "Clementinen", "Clementine"]], ["Zitronen", "Obst", ["Zitrone", "Zitronen Bio", "Zitrone Bio"]], ["Limetten", "Obst", ["Limette", "Limone"]], ["Grapefruit", "Obst", ["Grapefruit", "Pink Grapefruit"]], ["Kiwi", "Obst", ["Kiwi gold", "Kiwi Gold 3er", "Kiwi"]], ["Trauben", "Obst", ["Weintrauben", "Tafeltrauben", "Trauben kernlos"]], ["Erdbeeren", "Obst", ["Erdbeere", "Erdbeeren Schale"]], ["Heidelbeeren", "Obst", ["Heidelbeere", "Blaubeeren"]], ["Himbeeren", "Obst", ["Himbeere"]], ["Brombeeren", "Obst", ["Brombeere"]], ["Melone", "Obst", ["Wassermelone", "Honigmelone", "Galia"]], ["Ananas", "Obst", ["Ananas", "Ananas Stück"]], ["Mango", "Obst", ["Mango"]], ["Avocado", "Obst", ["Avocado", "Avocado vorger.", "Avocado reif"]], ["Pflaumen", "Obst", ["Pflaume", "Zwetschgen", "Zwetschen"]], ["Pfirsich", "Obst", ["Pfirsich", "Nektarine", "Nektarinen"]], ["Kirschen", "Obst", ["Kirsche", "Süßkirschen"]], ["Gurke", "Gemüse", ["Salatgurke", "Gurken", "Bio Gurken", "Minigurke"]], ["Tomaten", "Gemüse", ["Tomate", "Strauchtomaten", "Bio Strauchtomaten", "Tomaten Strauch", "Cherrytomaten", "Rispentomaten"]], ["Paprika", "Gemüse", ["Paprika rot", "Paprika gelb", "Snackpaprika"]], ["Karotten", "Gemüse", ["Möhren", "Bio Möhren", "Mohrrüben"]], ["Zwiebeln", "Gemüse", ["Zwiebel", "rote Zwiebeln", "Gemüsezwiebeln"]], ["Knoblauch", "Gemüse", ["Knoblauchzehe", "Knoblauch"]], ["Kartoffeln", "Gemüse", ["Kartoffel", "Speisekartoffeln", "Drillinge", "Pellkartoffeln"]], ["Süßkartoffeln", "Gemüse", ["Süßkartoffel", "Batate"]], ["Zucchini", "Gemüse", ["Zucchini", "Bio Zucchini", "Zuchini"]], ["Aubergine", "Gemüse", ["Auberginen", "Auberginen 4x"]], ["Brokkoli", "Gemüse", ["Brokkoli Grün", "Brokkoli", "Broccoli"]], ["Blumenkohl", "Gemüse", ["Blumenkohl"]], ["Kohlrabi", "Gemüse", ["Kohlrabi", "Bio Kohlrabi"]], ["Weißkohl", "Gemüse", ["Weißkohl", "Weisskohl", "Spitzkohl"]], ["Rotkohl", "Gemüse", ["Rotkohl", "Rotkraut"]], ["Rosenkohl", "Gemüse", ["Rosenkohl"]], ["Spinat", "Gemüse", ["Blattspinat", "frischer Spinat"]], ["Feldsalat", "Gemüse", ["Feldsalat", "Rapunzel"]], ["Salat", "Gemüse", ["Römersalat", "Kopfsalat", "Eisbergsalat", "Salatherz", "Salat"]], ["Rucola", "Gemüse", ["Rucola", "Rauke"]], ["Lauch", "Gemüse", ["Porree", "Lauch", "Stangenlauch"]], ["Sellerie", "Gemüse", ["Stangensellerie", "Knollensellerie", "Sellerie"]], ["Radieschen", "Gemüse", ["Radieschen", "Radiesschen"]], ["Champignons", "Gemüse", ["Champignons", "Champignon braun", "Pilze"]], ["Spargel", "Gemüse", ["Spargel", "grüner Spargel", "weißer Spargel"]], ["Ingwer", "Gemüse", ["Ingwer", "Ingwerwurzel"]], ["Chili", "Gemüse", ["Chilischoten", "Chili", "Peperoni"]], ["Frühlingszwiebeln", "Gemüse", ["Lauchzwiebeln", "Frühlingszwiebel"]], ["Kräuter", "Gemüse", ["Petersilie", "Schnittlauch", "Basilikum", "Dill", "Koriander", "Minze", "Kräuter frisch"]], ["Mais", "Gemüse", ["Maiskolben"]], ["Fenchel", "Gemüse", ["Fenchel"]], ["Mangold", "Gemüse", ["Mangold"]], ["Kürbis", "Gemüse", ["Hokkaido", "Kürbis"]], ["Brot", "Brot & Backwaren", ["Bauernbrot", "Brot Biol. Sau", "Brot Bauernkru", "Mischbrot"]], ["Vollkornbrot", "Brot & Backwaren", ["Vollkorn", "Körnerbrot", "Vollkornbrot"]], ["Toastbrot", "Brot & Backwaren", ["Toast", "Toastbrot", "Toastbrot Dinkel oder Vollkorn"]], ["Brötchen", "Brot & Backwaren", ["Brötchen", "Semmel", "Weizenbrötchen"]], ["Baguette", "Brot & Backwaren", ["Baguette"]], ["Ciabatta", "Brot & Backwaren", ["Ciabatta"]], ["Fladenbrot", "Brot & Backwaren", ["Fladenbrot", "türkisches Fladenbrot", "türkische Fladenbrot 2-3", "Pide"]], ["Wraps", "Brot & Backwaren", ["Wraps", "Tortillas"]], ["Croissant", "Brot & Backwaren", ["Croissant", "Croissants"]], ["Brezel", "Brot & Backwaren", ["Laugenbrezel", "Brezel", "Laugenstange"]], ["Knäckebrot", "Brot & Backwaren", ["Knäckebrot", "Knäcke"]], ["Grissini", "Brot & Backwaren", ["Grissini", "Stangenbrot"]], ["Kuchen", "Brot & Backwaren", ["Kuchen", "Apfelkuchen", "Käsekuchen", "Gugelhupf"]], ["Eier", "Eier", ["Eier", "Ei", "Bio-Eier", "Freiland-Eier", "Eier M", "Eier L"]], ["Milch", "Milchprodukte", ["Frische Milch", "Milch frisch 1", "5%", "Milch frisch 3", "5%", "Biol. Fri. Milch", "Frischmilch", "Bio-Milch"]], ["H-Milch", "Milchprodukte", ["H Milch 2x", "H-Milch", "Haltbare Milch"]], ["Joghurt", "Milchprodukte", ["Joghurt", "Joghurt Natur", "Naturjoghurt", "Joghurt 10%"]], ["Griechischer Joghurt", "Milchprodukte", ["Griech.Joghurt10%", "Griechischer Joghurt", "Griech. Joghurt"]], ["Quark", "Milchprodukte", ["Magerquark", "Magerquark 750g", "Quark", "Speisequark"]], ["Skyr", "Milchprodukte", ["Skyr", "Skyr Natur"]], ["Butter", "Milchprodukte", ["Butter", "Meggle Feine Butter", "Süßrahmbutter"]], ["Sahne", "Milchprodukte", ["Sahne", "Schlagsahne", "Kochsahne"]], ["Schmand", "Milchprodukte", ["Schmand", "Saure Sahne"]], ["Crème fraîche", "Milchprodukte", ["Creme fresh", "Crème fraîche", "Creme Fraiche"]], ["Frischkäse", "Milchprodukte", ["Frischkäse", "Frischkäse Sahnige"]], ["Pudding", "Milchprodukte", ["Pudding", "Vanillepudding", "Dessertcreme"]], ["Kefir", "Milchprodukte", ["Kefir", "Buttermilch"]], ["Margarine", "Milchprodukte", ["Margarine", "Streichfett"]], ["Pflanzendrink", "Milchprodukte", ["Hafermilch", "Sojamilch", "Haferdrink", "Mandeldrink"]], ["Tofu", "Milchprodukte", ["Tofu", "Räuchertofu", "Tofu natur"]], ["Gouda", "Käse & Aufschnitt", ["Gouda", "Gauda mittelreif", "Gouda mittelreif", "Gouda jung", "Käse Schnitt Butterkäse oder gauda"]], ["Butterkäse", "Käse & Aufschnitt", ["Butterkäse", "Butterkäse [OGT]"]], ["Emmentaler", "Käse & Aufschnitt", ["Emmentaler", "Emmental", "Schnittkäse"]], ["Hartkäse", "Käse & Aufschnitt", ["Hartkäse", "Bergkäse"]], ["Parmesan", "Käse & Aufschnitt", ["Parmesan", "Parmigiano", "Reibekäse", "Grana"]], ["Mozzarella", "Käse & Aufschnitt", ["Mozzarella", "Büffelmozzarella"]], ["Burrata", "Käse & Aufschnitt", ["Burrata"]], ["Feta", "Käse & Aufschnitt", ["Feta", "Schafskäse"]], ["Camembert", "Käse & Aufschnitt", ["Camembert", "Brie"]], ["Weichkäse", "Käse & Aufschnitt", ["Weichkäse", "weich käse türkische", "Weichkäse türkisch (Weichkäse OGT: Zuordnung prüfen)"]], ["Stracciatella-Käse", "Käse & Aufschnitt", ["Stracciatella", "Stracciatella-Käse"]], ["Mascarpone", "Käse & Aufschnitt", ["Mascarpone"]], ["Schinken", "Käse & Aufschnitt", ["Schinken", "Kochschinken", "Putenschinken", "Puten oder Hähnchen Schinken", "Puten- oder Hähnchenschinken"]], ["Salami", "Käse & Aufschnitt", ["Salami", "Salamischeiben"]], ["Bacon", "Käse & Aufschnitt", ["Bacon", "Bacon Bauch", "Speck Scheiben"]], ["Leberwurst", "Käse & Aufschnitt", ["Leberwurst", "Leberwurst grob"]], ["Fleischwurst", "Käse & Aufschnitt", ["Fleischwurst", "Lyoner"]], ["Mettwurst", "Käse & Aufschnitt", ["Mettwurst", "Teewurst"]], ["Fleischsalat", "Käse & Aufschnitt", ["Fleischsalat"]], ["Wiener Würstchen", "Käse & Aufschnitt", ["Wiener", "Wiener Würstchen", "Würstchen", "Bockwurst"]], ["Bratwurst", "Fleisch & Fisch", ["Bratwurst", "Grillbratwurst", "Thüringer"]], ["Hähnchenbrust", "Fleisch & Fisch", ["Hähnchen Innenfilet", "Hähnchenninnenfilets", "Hähnchenfilet", "Hähnchenbrustfilet", "Innenfilet"]], ["Hähnchenflügel", "Fleisch & Fisch", ["Hähnchenflügel", "Flügel"]], ["Hähnchenschenkel", "Fleisch & Fisch", ["Hähnchenschenkel", "Hähnchenkeule", "Unterschenkel"]], ["Hackfleisch", "Fleisch & Fisch", ["Hackfleisch", "Hackfleisch Bio Rind", "Gemischtes Hack", "Rinderhack"]], ["Rinder-Minutensteaks", "Fleisch & Fisch", ["Rinder Minuten Schnitzel", "Rinderminutensteaks", "Rinder-Minutensteaks", "Minutensteak"]], ["Putenschnitzel", "Fleisch & Fisch", ["Putenschnitzel", "Putenbrust"]], ["Schweinefleisch", "Fleisch & Fisch", ["Schweinenacken", "Schweinefilet", "Schweineschnitzel"]], ["Lachs", "Fleisch & Fisch", ["Lachs", "Lachs 4 Portion", "Lachsfilet", "Bio Norw.Lachsfilet", "Räucherlachs"]], ["Garnelen", "Fleisch & Fisch", ["Garnelen", "Shrimps", "Krabben"]], ["Fischfilet", "Fleisch & Fisch", ["Fischfilet", "Seelachs", "Kabeljau", "Pangasius"]], ["Tiefkühl-Pizza", "Tiefkühl", ["TK-Pizza", "Pizza", "Pizza Margherita"]], ["Pommes", "Tiefkühl", ["TK-Pommes", "Pommes", "Pommes frites", "Kartoffelecken"]], ["Fischstäbchen", "Tiefkühl", ["Fischstäbchen"]], ["TK-Gemüse", "Tiefkühl", ["TK-Gemüse", "Erbsen", "Spinat TK", "Bohnen TK", "Mischgemüse"]], ["TK-Obst", "Tiefkühl", ["Tiefkühl Mango", "TK-Beeren", "Himbeeren TK", "Beerenmix"]], ["Maultaschen", "Tiefkühl", ["Maultaschen", "Bürger Rindfl.Mault."]], ["Eis", "Tiefkühl", ["Eis", "Speiseeis", "Eiscreme"]], ["Nudeln", "Trockenware", ["Spaghetti", "Penne", "Rigatoni", "Fusilli", "Tortellini", "Pasta"]], ["Reis", "Trockenware", ["Reis", "Basmati", "Risotto"]], ["Milchreis", "Trockenware", ["Milchreis"]], ["Mehl", "Trockenware", ["Mehl", "Weizenmehl", "Dinkelmehl", "Backmehl"]], ["Zucker", "Trockenware", ["Zucker", "Zuckerpulver", "Puderzucker", "Rohrzucker"]], ["Salz", "Trockenware", ["Salz", "Meersalz", "Jodsalz"]], ["Öl", "Trockenware", ["Rapsöl", "Olivenöl", "Sonnenblumenöl", "Öl"]], ["Essig", "Trockenware", ["Essig", "Apfelessig", "Balsamico", "Weinessig"]], ["Ketchup", "Trockenware", ["Ketchup", "Tomatenketchup"]], ["Mayonnaise", "Trockenware", ["Mayonnaise", "Mayo"]], ["Senf", "Trockenware", ["Senf", "mittelscharfer Senf", "süßer Senf"]], ["Tomatenmark", "Trockenware", ["Tomatenmark", "Bio Tomatenmark"]], ["Passierte Tomaten", "Trockenware", ["Passierte Tomaten", "Bio Passierte Tomat.", "Passata"]], ["Dosentomaten", "Trockenware", ["Dosentomaten", "Stückige Tomaten", "Geschälte Tomaten"]], ["Tomatensauce", "Trockenware", ["Tomatensauce", "Pastasauce", "Soße", "Sauce"]], ["Kokosmilch", "Trockenware", ["Kokosmilch"]], ["Linsen", "Trockenware", ["Linsen", "Rote Linsen", "Linsen Dose"]], ["Kichererbsen", "Trockenware", ["Kichererbsen", "Kichererbsen Dose"]], ["Bohnen", "Trockenware", ["Kidneybohnen", "Weiße Bohnen", "Bohnen Dose"]], ["Mais (Dose)", "Trockenware", ["Maiskörner", "Mais Dose"]], ["Thunfisch (Dose)", "Trockenware", ["Thunfisch Dose", "Thunfisch", "Thun (Zuordnung zu Thunfisch Frische prüfen)"]], ["Müsli", "Trockenware", ["Müsli", "Cornflakes", "Müsli Cornflakes"]], ["Müsliriegel", "Trockenware", ["Müsliriegel", "Obstriegel", "Riegel"]], ["Haferflocken", "Trockenware", ["Haferflocken", "Haferflocken kernig", "Hafer"]], ["Brühe", "Trockenware", ["Brühe", "Gemüsebrühe", "Bouillon", "Fond"]], ["Backpulver", "Trockenware", ["Backpulver", "Hefe", "Trockenhefe"]], ["Kakao", "Trockenware", ["Kakao", "Backkakao", "Kakaopulver", "Kakaobutter"]], ["Honig", "Trockenware", ["Honig", "Ahornsirup", "Sirup"]], ["Marmelade", "Trockenware", ["Marmelade", "Konfitüre", "Erdbeermarmelade"]], ["Schokoaufstrich", "Trockenware", ["Schokoaufstrich", "Nussnougatcreme"]], ["Nüsse", "Trockenware", ["Walnüsse", "Mandeln", "Haselnüsse", "Geröstete Haselnuss", "Nüsse"]], ["Chips", "Trockenware", ["Chips", "Kartoffelchips", "Salzstangen", "Flips"]], ["Schokolade", "Trockenware", ["Schokolade", "Tafelschokolade", "Vollmilchschokolade"]], ["Kekse", "Trockenware", ["Kekse", "Butterkekse", "Keks", "Plätzchen"]], ["Gummibärchen", "Trockenware", ["Gummibärchen", "Fruchtgummi", "Weingummi", "Honigkugeln"]], ["Pesto", "Trockenware", ["Pesto", "Pesto Rosso"]], ["Gewürze", "Trockenware", ["Pfeffer", "Paprikapulver", "Curry", "Oregano", "Gewürzmischung"]], ["Vanille", "Trockenware", ["Vanilleschoten", "Vanillezucker"]], ["Eintopf", "Trockenware", ["Eintopf", "Suppe", "Tütensuppe", "Fertigsuppe"]], ["Fertiggericht", "Trockenware", ["Fertiggericht", "Fertiggerichte"]], ["Oliven", "Trockenware", ["Oliven", "grüne Oliven", "schwarze Oliven"]], ["Mineralwasser", "Getränke", ["Mineralwasser", "Mineralwasser medium", "Wasser", "Sprudel"]], ["Orangensaft", "Getränke", ["Orangensaft", "O-Saft"]], ["Apfelsaft", "Getränke", ["Apfelsaft", "Bioland Apfelsaft"]], ["Multivitaminsaft", "Getränke", ["Multivitaminsaft", "Saft"]], ["Cola", "Getränke", ["Cola", "Limo", "Limonade"]], ["Kaffee", "Getränke", ["Kaffee", "Kaffee Latte Macch.", "Kaffeebohnen", "Filterkaffee"]], ["Tee", "Getränke", ["Tee", "Kamillentee", "Kamillentee 70% RFA", "Pfefferminztee", "Früchtetee"]], ["Isogetränk", "Getränke", ["Free Iso Sport", "Iso Sport"]], ["Bier", "Getränke", ["Bier", "Pils"]], ["Wein", "Getränke", ["Wein", "Rotwein", "Weißwein", "Sekt"]], ["Milchdrink", "Getränke", ["Milchdrink", "Kakaogetränk", "Schoko-Drink"]], ["Toilettenpapier", "Drogerie & Haushalt", ["Toilettenpapier", "Klopapier", "Toilettenpapier XXL"]], ["Küchenrolle", "Drogerie & Haushalt", ["Küchenrolle", "Küchentücher", "Küchentücher 4x64Bl.", "Küchenkrepp"]], ["Taschentücher", "Drogerie & Haushalt", ["Taschentücher", "Tempos"]], ["Waschmittel", "Drogerie & Haushalt", ["Waschmittel", "Vollwaschmittel", "Waschpulver"]], ["Weichspüler", "Drogerie & Haushalt", ["Weichspüler"]], ["Geschirrspülmittel", "Drogerie & Haushalt", ["Spülmittel", "Geschirrspülmittel", "Geschirrspül"]], ["Spülmaschinentabs", "Drogerie & Haushalt", ["Spülmaschinentabs", "Tabs"]], ["Müllbeutel", "Drogerie & Haushalt", ["Müllbeutel", "Müllsäcke"]], ["Alufolie", "Drogerie & Haushalt", ["Alufolie", "Frischhaltefolie", "Backpapier"]], ["Batterien", "Drogerie & Haushalt", ["Batterien", "Batterie AA", "Batterie AAA"]], ["Zahnstocher", "Drogerie & Haushalt", ["Zahnstocher", "Zahlstocher"]], ["Shampoo", "Drogerie & Haushalt", ["Shampoo", "Haarspülung"]], ["Duschgel", "Drogerie & Haushalt", ["Duschgel", "Handseife", "Seife"]], ["Zahnpasta", "Drogerie & Haushalt", ["Zahnpasta", "Zahncreme"]], ["Deo", "Drogerie & Haushalt", ["Deo", "Deodorant"]], ["Schwamm", "Drogerie & Haushalt", ["Schwamm", "Spülschwamm"]], ["Kinderpunsch", "Snacks", ["Kinderpunsch", "Kinder Punsch"]]];
 // v166: Sorten-Auswahl. Ein Artikel mit Sorten hat nur eine Kachel; die Sorten liegen als "Artikel (Sorte)" versteckt im Katalog.
-const SORTEN = {"Apfel": ["Braeburn", "Elstar", "Gala", "Jonagold", "Pink Lady", "Granny Smith", "Brauenbeuren"], "Birne": ["Williams", "Rocha", "Conference", "Abate"], "Bananen": ["Bio", "Fairtrade"], "Orangen": ["Navel", "Saftorangen", "Blutorangen", "Bio"], "Mandarinen": ["Clementinen", "Satsumas"], "Zitronen": ["Bio", "unbehandelt"], "Kiwi": ["grün", "gold"], "Trauben": ["hell", "rot", "kernlos"], "Melone": ["Wassermelone", "Honigmelone", "Galia", "Cantaloupe"], "Pfirsich": ["gelb", "Plattpfirsich"], "Pflaumen": ["Zwetschgen", "Mirabellen"], "Tomaten": ["Strauch", "Rispen", "Cherry", "Fleisch", "Bio"], "Paprika": ["rot", "gelb", "grün", "Spitzpaprika", "Snackpaprika"], "Kartoffeln": ["festkochend", "vorwiegend festkochend", "mehligkochend", "Drillinge"], "Zwiebeln": ["gelb", "rot", "Gemüsezwiebeln"], "Gurke": ["Salatgurke", "Minigurken", "Bio"], "Karotten": ["lose", "Bund", "Bio"], "Salat": ["Kopfsalat", "Römersalat", "Eisbergsalat", "Lollo Rosso"], "Champignons": ["weiß", "braun"], "Brokkoli": ["Bio"], "Milch": ["frisch 1,5 %", "frisch 3,5 %", "H-Milch", "laktosefrei", "Bio", "Hafermilch", "Sojamilch", "Mandeldrink", "Kondensmilch"], "Joghurt": ["Natur", "griechisch", "Frucht"], "Gouda": ["jung", "mittelreif", "alt"], "Weichkäse": ["türkisch"], "Hackfleisch": ["Rind", "gemischt", "Bio Rind"], "Eier": ["M", "L", "Bio", "Freiland"], "Brot": ["Bauernbrot", "Mischbrot", "Sauerteig"], "Toastbrot": ["Weizen", "Dinkel", "Vollkorn", "Dinkel oder Vollkorn"], "Tee": ["Kamille", "Pfefferminz", "Früchte", "schwarz", "grün"], "Mineralwasser": ["still", "medium", "classic"], "Bier": ["Pils", "Weizen", "alkoholfrei"], "Wein": ["rot", "weiß", "rosé", "Sekt"], "Hähnchen": ["Brust", "Innenfilet", "Flügel", "Schenkel"], "Lachs": ["Filet", "4 Portionen", "Räucherlachs"], "Fladenbrot": ["türkisch"], "Aubergine": ["4er"], "TK-Obst": ["Mango", "Beeren"], "Öl": ["Olivenöl", "Rapsöl", "Sonnenblumenöl"], "Müsli": ["Cornflakes", "Knuspermüsli", "Früchtemüsli"], "Müsliriegel": ["Obstriegel", "Nussriegel"], "Nüsse": ["Walnüsse", "Mandeln", "Haselnüsse geröstet", "Cashews"], "Zucker": ["Puderzucker", "Rohrzucker"], "Kekse": ["Butterkekse"], "Vanille": ["Schoten", "Vanillezucker"]};
+// v173 (E-3): „Brauenbeuren“ war ein Lesefehler für Braeburn und ist mit Braeburn zusammengelegt (SORTEN_ZUSAMMEN).
+// Schinken und Quark bekommen Sorten für die Bon-Reste (Da5).
+const SORTEN = {"Apfel": ["Braeburn", "Elstar", "Gala", "Jonagold", "Pink Lady", "Granny Smith"], "Schinken": ["gekocht", "roh", "Puten/Hähnchen", "Würfel"], "Quark": ["Magerquark", "Speisequark 20 %", "Kräuterquark"], "Birne": ["Williams", "Rocha", "Conference", "Abate"], "Bananen": ["Bio", "Fairtrade"], "Orangen": ["Navel", "Saftorangen", "Blutorangen", "Bio"], "Mandarinen": ["Clementinen", "Satsumas"], "Zitronen": ["Bio", "unbehandelt"], "Kiwi": ["grün", "gold"], "Trauben": ["hell", "rot", "kernlos"], "Melone": ["Wassermelone", "Honigmelone", "Galia", "Cantaloupe"], "Pfirsich": ["gelb", "Plattpfirsich"], "Pflaumen": ["Zwetschgen", "Mirabellen"], "Tomaten": ["Strauch", "Rispen", "Cherry", "Fleisch", "Bio"], "Paprika": ["rot", "gelb", "grün", "Spitzpaprika", "Snackpaprika"], "Kartoffeln": ["festkochend", "vorwiegend festkochend", "mehligkochend", "Drillinge"], "Zwiebeln": ["gelb", "rot", "Gemüsezwiebeln"], "Gurke": ["Salatgurke", "Minigurken", "Bio"], "Karotten": ["lose", "Bund", "Bio"], "Salat": ["Kopfsalat", "Römersalat", "Eisbergsalat", "Lollo Rosso"], "Champignons": ["weiß", "braun"], "Brokkoli": ["Bio"], "Milch": ["frisch 1,5 %", "frisch 3,5 %", "H-Milch", "laktosefrei", "Bio", "Hafermilch", "Sojamilch", "Mandeldrink", "Kondensmilch"], "Joghurt": ["Natur", "griechisch", "Frucht"], "Gouda": ["jung", "mittelreif", "alt"], "Weichkäse": ["türkisch"], "Hackfleisch": ["Rind", "gemischt", "Bio Rind"], "Eier": ["M", "L", "Bio", "Freiland"], "Brot": ["Bauernbrot", "Mischbrot", "Sauerteig"], "Toastbrot": ["Weizen", "Dinkel", "Vollkorn", "Dinkel oder Vollkorn"], "Tee": ["Kamille", "Pfefferminz", "Früchte", "schwarz", "grün"], "Mineralwasser": ["still", "medium", "classic"], "Bier": ["Pils", "Weizen", "alkoholfrei"], "Wein": ["rot", "weiß", "rosé", "Sekt"], "Hähnchen": ["Brust", "Innenfilet", "Flügel", "Schenkel"], "Lachs": ["Filet", "4 Portionen", "Räucherlachs"], "Fladenbrot": ["türkisch"], "Aubergine": ["4er"], "TK-Obst": ["Mango", "Beeren"], "Öl": ["Olivenöl", "Rapsöl", "Sonnenblumenöl"], "Müsli": ["Cornflakes", "Knuspermüsli", "Früchtemüsli"], "Müsliriegel": ["Obstriegel", "Nussriegel"], "Nüsse": ["Walnüsse", "Mandeln", "Haselnüsse geröstet", "Cashews"], "Zucker": ["Puderzucker", "Rohrzucker"], "Kekse": ["Butterkekse"], "Vanille": ["Schoten", "Vanillezucker"]};
 // doppelte Kacheln: alter Name -> neuer Name (Preise und Verlauf werden zusammengeführt)
-const SORTEN_ZUSAMMEN = {"Äpfel": "Apfel", "Äpfel Sorte (Brauenbeuren)": "Apfel (Brauenbeuren)", "Birnen": "Birne", "Limetten": "Limette", "Kiwi gold": "Kiwi (gold)", "Zitrone Bio": "Zitronen (Bio)", "Wassermelone": "Melone (Wassermelone)", "Brokkoli Grün": "Brokkoli", "Milch frisch 3,5%": "Milch (frisch 3,5 %)", "Joghurt Natur": "Joghurt (Natur)", "Griechischer Joghurt": "Joghurt (griechisch)", "Gouda mittelreif": "Gouda (mittelreif)", "Weichkäse türkisch": "Weichkäse (türkisch)", "Hackfleisch Bio Rind": "Hackfleisch (Bio Rind)", "Kamillentee": "Tee (Kamille)", "Wasser": "Mineralwasser", "Tiefkühl-Pizza": "TK-Pizza", "Pommes": "TK-Pommes", "Eintopf": "Eintopf / Suppe", "Backpulver": "Hefe / Backpulver", "H-Milch": "Milch (H-Milch)", "H-Milch 2x": "Milch (H-Milch 2er)", "Milch frisch 1,5% 2x": "Milch (frisch 1,5 % 2er)", "Pflanzendrink": "Milch (Hafermilch)", "Hähnchenbrust": "Hähnchen (Brust)", "Hähnchen Innenfilet": "Hähnchen (Innenfilet)", "Hähnchenflügel": "Hähnchen (Flügel)", "Hähnchenschenkel": "Hähnchen (Schenkel)", "Toastbrot Dinkel oder Vollkorn": "Toastbrot (Dinkel oder Vollkorn)", "türkisches Fladenbrot 2–3": "Fladenbrot (türkisch)", "Auberginen 4x": "Aubergine (4er)", "Tiefkühl Mango": "TK-Obst (Mango)", "Olivenöl": "Öl (Olivenöl)", "Rapsöl": "Öl (Rapsöl)", "Cornflakes": "Müsli (Cornflakes)", "Müsli / Cornflakes": "Müsli", "Obstriegel": "Müsliriegel (Obstriegel)", "Walnüsse": "Nüsse (Walnüsse)", "Mandeln": "Nüsse (Mandeln)", "geröstete Haselnuss": "Nüsse (Haselnüsse geröstet)", "Zuckerpulver": "Zucker (Puderzucker)", "Butterkekse": "Kekse (Butterkekse)", "Vanilleschoten": "Vanille (Schoten)"};
+const SORTEN_ZUSAMMEN = {"Äpfel": "Apfel", "Äpfel Sorte (Brauenbeuren)": "Apfel (Brauenbeuren)", "Apfel (Brauenbeuren)": "Apfel (Braeburn)", "gewürfelt schicken": "Schinken (Würfel)", "Puten- oder Hähnchenschinken": "Schinken (Puten/Hähnchen)", "Magerquark 750 g": "Quark (Magerquark)", "Käse Schnitt Butterkäse oder Gouda": "Butterkäse", "Thunfisch": "Thunfisch (Dose)", "Birnen": "Birne", "Limetten": "Limette", "Kiwi gold": "Kiwi (gold)", "Zitrone Bio": "Zitronen (Bio)", "Wassermelone": "Melone (Wassermelone)", "Brokkoli Grün": "Brokkoli", "Milch frisch 3,5%": "Milch (frisch 3,5 %)", "Joghurt Natur": "Joghurt (Natur)", "Griechischer Joghurt": "Joghurt (griechisch)", "Gouda mittelreif": "Gouda (mittelreif)", "Weichkäse türkisch": "Weichkäse (türkisch)", "Hackfleisch Bio Rind": "Hackfleisch (Bio Rind)", "Kamillentee": "Tee (Kamille)", "Wasser": "Mineralwasser", "Tiefkühl-Pizza": "TK-Pizza", "Pommes": "TK-Pommes", "Eintopf": "Eintopf / Suppe", "Backpulver": "Hefe / Backpulver", "H-Milch": "Milch (H-Milch)", "H-Milch 2x": "Milch (H-Milch 2er)", "Milch frisch 1,5% 2x": "Milch (frisch 1,5 % 2er)", "Pflanzendrink": "Milch (Hafermilch)", "Hähnchenbrust": "Hähnchen (Brust)", "Hähnchen Innenfilet": "Hähnchen (Innenfilet)", "Hähnchenflügel": "Hähnchen (Flügel)", "Hähnchenschenkel": "Hähnchen (Schenkel)", "Toastbrot Dinkel oder Vollkorn": "Toastbrot (Dinkel oder Vollkorn)", "türkisches Fladenbrot 2–3": "Fladenbrot (türkisch)", "Auberginen 4x": "Aubergine (4er)", "Tiefkühl Mango": "TK-Obst (Mango)", "Olivenöl": "Öl (Olivenöl)", "Rapsöl": "Öl (Rapsöl)", "Cornflakes": "Müsli (Cornflakes)", "Müsli / Cornflakes": "Müsli", "Obstriegel": "Müsliriegel (Obstriegel)", "Walnüsse": "Nüsse (Walnüsse)", "Mandeln": "Nüsse (Mandeln)", "geröstete Haselnuss": "Nüsse (Haselnüsse geröstet)", "Zuckerpulver": "Zucker (Puderzucker)", "Butterkekse": "Kekse (Butterkekse)", "Vanilleschoten": "Vanille (Schoten)"};
 Object.assign(UMBENENNUNG, SORTEN_ZUSAMMEN);
 function umName(n){ let x = n, i = 0; while (typeof x === 'string' && Object.prototype.hasOwnProperty.call(UMBENENNUNG, x) && UMBENENNUNG[x] !== x && i++ < 6) x = UMBENENNUNG[x]; return x; }
 SORTIMENT_NEU.forEach(e => { e[0] = umName(e[0]); });
@@ -141,6 +148,8 @@ function hatSorten(name){ return Object.prototype.hasOwnProperty.call(SORTEN, na
 // Fotos: Ersatzbild für Artikel ohne eigenes Foto
 const FOTO_ALIAS = {"Hähnchen": "Hähnchenbrust", "Nüsse": "Walnüsse", "Müsliriegel": "Müsliriegel", "Melone": "Wassermelone", "Öl": "Olivenöl", "Vanille": "Vanilleschoten", "Fladenbrot": "türkisches Fladenbrot 2–3", "Linsen": "Rote Linsen", "Passierte Tomaten": "Tomaten gehackt", "Rinder-Minutensteaks": "Rinder-Minutensteak", "Weichkäse": "weich käse türkische", "Weichkäse (türkisch)": "weich käse türkische"};
 const NAME_ICON = {"Feldsalat": "🥬", "Fenchel": "🌿", "Frühlingszwiebeln": "🧅", "Ingwer": "🫚", "Kürbis": "🎃", "Mangold": "🥬", "Rotkohl": "🥬", "Brezel": "🥨", "Ciabatta": "🥖", "Grissini": "🥖", "Kuchen": "🍰", "Ahornsirup": "🍁", "Bohnen": "🫘", "Kichererbsen": "🫘", "Linsen": "🫘", "Mais (Dose)": "🌽", "Margarine": "🧈", "Pflanzendrink": "🥛", "Pudding": "🍮", "Fleischwurst": "🌭", "Mettwurst": "🌭", "Stracciatella-Käse": "🧀", "Weichkäse": "🧀", "Hähnchenschenkel": "🍗", "Eis": "🍨", "TK-Obst": "🫐", "Bier": "🍺", "Isogetränk": "🥤", "Multivitaminsaft": "🧃", "Wein": "🍷", "Alufolie": "🧻", "Deo": "🧴", "Duschgel": "🧴", "Müllbeutel": "🗑️", "Schwamm": "🧽", "Shampoo": "🧴", "Spülmaschinentabs": "🫧", "Weichspüler": "🫧", "Zahnpasta": "🪥", "Kinderpunsch": "☕", "Limette": "🍋", "Melone": "🍉", "Öl": "🫒", "Vanille": "🍦", "Passierte Tomaten": "🥫", "Eintopf / Suppe": "🍲", "Hefe / Backpulver": "🧁"};
+// v173 (A8/Da10): [Name, alter Startwert, neues Regal]
+const REGAL_173 = [["Kinderpunsch", "Snacks", "Getränke"], ["Chips", "Trockenware", "Snacks"], ["Gummibärchen", "Trockenware", "Snacks"], ["Schokolade", "Trockenware", "Snacks"], ["Salzstangen", "Trockenware", "Snacks"], ["Kekse", "Trockenware", "Snacks"], ["Müsliriegel", "Trockenware", "Snacks"], ["Nüsse", "Trockenware", "Snacks"], ["Frischkäse", "Käse & Aufschnitt", "Milchprodukte"], ["Mascarpone", "Käse & Aufschnitt", "Milchprodukte"], ["Piccolini", "Trockenware", "Tiefkühl"], ["Tofu", "Trockenware", "Milchprodukte"], ["Thunfisch (Dose)", "Fleisch & Fisch", "Trockenware"], ["Schinken (Würfel)", "Fleisch & Fisch", "Käse & Aufschnitt"]];
 function katalogErgaenzen(d){
   d.katalog = d.katalog || [];
   if (!(d.migriert || []).includes('laden2026')) { (d.einkaeufe || []).forEach(e => { if (!e.laden && String(e.datum || '').startsWith('2026')) e.laden = 'Lidl'; }); d.migriert = (d.migriert || []).concat(['laden2026']); }
@@ -184,7 +193,14 @@ function katalogErgaenzen(d){
   d.regale = d.regale || [];
   if (!d.regale.includes('Snacks')) d.regale.push('Snacks');
   d.zuordnung = d.zuordnung || {};
-  Object.entries(SORTEN_ZUSAMMEN).forEach(([alt, neu]) => { if (!d.zuordnung[alt] || d.zuordnung[alt] === sorteTeile(neu)?.basis) d.zuordnung[alt] = neu; });
+  Object.entries(SORTEN_ZUSAMMEN).forEach(([alt, neu0]) => { const neu = umName(neu0); if (!d.zuordnung[alt] || d.zuordnung[alt] === sorteTeile(neu)?.basis) d.zuordnung[alt] = neu; }); // v173: Ketten (a → b → c) bis zum Ende auflösen
+  // v173 (A8/Da10): Regale nur umziehen, wo noch der alte Startwert steht (eigene Zuordnungen bleiben)
+  if (!(d.migriert || []).includes('regal173')) {
+    const um = n => REGAL_173.find(([name, alt]) => name === n.name && n.regal === alt);
+    (d.katalog || []).forEach(k => { const z = um(k); if (z) k.regal = z[2]; });
+    (d.artikel || []).forEach(a => { const z = um(a); if (z) a.regal = z[2]; });
+    d.migriert = (d.migriert || []).concat(['regal173']);
+  }
   SORTIMENT_NEU.forEach(([n, r, syn]) => {
     if (!d.katalog.some(k => k.name === n) && !(d.geloescht || []).includes(n)) d.katalog.push({ id: 'sort-' + n, name: n, regal: r });
     d.zuordnung = d.zuordnung || {};
@@ -195,14 +211,25 @@ function katalogErgaenzen(d){
   d.katalog.forEach(k => { if (!k.id) k.id = 'neu-' + k.name; });
   return d;
 }
-function load(){ const d = katalogBereinigenUndAktiv(katalogBereinigen(katalogErgaenzen(umbenennen(bonsEinpflegen(regaleNormalisieren(loadRoh())))))); return d; }
+// v173 (A1): Ein Fehler in der Migrationskette darf die App nicht lahmlegen. Die Rohdaten werden gesichert
+// (KEY + '.defekt', ein vorhandenes '.defekt' wird nie überschrieben), S kommt dann aus loadRoh() ohne Kette.
+// Ohne Erfolg wird nichts automatisch gespeichert (ladeFehler).
+let ladeFehler = false;
+function defektSichern(){ try { const r0 = localStorage.getItem(KEY); if (!r0) return; const alt = localStorage.getItem(KEY + '.defekt'); if (alt === null) localStorage.setItem(KEY + '.defekt', r0); else if (alt !== r0) localStorage.setItem(KEY + '.defekt2', r0); } catch(_){} }
+function load(){
+  try { return katalogBereinigenUndAktiv(katalogBereinigen(katalogErgaenzen(umbenennen(bonsEinpflegen(regaleNormalisieren(loadRoh())))))); }
+  catch (e) {
+    console.error(e); ladeFehler = true; defektSichern();
+    try { return Object.assign(leer(), loadRoh()); } catch (e2) { console.error(e2); const n = leer(); n.katalog = katalogAus(startArtikel()); return n; }
+  }
+}
 function katalogBereinigenUndAktiv(d){ if (!d.aktiv && (d.artikel || []).length) d.aktiv = true; return d; }
 function loadRoh(){
   try {
     const r = localStorage.getItem(KEY);
     if (r) {
-      const d = Object.assign(leer(), typSauber(JSON.parse(r)));
-      sicherungBereinigen(d);
+      let d = Object.assign(leer(), typSauber(JSON.parse(r)));
+      d = Object.assign(leer(), sicherungBereinigen(d));
       // Einmalige Wiederherstellung: frühere Löschungen werden zurückgesetzt, Startartikel kehren zurück
       if (!d.wiederherV1) { d.geloescht = []; d.wiederherV1 = true; if (!d.katalog || !d.katalog.length) d.katalog = []; }
       if (!d.katalog || !d.katalog.length) { d.katalog = katalogAus(d.artikel && d.artikel.length ? d.artikel : startArtikel()); d.artikel = []; }
@@ -215,7 +242,7 @@ function loadRoh(){
       Object.entries(KASSENPREISE).forEach(([n, p]) => { const nn = umName(n); if (!d.preise[nn] || !d.preise[nn].length) d.preise[nn] = [{ datum: KASSEN_DATUM, preis: p }]; });
       return d;
     }
-  } catch(e){ try { const r0 = localStorage.getItem(KEY); if (r0) localStorage.setItem(KEY + '.defekt', r0); } catch(_){} }
+  } catch(e){ console.error(e); ladeFehler = true; defektSichern(); }
   const n = leer(); n.katalog = katalogAus(startArtikel()); n.artikel = []; n.preise = {};
   EXTRA_KATALOG_R4.concat(EXTRA_KATALOG_R5).forEach(x => { if (!n.katalog.some(k => k.name === x.name)) n.katalog.push({ id: uid(), name: x.name, regal: x.regal }); });
   Object.entries(KASSENPREISE).forEach(([k, p]) => { n.preise[k] = [{ datum: KASSEN_DATUM, preis: p }]; });
@@ -224,7 +251,11 @@ function loadRoh(){
 // Gemeinsame Liste: optional über die Datenbank der Veröffentlichung (sonst nur auf diesem Gerät)
 let dbRef = null, zuletzt = '', schreibt = false, wartet = false;
 function speicherWarnungZeigen(an){ const w = document.getElementById('speicherWarnung'); if (w) w.style.display = an ? 'block' : 'none'; }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); speicherWarnungZeigen(false); } catch(e){ speicherWarnungZeigen(true); toast('Speichern fehlgeschlagen, der Speicher ist voll. Bitte jetzt eine Sicherung machen.'); } sendeAn(); }
+// v173 (A10): Reiter, die beim nächsten Wechsel neu gezeichnet werden müssen. Jede gespeicherte Änderung markiert alle.
+const REITER = ['liste', 'check', 'preise', 'ueber'];
+let schmutzig = new Set(REITER);
+// v173: save() meldet Erfolg zurück (true/false); { nurUi: true } speichert nur, ohne Reiter als veraltet zu markieren.
+function save(opt){ let ok = true; try { localStorage.setItem(KEY, JSON.stringify(S)); speicherWarnungZeigen(false); } catch(e){ ok = false; speicherWarnungZeigen(true); toast('Speichern fehlgeschlagen, der Speicher ist voll. Bitte jetzt eine Sicherung machen.'); } if (!(opt && opt.nurUi)) REITER.forEach(t => schmutzig.add(t)); sendeAn(); return ok; }
 function gemeinsam(){ const { ui, ...rest } = S; return rest; }
 async function sendeAn(){
   if (!dbRef) return;
@@ -276,11 +307,25 @@ const SEED_REGAL = {"Kiwi gold": "Obst & Gemüse", "Karotten": "Obst & Gemüse",
 function startArtikel(){ return SEED_NAMEN.map(n => ({ id: uid(), name: n, menge: '', regal: SEED_REGAL[n] || erkenneRegal(n), erledigt: false, neu: true, preise: [], letzterPreis: null })); }
 const uid = () => Math.random().toString(36).slice(2, 9);
 const heute = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const ersterStart = (() => { try { return localStorage.getItem(KEY) === null; } catch (e) { return false; } })();
 S = load();
+// v173 (X4): Browser bitten, die Daten nicht bei Speicherknappheit oder Nichtnutzung zu räumen (Safari)
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 const eur = v => (Number(v) || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
 const pct = v => (v > 0 ? '+' : '') + (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' %';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toast(t){ const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(window.__t); window.__t = setTimeout(() => { el.classList.remove('on'); el.style.pointerEvents = 'none'; }, 1800); }
+// v173 (A3): ein Zeitgeber für alle Toasts; Pause, solange Finger/Maus oder Fokus auf dem Toast ist. Kein onclick bleibt hängen.
+let toastRest = 0, toastStart = 0, toastAngehalten = false;
+function toastWeg(){ const el = document.getElementById('toast'); if (!el) return; clearTimeout(window.__t); el.classList.remove('on'); el.style.pointerEvents = 'none'; el.onclick = null; }
+function toastZeitgeber(ms){ clearTimeout(window.__t); toastRest = ms; toastStart = Date.now(); if (!toastAngehalten) window.__t = setTimeout(toastWeg, ms); }
+function toast(t){ const el = document.getElementById('toast'); if (!el) return; el.onclick = null; el.textContent = t; el.style.pointerEvents = 'none'; el.classList.add('on'); toastAngehalten = false; toastZeitgeber(2500); }
+(function(){
+  const el = document.getElementById('toast'); if (!el) return;
+  const anhalten = () => { if (toastAngehalten || !el.classList.contains('on')) return; toastAngehalten = true; clearTimeout(window.__t); toastRest = Math.max(0, toastRest - (Date.now() - toastStart)); };
+  const weiter = () => { if (!toastAngehalten) return; if (el.contains(document.activeElement)) return; toastAngehalten = false; toastZeitgeber(Math.max(1500, toastRest)); };
+  el.addEventListener('pointerenter', anhalten); el.addEventListener('focusin', anhalten);
+  el.addEventListener('pointerleave', () => setTimeout(weiter, 0)); el.addEventListener('focusout', () => setTimeout(weiter, 0));
+})();
 
 // ---------- Liste ----------
 function regalIndex(name){ const i = S.regale.indexOf(name); return i < 0 ? 999 : i; }
@@ -391,10 +436,10 @@ function renderListe(){
   let html = '';
   if (S.aktiv || S.artikel.length) {
     if (offen.length) html += `<div class="regal"><span>Auf deiner Liste</span><span>${offen.length}</span></div><div class="card" style="padding:4px 16px">${offen.map(a => rowHtml(a, true)).join('')}</div>`;
-    if (erledigt.length) html += `<div class="regal"><span>Im Korb</span><span>${erledigt.length}</span></div><div class="card" style="padding:4px 16px">${erledigt.map(a => { const k = (S.katalog || []).find(x => x.name === a.name); return k ? katRowHtml(k, true, true).replace('kat-zeile', 'kat-zeile korb').replace(/<button[^>]*data-kat-act=\"bearbeiten\"[^>]*>.*?<\/button>/, '') : rowHtml(a, false); }).join('')}</div>`;
+    if (erledigt.length) html += `<div class="regal"><span>Im Korb</span><span>${erledigt.length}</span></div><div class="card" style="padding:4px 16px">${erledigt.map(a => rowHtml(a, false)).join('')}</div>`;
   }
   document.getElementById('startSlot').innerHTML = (uiEinstOffen ? einstellungenHtml() : '') + (S.laden ? `<div class="laden-mini"><button class="laden-wechsel" id="ladenWechsel" aria-expanded="${uiLadenWechsel}" aria-label="Laden ändern"><img class="laden-mini-bild" src="${LADEN_BILDER[S.laden] || LADEN_BILDER.Allgemein}" alt=""><span class="laden-mini-text"><b>${esc(S.laden)}</b> · Einkauf läuft <span class="laden-pfeil">▾</span></span></button><button class="laden-abbrechen${uiAbbrechenFrage ? ' warn' : ''}" id="einkaufAbbrechen" style="border-radius:999px!important">${uiAbbrechenFrage ? 'Wirklich abbrechen?' : 'Einkauf abbrechen'}</button></div>${uiLadenWechsel ? `<div class="laden-wahl" role="group" aria-label="Laden ändern"><span class="laden-wahl-titel">Laden ändern:</span>${LADEN_REIHE.map(l => `<button class="laden-wahl-chip${l === S.laden ? ' an' : ''}" data-laden-neu="${esc(l)}"><img src="${LADEN_BILDER[l] || LADEN_BILDER.Allgemein}" alt="">${esc(l)}</button>`).join('')}</div>` : ''}${prospektLinkHtml(S.laden)}` : ladenKartenHtml());
-  { const vs = document.getElementById('vorwahlSlot'); if (vs) vs.innerHTML = S.laden && !S.ladenAuto ? startKarte() : ''; }
+  // B: (A10) Der Vorwahl-Slot liegt im Reiter „Auswahl“ und wird jetzt in renderVorwahl() gezeichnet (B8/B9 bitte dort ändern).
   lkZeichnen();
   document.getElementById('listen').innerHTML = html;
   const namen = [...new Set([...SEED_NAMEN, ...Object.keys(S.preise || {}), ...S.artikel.map(a => a.name), ...(S.katalog || []).map(k => k.name)])];
@@ -430,7 +475,7 @@ function listeSorteSetzen(id, sorte){
   uiListeSorte = null; uiListeEingabe = false;
   if (protoName(n) || n === a.name) { renderAll(); return; }
   if (sorte && !(S.katalog || []).some(x => x.name === n)) S.katalog.push({ id: 'sorte-' + n, name: n, regal: a.regal });
-  const da = S.artikel.find(x => x.name === n && x !== a);
+  const da = S.artikel.find(x => x.name === n && x !== a && !x.erledigt); // v173 (A6/C-M4): nicht mit einem Artikel im Korb zusammenlegen
   if (da) { da.anzahl = (Number(da.anzahl) || 1) + (Number(a.anzahl) || 1); S.artikel = S.artikel.filter(x => x !== a); }
   else { a.name = n; const v = ((S.preise || {})[n] || []).slice().sort((x, y) => String(x.datum || '').localeCompare(String(y.datum || ''))); a.letzterPreis = v.length ? v[v.length - 1].preis : null; }
   save(); renderAll(); toast(sorte ? basis + ': ' + sorte : basis + ': Sorte egal');
@@ -447,11 +492,13 @@ function sorteUmschalten(kb, sorte, el){
   const sf = document.getElementById('auswahlSuche'); if (sf) sf.value = '';
   save(); renderAll(); toast(n + ' auf der Liste');
 }
+// v173 (A6/C-M5): eingegebene Sorte auf eine vorhandene abbilden, wenn sie sich nur in Groß-/Kleinschreibung unterscheidet
+function sorteNormal(basis, t){ const v = hatSorten(basis) ? sortenAlle(basis).find(x => x.localeCompare(t, 'de', { sensitivity: 'base' }) === 0) : null; return v || t; }
 function sorteEigeneUebernehmen(){
   const i = document.getElementById('sorteNeuText'); const kb = (S.katalog || []).find(x => x.id === uiSorten);
   const t = i ? i.value.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) : '';
   if (!kb || !t) return;
-  sorteUmschalten(kb, t, i);
+  sorteUmschalten(kb, sorteNormal(kb.name, t), i);
 }
 function sortenAufListe(basis){ return S.artikel.filter(a => a.name === basis || (sorteTeile(a.name) || {}).basis === basis); }
 function istAufListe(k, auf){ return auf.has(k.name) || (hatSorten(k.name) && S.artikel.some(a => (sorteTeile(a.name) || {}).basis === k.name)); }
@@ -515,8 +562,8 @@ Object.assign(KACHELN_R3, {"Zwiebeln": D[265], "Avocado": D[266], "Äpfel Sorte 
 Object.assign(KACHELN_R3, {"Pfirsich": D[282], "Pflaumen": D[283], "Aprikose": D[284], "Kirschen": D[285], "Ananas": D[286], "Birne": D[287], "Heidelbeeren": D[288], "Erdbeeren": D[289], "Himbeeren": D[290], "Butter": D[291], "Eier": D[292]});
 Object.assign(KACHELN_R3, {"Radieschen": D[293], "Mais": D[294], "Knoblauch": D[295], "Chili": D[296], "Aubergine": D[297], "Champignons": D[298], "Tomaten": D[299], "Kirschen": D[300], "Nektarine": D[301], "Zitrone Bio": D[302], "Wassermelone": D[303], "Johannisbeeren": D[304], "Brombeeren": D[305], "Mango": D[306], "Grapefruit": D[307], "Limette": D[308], "Feigen": D[309]});
 Object.assign(KACHELN_R3, {"Mascarpone": D[310], "Gauda mittelreif": D[311], "Gouda mittelalt": D[311], "Wiener Würstchen": D[312], "Bacon": D[313], "Emmentaler": D[314], "Camembert": D[315], "Salami": D[316], "Mozzarella": D[317], "Mozzarella zum Überbacken": D[317], "Parmesan": D[318], "Feta": D[319], "Burrata": D[320], "Bockwurst": D[321], "Brot": D[322], "Croissant": D[323], "Brötchen": D[324], "Baguette": D[325], "Lauch": D[326], "Weißkohl": D[327], "Süßkartoffeln": D[328], "Rosenkohl": D[329]});
-Object.assign(KACHELN_R3, {"Crème fraîche": D[330], "Creme fresh": D[330], "Forelle": D[331], "Kefir": D[332], "Schmand": D[333], "Schweinehackfleisch": D[333], "Garnelen": D[334], "Griechischer Joghurt": D[335], "Joghurt": D[335], "Rinderhackfleisch": D[336], "Hackfleisch Bio Rind": D[337], "Lachs": D[338], "Lachs 4 Portion": D[338], "Quark": D[339], "Magerquark 750g": D[339], "Rindersteak": D[340], "Rindfleisch": D[340], "Schweinekotelett": D[341], "Schweinefleisch": D[341], "Kabeljau": D[342], "Frischkäse": D[343], "Hähnchenbrust": D[344], "Hähnchen Innenfilet": D[344], "Hackfleisch": D[345]});
-Object.assign(KACHELN_R3, {"Creme fresh": D[346], "Crème fraîche": D[330], "Wolfsbarsch": D[347], "Kefir": D[332], "Lammkotelett": D[348], "Dorade": D[349], "Lammhackfleisch": D[350], "Sauerrahm": D[351], "Geflügelhackfleisch": D[352], "Schlagsahne": D[353], "Sahne": D[353], "Bratwurst": D[354], "Skyr": D[355], "Buttermilch": D[356], "Putenbrust": D[357], "Tintenfisch": D[358], "Mett": D[359], "Garnelen": D[360], "Thunfisch": D[335], "Forelle": D[331]});
+Object.assign(KACHELN_R3, {"Crème fraîche": D[330], "Creme fresh": D[330], "Forelle": D[331], "Kefir": D[332], "Schmand": D[333], "Schweinehackfleisch": D[334], "Garnelen": D[335], "Griechischer Joghurt": D[336], "Joghurt": D[336], "Rinderhackfleisch": D[337], "Hackfleisch Bio Rind": D[338], "Lachs": D[339], "Lachs 4 Portion": D[339], "Quark": D[340], "Magerquark 750g": D[340], "Rindersteak": D[341], "Rindfleisch": D[341], "Schweinekotelett": D[342], "Schweinefleisch": D[342], "Kabeljau": D[343], "Frischkäse": D[344], "Hähnchenbrust": D[345], "Hähnchen Innenfilet": D[345], "Hackfleisch": D[337]}); // v173 (A8/Da1): Indizes einzeln korrigiert
+Object.assign(KACHELN_R3, {"Creme fresh": D[346], "Crème fraîche": D[330], "Wolfsbarsch": D[347], "Kefir": D[332], "Lammkotelett": D[348], "Dorade": D[349], "Lammhackfleisch": D[350], "Sauerrahm": D[351], "Geflügelhackfleisch": D[352], "Schlagsahne": D[353], "Sahne": D[353], "Bratwurst": D[356], "Skyr": D[355], "Buttermilch": D[357], "Putenbrust": D[358], "Tintenfisch": D[359], "Mett": D[360], "Garnelen": D[335], "Thunfisch": D[354], "Forelle": D[331]}); // v173 (A8/Da1)
 Object.assign(KACHELN_R3, {"Kefir": D[361], "Joghurt Natur": D[362], "Doradenfilet": D[363], "Kräuterquark": D[364], "Putenschnitzel": D[365], "Ziegenkäse": D[366], "Entrecôte": D[367], "Parmesan": D[368], "Makrele": D[369]});
 Object.assign(KACHELN_R3, {"Küchenrolle": D[370], "Auberginen 4x": D[371], "Aubergine": D[371], "Kaffee": D[372], "geröstete Haselnuss": D[373], "Haselnüsse": D[373], "Bananen": D[374], "Maultaschen": D[375], "Honig": D[376], "Avocado": D[377], "Cola": D[378], "Apfelsaft": D[379], "Cornflakes": D[380], "Chips": D[381], "Butterkekse": D[382], "Kefir": D[361]});
 Object.assign(KACHELN_R3, {"Joghurt": D[362]});
@@ -534,7 +581,15 @@ function FOTO(a){
 }
 // v172: KI-Bilder (Figma) für Artikel ohne Bild, aus dem früheren Zweig übernommen
 const KI_BILDER = {"Rotkohl": "images/49c00fbe7b65.jpg", "Ciabatta": "images/1b4839e5bc09.jpg", "Zahnpasta": "images/17fcff099ccb.jpg", "Äpfel": "images/b234d5ee0207.jpg", "Feldsalat": "images/e6070488431d.jpg", "Ingwer": "images/8271beb01e8d.jpg", "Frühlingszwiebeln": "images/435322513932.jpg", "Fenchel": "images/6ddc3b7346e7.jpg", "Mangold": "images/8fed11ec2b94.jpg", "Kürbis": "images/e00961c30f84.jpg", "Fladenbrot": "images/d2735a3a02a0.jpg", "Brezel": "images/289a4b76adb9.jpg", "Grissini": "images/3143ed7dacf9.jpg", "Kuchen": "images/4dd0004ce3c8.jpg", "Pudding": "images/c1529802cd47.jpg", "Margarine": "images/fe6a8d9656d1.jpg", "Pflanzendrink": "images/2fb092b9db54.jpg", "Weichkäse": "images/84521260523e.jpg", "Stracciatella-Käse": "images/6c969e5fbc24.jpg", "Fleischwurst": "images/f8255fa46147.jpg", "Mettwurst": "images/9dc819366326.jpg", "Hähnchenschenkel": "images/ab8c0c1a83e4.jpg", "TK-Obst": "images/2790291e3df5.jpg", "Eis": "images/b06129d6bb21.jpg", "Öl": "images/fb12d3621ed7.jpg", "Passierte Tomaten": "images/d893711e037f.jpg", "Linsen": "images/077d9e72305f.jpg", "Kichererbsen": "images/d95dfb52cb28.jpg", "Bohnen": "images/aa54762c3169.jpg", "Mais (Dose)": "images/f51fd37ecd23.jpg", "Vanille": "images/e27c968e7884.jpg", "Multivitaminsaft": "images/f8fec443667e.jpg", "Isogetränk": "images/eca2d2bb4775.jpg", "Bier": "images/7a7fe3cc69c1.jpg", "Wein": "images/1a911b489589.jpg", "Weichspüler": "images/5fdb5b272f62.jpg", "Spülmaschinentabs": "images/ba24ff94da1c.jpg", "Müllbeutel": "images/cbde5bdb4012.jpg", "Alufolie": "images/acb999f8d249.jpg", "Shampoo": "images/bd48f673a66b.jpg", "Duschgel": "images/44f4182abeb5.jpg", "Deo": "images/8e3ddace9167.jpg", "Schwamm": "images/cfa082303d74.jpg", "Kinderpunsch": "images/a686acab3a63.jpg", "Ahornsirup": "images/583856c17c6c.jpg"};
-function fotoRoh(a){ if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, a.name)) return S.eigeneFotos[a.name] || null; if (Object.prototype.hasOwnProperty.call(NEU_FOTOS, a.name)) return NEU_FOTOS[a.name]; if (Object.prototype.hasOwnProperty.call(FOTO_FIX, a.name)) return FOTO_FIX[a.name]; return FOTOS[a.name] || NEU_FOTOS[a.name] || EINGEBETTET[a.name] || KACHELN_R3[a.name] || KACHELN[a.name] || kachelFuer(a.name) || KI_BILDER[a.name] || null; }
+// v173 (A7/C-M2): eigene Fotos aus der Listenzeile (localStorage 'einkauf.fotos') gehen den eingebauten Bildern vor,
+// auch wenn sie noch unter einem alten Namen stehen (z. B. „Äpfel“ → „Apfel“). Sie bleiben in 'einkauf.fotos' (nicht in S).
+function fotoAusListe(n){
+  if (typeof FOTOS !== 'object' || !FOTOS) return null;
+  if (Object.prototype.hasOwnProperty.call(FOTOS, n) && typeof FOTOS[n] === 'string' && FOTOS[n]) return FOTOS[n];
+  const alt = Object.keys(FOTOS).find(k => k !== n && typeof FOTOS[k] === 'string' && FOTOS[k] && umName(k) === n);
+  return alt ? FOTOS[alt] : null;
+}
+function fotoRoh(a){ if (typeof S !== 'undefined' && S && S.eigeneFotos && Object.prototype.hasOwnProperty.call(S.eigeneFotos, a.name)) return S.eigeneFotos[a.name] || null; { const ef = fotoAusListe(a.name); if (ef) return ef; } if (Object.prototype.hasOwnProperty.call(NEU_FOTOS, a.name)) return NEU_FOTOS[a.name]; if (Object.prototype.hasOwnProperty.call(FOTO_FIX, a.name)) return FOTO_FIX[a.name]; return NEU_FOTOS[a.name] || EINGEBETTET[a.name] || KACHELN_R3[a.name] || KACHELN[a.name] || kachelFuer(a.name) || KI_BILDER[a.name] || null; }
 let FOTOS = {};
 try { FOTOS = JSON.parse(localStorage.getItem('einkauf.fotos') || '{}'); } catch (e) { FOTOS = {}; }
 function fotoSpeichern(){ try { localStorage.setItem('einkauf.fotos', JSON.stringify(FOTOS)); } catch (e) { toast('Speicher voll – Foto zu groß'); } }
@@ -569,11 +624,12 @@ function rowHtml(a, mitSteuerung){
   const check = `<div class="check ${a.erledigt ? 'on' : ''}" data-act="haken" data-id="${esc(a.id)}">${a.erledigt ? '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9"/></svg>' : ''}</div>`;
   const offen = mitSteuerung && !a.erledigt;
   const rechts = offen
-    ? `<div class="steuer"><button class="icon" data-act="minus" data-id="${esc(a.id)}" aria-label="weniger"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><span class="anz">${n}</span><button class="icon" data-act="plus" data-id="${esc(a.id)}" aria-label="mehr"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div><span class="griff" data-griff="${esc(a.id)}" aria-label="verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`
+    ? `<div class="steuer"><button class="icon" data-act="minus" data-id="${esc(a.id)}" aria-label="weniger"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><span class="anz">${esc(Math.max(1, Math.round(Number(n) || 1)))}</span><button class="icon" data-act="plus" data-id="${esc(a.id)}" aria-label="mehr"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div><span class="griff" data-griff="${esc(a.id)}" aria-label="verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`
     : `<button class="icon" style="border-radius:999px!important" data-act="weg" data-id="${esc(a.id)}" title="Entfernen"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>`;
   const hint = FOTO(a) ? ` style="--foto:url(${esc(FOTO(a))})"` : '';
   const fotoKlasse = FOTO(a) ? ' hat-foto' : '';
-  const preisTeil = a.erledigt ? (uiPreis === a.id ? `<input class="preis-eingabe" data-preis-input="${esc(a.id)}" type="text" inputmode="decimal" placeholder="0,00" value="${a.letzterPreis != null ? String(a.letzterPreis).replace('.', ',') : ''}" aria-label="Preis in Euro">` : `<button class="preis-tag" data-act="preis" data-id="${esc(a.id)}">${a.letzterPreis != null ? eur(a.letzterPreis) + preisPfeil(a.name) : '+ Preis'}</button>`) : '';
+  const korbPreis = a.erledigt ? preisFuerArtikel(a) : null; // v173 (A2): derselbe Preis, den der Abschluss speichert
+  const preisTeil = a.erledigt ? (uiPreis === a.id ? `<input class="preis-eingabe" data-preis-input="${esc(a.id)}" type="text" inputmode="decimal" placeholder="0,00" value="${korbPreis != null ? esc(String(korbPreis).replace('.', ',')) : ''}" aria-label="Preis in Euro">` : `<button class="preis-tag" data-act="preis" data-id="${esc(a.id)}">${korbPreis != null ? eur(korbPreis) + preisPfeil(a.name) : '+ Preis'}</button>`) : '';
   const st = sorteTeile(a.name); const basisName = st ? st.basis : a.name;
   const sortePill = !a.erledigt && mitSteuerung && hatSorten(basisName) ? `<button class="sorte-pill" data-lsorte-auf="${esc(a.id)}" aria-label="Sorte ändern">${esc(st ? st.sorte : 'Sorte')} ▾</button>` : '';
   return `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}"${hint} data-row="${esc(a.id)}">${sortePill}${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${a.erledigt ? '<span class="korb-haken" aria-hidden="true">✓</span>' : ''}${bild}<div class="name"><b>${esc(sortePill ? basisName : a.name)}</b>${preisTeil}${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${(() => { if (a.erledigt) return '<span class="kat-rechts kat-leer"></span>'; let lpz = letzterPreisVon(a.name); if (lpz == null && hatSorten(basisName)) lpz = letzterPreisVon(gruppenPreisName(basisName)); return lpz != null ? `<span class="kat-preis kat-rechts">${eur(lpz)}</span>` : '<span class="kat-rechts kat-leer"></span>'; })()}${rechts}</div>` + (sortePill && uiListeSorte === a.id ? listeSortenHtml(a) : '');
@@ -591,18 +647,20 @@ function haken(id){
   if (!a.erledigt) { flieg(document.querySelector('[data-row="' + id + '"]'), document.getElementById('zielKorb'), a.name); S.reiheAktuell = (S.reiheAktuell || []).concat([a.name]); }
   else { S.reiheAktuell = (S.reiheAktuell || []).filter(n => n !== a.name); }
   a.erledigt = !a.erledigt;
-  if (a.erledigt && letzterPreisVon(a.name) == null && a.letzterPreis == null) uiPreis = a.id;
+  if (a.erledigt && preisFuerArtikel(a) == null) uiPreis = a.id;
   save(); renderAll();
   if (uiPreis === a.id) setTimeout(() => { const f = document.querySelector('[data-preis-input]'); if (f) f.focus(); }, 50);
-  toastAktion(a.erledigt ? a.name + ' im Korb' : a.name + ' zurück auf der Liste', 'Rückgängig', () => { a.erledigt = !a.erledigt; save(); renderAll(); });
+  toastAktion(a.erledigt ? a.name + ' im Korb' : a.name + ' zurück auf der Liste', 'Rückgängig', () => haken(a.id)); // v173 (A6/C-N2): auch reiheAktuell zurück
 }
 function toastAktion(text, label, fn){
-  const el = document.getElementById('toast');
-  el.innerHTML = esc(text) + ' <b style="margin-left:8px;pointer-events:auto;text-decoration:underline" id="toastBtn">' + esc(label) + '</b>';
+  const el = document.getElementById('toast'); if (!el) return;
+  el.onclick = null;
+  // B: (B1) Aussehen kommt künftig aus style.css (.toast-btn); die Inline-Angaben sind nur der Rückfall bis dahin.
+  el.innerHTML = esc(text) + ' <button type="button" class="toast-btn" id="toastBtn" style="margin-left:8px;background:none;border:0;padding:0 4px;font:inherit;font-weight:700;color:inherit;text-decoration:underline;cursor:pointer">' + esc(label) + '</button>';
   el.style.pointerEvents = 'auto';
-  el.classList.add('on'); clearTimeout(window.__t);
-  window.__t = setTimeout(() => { el.classList.remove('on'); el.style.pointerEvents = 'none'; }, 3500);
-  document.getElementById('toastBtn').onclick = () => { fn(); el.classList.remove('on'); el.style.pointerEvents = 'none'; };
+  el.classList.add('on'); toastAngehalten = false; toastZeitgeber(5000);
+  let benutzt = false;
+  document.getElementById('toastBtn').onclick = ev => { ev.stopPropagation(); if (benutzt) return; benutzt = true; toastAngehalten = false; toastWeg(); fn(); };
 }
 
 // ---------- Preise ----------
@@ -669,7 +727,7 @@ function renderUeber(){
     const bonLine = p.bon ? `<span class="bonline">Bon: ${esc(p.bon)}</span>` : '';
     const vs = (!bekannt && p.bon) ? aehnlicheArtikel(p.bon, 3) : [];
     const anzeige = bekannt ? `<span class="entx">${esc(p.name)}</span>${label}` : (vs.length ? `<span class="vorsch-wrap">${vs.map(n => `<button class="mini-chip vorsch-chip" data-zuordnen="${esc(key)}" data-ziel="${esc(n)}">${esc(n)}?</button>`).join('')}</span>` : `<span class="entx">—</span><span class="muted">· offen</span>`);
-    let h = `<div class="epos"><span class="ename">${bonLine}<span class="enl">${anzeige}</span></span>${p.anzahl > 1 && p.stueckPreis != null ? `<span class="muted" style="font-size:12px">${p.anzahl} × ${eur(p.stueckPreis)}</span> ` : ''}<b>${p.preis ? eur(p.preis) : '–'}</b><button class="mini" data-pos-edit="${esc(key)}" aria-label="Bearbeiten"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button></div>`;
+    let h = `<div class="epos"><span class="ename">${bonLine}<span class="enl">${anzeige}</span></span>${p.anzahl > 1 && p.stueckPreis != null ? `<span class="muted" style="font-size:12px">${p.anzahl} × ${eur(p.stueckPreis)}</span> ` : ''}<b>${p.ohnePreis ? '<span class="muted preis-fehlt">Preis fehlt</span>' : (p.preis ? eur(p.preis) : '–')}</b><button class="mini" data-pos-edit="${esc(key)}" aria-label="Bearbeiten"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.2 18z"/><path d="M13.8 7l3.2 3.2"/></svg></button></div>`;
     if (uiPosEdit === key) {
       const worte = (p.bon || p.name || '').toLowerCase().split(/\s+/).filter(w => w.length >= 4);
       const umbenennen = (bekannt && p.bon && p.bon !== p.name) ? `<button class="mini-chip" data-kat-umb="${esc(key)}" data-ziel="${esc(p.bon)}">Auf Bon-Schreibweise umbenennen</button>` : '';
@@ -688,12 +746,12 @@ function renderUeber(){
         if (offenDetail) {
           const sortiert = e.positionen.map((p, idx) => ({ p, idx })).sort((x, y) => (regalVon(x.p.name).localeCompare(regalVon(y.p.name), 'de')) || x.p.name.localeCompare(y.p.name, 'de'));
           detail = sortiert.map(({ p, idx }) => posZeile(e, p, idx, true)).join('')
-            + `<div class="epos epos-summe"><span class="ename"><b>Einkaufswert (ohne Rabatt und Pfand)</b></span><b>${eur(einkaufSumme(e))}</b></div>`
+            + `<div class="epos epos-summe"><span class="ename"><b>Einkaufswert (ohne Rabatt und Pfand)</b>${ohnePreisAnzahl(e) ? `<span class="muted preis-fehlt"> · ohne ${ohnePreisAnzahl(e)} Artikel, Preis fehlt</span>` : ''}</span><b>${eur(einkaufSumme(e))}</b></div>`
             + (e.summe != null ? `<div class="epos"><span class="ename"><b>Rechnungssumme (bezahlt)</b></span><b>${eur(e.summe)}</b></div>` + (Math.abs(e.summe - einkaufSumme(e)) > 0.005 ? `<div class="muted" style="margin:4px 0 8px">${e.summe < einkaufSumme(e) ? 'Rabatte und Pfand' : 'Nicht übernommen'}: ${eur(Math.abs(e.summe - einkaufSumme(e)))}</div>` : '') : '')
-            + `<div style="margin:10px 0">${e.bonFoto ? `<details class="bonfoto"><summary class="mini-chip">Original-Bon anzeigen</summary><img src="${esc(e.bonFoto)}" alt="Original-Bon" style="width:100%;border-radius:12px;display:block;margin-top:8px"></details>` : ''}<label class="kat-foto-zeile">${e.bonFoto ? 'Bon-Foto ändern' : 'Bon-Foto hinzufügen'} <input type="file" id="bonBild" accept="image/*" data-einkauf="${esc(e.id)}"></label></div>`
+            + `<div style="margin:10px 0">${e.bonFoto ? `<details class="bonfoto"><summary class="mini-chip">Original-Bon anzeigen</summary><img src="${esc(bonFotoQuelle(e.bonFoto))}" alt="Original-Bon" style="width:100%;border-radius:12px;display:block;margin-top:8px"></details>` : ''}<label class="kat-foto-zeile">${e.bonFoto ? 'Bon-Foto ändern' : 'Bon-Foto hinzufügen'} <input type="file" id="bonBild" accept="image/*" data-einkauf="${esc(e.id)}"></label></div>`
             + `<div style="margin-top:8px"><button class="mini-chip" data-bon-act="loeschen" data-id="${esc(e.id)}">${uiBonDel === e.id ? 'Sicher löschen?' : 'Bon löschen'}</button></div>`;
         }
-        return `<div class="card einkauf-karte" style="padding:4px 16px"><div class="epos einkauf-zeile" data-einkauf="${esc(e.id)}" style="cursor:pointer;border-bottom:0"><span class="ename"><b>${esc(e.datum)}</b><span class="muted">${e.positionen.length} Artikel · ${offenDetail ? 'zuklappen' : 'antippen für Details'}</span></span><b>${eur(einkaufSumme(e))}</b></div>${detail}</div>`;
+        return `<div class="card einkauf-karte" style="padding:4px 16px"><div class="epos einkauf-zeile" data-einkauf="${esc(e.id)}" style="cursor:pointer;border-bottom:0"><span class="ename"><b>${esc(e.datum)}</b><span class="muted">${e.positionen.length} Artikel${ohnePreisAnzahl(e) ? ` · ${ohnePreisAnzahl(e)} ohne Preis` : ''} · ${offenDetail ? 'zuklappen' : 'antippen für Details'}</span></span><b>${eur(einkaufSumme(e))}</b></div>${detail}</div>`;
   };
   const gruppen = {}; eins.forEach(e => { const g = e.laden || 'Ohne Laden'; (gruppen[g] = gruppen[g] || []).push(e); });
   const listeHtml = eins.length ? Object.keys(gruppen).map(g => `<details class="laden-gruppe"><summary class="laden-kopf">${esc(g)} · ${gruppen[g].length} ${gruppen[g].length === 1 ? 'Einkauf' : 'Einkäufe'}</summary>${gruppen[g].map(karteFuer).join('')}</details>`).join('') : '<div class="muted">Noch keine abgeschlossenen Einkäufe.</div>';
@@ -726,21 +784,31 @@ function renderUeber(){
 let uiAbbrechenFrage = false, uiLadenWechsel = false;
 // Einkauf abbrechen: Laden zurücksetzen, nichts speichern. Artikel bleiben auf der Liste, Korb wird zurückgelegt.
 function einkaufAbbrechen(){
-  const vorher = JSON.parse(JSON.stringify({ artikel: S.artikel || [], laden: S.laden || null, reiheAktuell: S.reiheAktuell || [], vorwahlAus: S.vorwahlAus || [] }));
+  const vorher = JSON.parse(JSON.stringify({ artikel: S.artikel || [], laden: S.laden || null, ladenAuto: !!S.ladenAuto, reiheAktuell: S.reiheAktuell || [], vorwahlAus: S.vorwahlAus || [] }));
   S.artikel.forEach(a => { a.erledigt = false; });
   S.laden = null; S.ladenAuto = false; uiVorwahlOffen = false; S.vorwahlAus = []; S.reiheAktuell = []; uiAbbrechenFrage = false; uiLadenWechsel = false;
   save(); renderAll();
   toastAktion('Einkauf abgebrochen, deine Liste bleibt', 'Rückgängig', () => { Object.assign(S, vorher); save(); renderAll(); });
 }
-function abschliessen(){
-  const vorher = JSON.parse(JSON.stringify({ artikel: S.artikel || [], einkaeufe: S.einkaeufe || [], laden: S.laden || null, reiheAktuell: S.reiheAktuell || [], reiheProLaden: S.reiheProLaden || {} }));
+// v173 (A2/C-H3): Preis eines Listenartikels wie auf der Liste angezeigt: eigener Verlauf, sonst Gruppenpreis der Sorten, sonst letzter Preis des Eintrags
+function preisFuerArtikel(a){
+  let v = letzterPreisVon(a.name);
+  if (v == null) { const t = sorteTeile(a.name); const b = t ? t.basis : a.name; if (hatSorten(b)) v = letzterPreisVon(gruppenPreisName(b)); }
+  if (v == null) v = a.letzterPreis;
+  return v != null && v !== '' && !isNaN(Number(v)) ? Number(v) : null;
+}
+// v173 (E-4): Positionen ohne Preis tragen ohnePreis:true (preis 0, stueckPreis null). Für die Anzeige „Preis fehlt“:
+function ohnePreisAnzahl(e){ return ((e && e.positionen) || []).filter(p => p && p.ohnePreis).length; }
+function abschliessen(bestaetigt){
+  const vorher = JSON.parse(JSON.stringify({ artikel: S.artikel || [], einkaeufe: S.einkaeufe || [], laden: S.laden || null, ladenAuto: !!S.ladenAuto, vorwahlAus: S.vorwahlAus || [], reiheAktuell: S.reiheAktuell || [], reiheProLaden: S.reiheProLaden || {} }));
   const laden = S.laden || null;
   const erledigt = S.artikel.filter(a => a.erledigt);
   if (!erledigt.length) { S.laden = null; uiVorwahlOffen = false; save(); renderAll(); toast('Einkauf beendet'); return; }
-  const ohnePreis = erledigt.filter(a => a.letzterPreis == null && letzterPreisVon(a.name) == null);
-  if (ohnePreis.length && !confirm((ohnePreis.length === 1 ? '1 Artikel ohne Preis wird' : ohnePreis.length + ' Artikel ohne Preis werden') + ' mit 0 € gespeichert.\n\nOK = trotzdem speichern.\nAbbrechen = zuerst Preis eintragen.')) { uiPreis = ohnePreis[0].id; renderAll(); toast('Bitte Preis eintragen'); return; }
-  const stueck = a => { const vv = letzterPreisVon(a.name); const v = vv != null ? vv : a.letzterPreis; return v != null && !isNaN(Number(v)) ? Number(v) : 0; };
-  const positionen = erledigt.map(a => ({ name: a.name, anzahl: a.anzahl || 1, stueckPreis: stueck(a), preis: stueck(a) * (a.anzahl || 1) }));
+  const ohnePreis = erledigt.filter(a => preisFuerArtikel(a) == null);
+  // B: (B9) Diesen confirm durch die Inline-Bestätigung ersetzen („Ohne Preis speichern“ → abschliessen(true), „Preise nachtragen“ → uiPreis setzen und zum Feld scrollen).
+  if (ohnePreis.length && bestaetigt !== true && !confirm((ohnePreis.length === 1 ? '1 Artikel hat keinen Preis und wird' : ohnePreis.length + ' Artikel haben keinen Preis und werden') + ' mit „Preis fehlt“ gespeichert.\n\nOK = trotzdem speichern.\nAbbrechen = zuerst Preis eintragen.')) { uiPreis = ohnePreis[0].id; renderAll(); toast('Bitte Preis eintragen'); return; }
+  // v173 (E-4): ohne Preis keine stille 0 € mehr, sondern ohnePreis:true. Nichts wird in S.preise geschrieben.
+  const positionen = erledigt.map(a => { const v = preisFuerArtikel(a); const anz = Math.max(1, Number(a.anzahl) || 1); return v == null ? { name: a.name, anzahl: anz, stueckPreis: null, preis: 0, ohnePreis: true } : { name: a.name, anzahl: anz, stueckPreis: v, preis: Math.round(v * anz * 100) / 100 }; });
   S.einkaeufe.push({ id: uid(), datum: heute(), positionen, laden: S.laden || null });
   S.laden = null; uiVorwahlOffen = false; S.vorwahlAus = [];
   if ((S.reiheAktuell || []).length >= 2) { const k = laden || 'Allgemein'; S.reiheProLaden = S.reiheProLaden || {}; S.reiheProLaden[k] = (S.reiheProLaden[k] || []).concat([S.reiheAktuell]).slice(-12); }
@@ -752,6 +820,15 @@ function abschliessen(){
 
 // ---------- Navigation und Aktionen ----------
 let uiKat = null;
+// v173 (A11/Da14b): Kachelbilder erst laden, wenn die Zeile in die Nähe des Bildschirms kommt.
+// katRowHtml (Paket B) setzt --foto wie bisher; hier wird es vor dem ersten Zeichnen herausgenommen und erst bei Sichtbarkeit gesetzt.
+let bildBeobachter = null;
+function bilderVerzoegern(root){
+  if (!root || !('IntersectionObserver' in window)) return;
+  if (!bildBeobachter) bildBeobachter = new IntersectionObserver(eintraege => eintraege.forEach(en => { if (!en.isIntersecting) return; const el = en.target; if (el.dataset.fotoSpaeter) { el.style.setProperty('--foto', el.dataset.fotoSpaeter); delete el.dataset.fotoSpaeter; } bildBeobachter.unobserve(el); }), { rootMargin: '300px 0px' });
+  else bildBeobachter.disconnect();
+  root.querySelectorAll('.kat-zeile.hat-foto').forEach(el => { const v = el.style.getPropertyValue('--foto'); if (!v) return; el.dataset.fotoSpaeter = v.trim(); el.style.removeProperty('--foto'); bildBeobachter.observe(el); });
+}
 function renderCheck(){
   const auf = new Set(S.artikel.map(a => a.name));
   { const az = document.getElementById('anlegenZeile'); const raw = (document.getElementById('auswahlSuche') ? document.getElementById('auswahlSuche').value : '').trim(); if (az) { const exakt = (S.katalog || []).some(k => k.name.toLowerCase() === raw.toLowerCase()); az.innerHTML = raw && !exakt ? `<button class="primary" id="neuKatBtn" style="width:100%;margin-top:8px">„${esc(raw)}“ als neuen Artikel anlegen</button>` : ''; } }
@@ -785,15 +862,17 @@ function renderCheck(){
     document.getElementById('checkliste').innerHTML = '' + (treffer.length
       ? `<div class="regal"><span>Treffer</span><span>${treffer.length}</span></div><div class="card" style="padding:4px 16px">${treffer.map(t => katRowHtml(t.k, istAufListe(t.k, auf))).join('')}</div>`
       : '<div class="card"><div class="muted">Keine Treffer.</div></div>');
+    bilderVerzoegern(document.getElementById('checkliste'));
     return;
   }
   document.getElementById('checkliste').innerHTML = menue + register + (gruppen.length
     ? gruppen.map(([r, i, l]) => `<div class="regal" id="regal-${i}"><span>${esc(r)}</span><span>${l.filter(k => istAufListe(k, auf)).length}/${l.length}</span></div><div class="card" style="padding:4px 16px">${l.map(k => `<div data-buchst="${esc(k.name.charAt(0).toUpperCase())}">${katRowHtml(k, istAufListe(k, auf))}</div>`).join('')}</div>`).join('')
     : '<div class="card"><div class="muted">Keine Treffer.</div></div>');
+  bilderVerzoegern(document.getElementById('checkliste'));
 }
 document.getElementById('auswahlSuche').addEventListener('input', () => { uiSorten = null; uiSorteEingabe = false; renderCheck(); });
 document.getElementById('listen').addEventListener('keydown', e => { if (e.target && e.target.id === 'sorteNeuListe' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const b = document.querySelector('[data-lsorte-ok]'); if (b) b.click(); } if (e.key === 'Escape' && uiListeSorte) { uiListeSorte = null; uiListeEingabe = false; renderAll(); } });
-document.getElementById('checkliste').addEventListener('keydown', e => { if (e.target && e.target.id === 'sorteNeuText' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sorteEigeneUebernehmen(); } if (e.key === 'Escape' && uiSorten) { uiSorten = null; uiSorteEingabe = false; renderCheck(); } });
+document.getElementById('checkliste').addEventListener('keydown', e => { if (e.target && (e.target.id === 'edName' || e.target.id === 'edGruppe') && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const sp = document.querySelector('[data-kat-act="speichern"]'); if (sp && document.getElementById('edName').value.trim()) sp.click(); return; } if (e.target && e.target.id === 'sorteNeuText' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sorteEigeneUebernehmen(); } if (e.key === 'Escape' && uiSorten) { uiSorten = null; uiSorteEingabe = false; renderCheck(); } });
 document.getElementById('auswahlSuche').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { const sf = document.getElementById('auswahlSuche'); const treffer = document.querySelectorAll('#checkliste .kat-zeile[data-kat]'); if (treffer.length === 1) { if (!treffer[0].classList.contains('gewaehlt')) treffer[0].click(); if (sf) sf.value = ''; renderCheck(); return; } if (treffer.length === 0) { const b = document.getElementById('neuKatBtn'); if (b) b.click(); } } });
 document.getElementById('auswahlSuche').addEventListener('focus', e => { setTimeout(() => { const k = e.target.closest('.suche-sticky') || e.target; k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350); });
 document.getElementById('checkliste').addEventListener('click', e => {
@@ -842,7 +921,7 @@ document.getElementById('listen').addEventListener('click', e => {
   const lsn = e.target.closest('[data-lsorte-neu]');
   if (lsn) { e.stopImmediatePropagation(); uiListeEingabe = true; renderAll(); setTimeout(() => { const i = document.getElementById('sorteNeuListe'); if (i) i.focus(); }, 30); return; }
   const lso = e.target.closest('[data-lsorte-ok]');
-  if (lso) { e.stopImmediatePropagation(); const i = document.getElementById('sorteNeuListe'); const t = i ? i.value.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) : ''; if (t) listeSorteSetzen(lso.dataset.lsorteOk, t); return; }
+  if (lso) { e.stopImmediatePropagation(); const i = document.getElementById('sorteNeuListe'); const t = i ? i.value.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) : ''; const la = S.artikel.find(x => x.id === lso.dataset.lsorteOk); if (t) listeSorteSetzen(lso.dataset.lsorteOk, la ? sorteNormal(basisName(la.name), t) : t); return; }
   if (e.target.closest('[data-lsorte-zu]')) { e.stopImmediatePropagation(); uiListeSorte = null; uiListeEingabe = false; renderAll(); return; }
   if (e.target.closest('.sorten-wahl')) { e.stopImmediatePropagation(); return; }
   const pt = e.target.closest('[data-act="preis"]');
@@ -896,12 +975,49 @@ document.addEventListener('pointerup', endeZiehen);
 document.addEventListener('pointercancel', endeZiehen);
 
 // Vorschläge: regelmäßig gekaufte Artikel, die gerade nicht auf der Liste stehen
+// v173 (A13, aus db9edaa): „Bald wieder fällig“ nach dem eigenen Kaufrhythmus. Liest nur vorhandene Einkäufe, schreibt nichts.
+// Sorten zählen zum Grundartikel („Milch (frisch 3,5 %)“ → „Milch“).
+function basisName(n){ const t = sorteTeile(n); return t ? t.basis : n; }
+function kaufRhythmus(name){
+  const tage = [...new Set((S.einkaeufe || []).filter(e => e.datum && /^\d{4}-\d{2}-\d{2}$/.test(e.datum) && (e.positionen || []).some(p => basisName(p.name) === name)).map(e => e.datum))].sort();
+  if (tage.length < 3) return null;
+  const ms = tage.map(d => new Date(d + 'T00:00:00').getTime());
+  const abstaende = ms.slice(1).map((t, i) => (t - ms[i]) / 86400000).filter(x => x > 0);
+  if (abstaende.length < 2) return null;
+  abstaende.sort((x, y) => x - y);
+  const abstand = Math.round(abstaende[Math.floor(abstaende.length / 2)]); // Median, robust gegen Ausreißer
+  const seit = Math.round((new Date(heute() + 'T00:00:00') - ms[ms.length - 1]) / 86400000);
+  return { abstand, seit };
+}
+// zuletzt gekaufte Variante eines Grundartikels (z. B. „Milch (frisch 3,5 %)“), falls sie im Katalog steht
+function letzteVariante(basis){
+  const e = (S.einkaeufe || []).filter(x => x.datum && (x.positionen || []).some(p => basisName(p.name) === basis)).sort((x, y) => String(y.datum).localeCompare(String(x.datum)))[0];
+  const p = e && e.positionen.filter(q => basisName(q.name) === basis).pop();
+  return p && (S.katalog || []).some(k => k.name === p.name) ? p.name : basis;
+}
+function baldFaellig(){
+  const auf = new Set((S.artikel || []).map(a => basisName(a.name)));
+  const namen = new Set(); (S.einkaeufe || []).forEach(e => (e.positionen || []).forEach(p => { if (p.name && p.name !== 'Sonstiges') namen.add(basisName(p.name)); }));
+  return [...namen].filter(n => !auf.has(n) && (S.katalog || []).some(k => k.name === n)).map(n => ({ name: n, r: kaufRhythmus(n) }))
+    .filter(x => x.r && x.r.abstand >= 2 && x.r.seit >= Math.floor(x.r.abstand * 0.85) && x.r.seit <= x.r.abstand * 3)
+    .sort((x, y) => (y.r.seit / y.r.abstand) - (x.r.seit / x.r.abstand));
+}
+function faelligBlock(){
+  if (!S.aktiv) return '';
+  const f = baldFaellig().slice(0, 8);
+  if (!f.length) return '';
+  // B: Aussehen der Karte (Klasse faellig-karte) – nutzt vorerst nur card/mini-chip/muted
+  return `<div class="card faellig-karte" style="padding:10px 16px"><b>Bald wieder fällig</b><div class="muted" style="font-size:13px;margin:2px 0 8px">Nach deinem Kaufrhythmus</div><div style="display:flex;flex-wrap:wrap;gap:6px">${f.map(x => `<button class="mini-chip" data-faellig="${esc(x.name)}" title="alle ${x.r.abstand} Tage, zuletzt vor ${x.r.seit} Tagen">${esc(x.name)} <span class="muted">· alle ${x.r.abstand} T.</span></button>`).join('')}</div></div>`;
+}
 function vorschlaege(){
   const acht = new Date(); acht.setDate(acht.getDate() - 56);
   const zaehl = {};
   S.einkaeufe.filter(e => new Date(e.datum + 'T00:00:00') >= acht).forEach(e => e.positionen.forEach(p => { zaehl[p.name] = (zaehl[p.name] || 0) + 1; }));
   const auf = new Set(S.artikel.map(a => a.name));
-  return Object.entries(zaehl).filter(([n, c]) => c >= 3 && !auf.has(n)).sort((a, b) => b[1] - a[1]).map(([n]) => n);
+  const haeufig = Object.entries(zaehl).filter(([n, c]) => c >= 3 && !auf.has(n)).sort((a, b) => b[1] - a[1]).map(([n]) => n);
+  // v173 (A13): fällige Grundartikel zuerst; eine häufige Sorte desselben Grundartikels nicht doppelt
+  const faellig = baldFaellig().map(x => x.name);
+  return [...new Set([...faellig, ...haeufig.filter(n => !faellig.includes(basisName(n)))])];
 }
 function listenWechseln(id){
   if (id === S.listenId) return;
@@ -918,22 +1034,41 @@ function renderListenWahl(){
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
 const APP_VERSION = 'v172';
+// v173 (A13, aus bb3b37d): Bildschirm bleibt an, solange ein Einkauf läuft und Artikel offen sind (falls der Browser es kann)
+let wachSperre = null;
+async function wachHalten(){
+  try {
+    const noetig = !!S.aktiv && !!S.laden && (S.artikel || []).some(a => !a.erledigt) && document.visibilityState === 'visible';
+    if (noetig && !wachSperre && navigator.wakeLock) { wachSperre = await navigator.wakeLock.request('screen'); wachSperre.addEventListener('release', () => { wachSperre = null; }); }
+    else if (!noetig && wachSperre) { const w = wachSperre; wachSperre = null; await w.release(); }
+  } catch (e) { wachSperre = null; }
+}
+document.addEventListener('visibilitychange', () => wachHalten());
+function renderVorwahl(){ const vs = document.getElementById('vorwahlSlot'); if (vs) vs.innerHTML = S.laden && !S.ladenAuto ? startKarte() : ''; }
+function renderVorschlagBox(){ const vb = document.getElementById('vorschlag-box'); if (vb) vb.innerHTML = faelligBlock() + vergleichBlock(); }
+// v173 (A10): Zeichenfunktionen je Reiter. renderAll zeichnet nur den sichtbaren Reiter, die anderen beim Wechsel (renderTab).
+const RENDER = { liste: [renderListe, renderListenWahl, renderBudget, renderVorschlagBox], check: [renderVorwahl, renderCheck], preise: [renderPreise, renderPreisTrend], ueber: [renderUeber, renderAusgaben, renderBudget] };
+function renderTab(t){ if (!RENDER[t] || !schmutzig.has(t)) return; schmutzig.delete(t); RENDER[t].forEach(f => { try { f(); } catch (err) { console.error(err); } }); }
 function renderAll(){
+  REITER.forEach(t => schmutzig.add(t));
+  renderTab(S.ui.tab);
+  renderRahmen();
+}
+// Teile außerhalb der Reiter (Kopf, Reiterleiste, Abschluss-Kasten) – immer aktuell
+function renderRahmen(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
-  [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
+  try { renderZiele(); } catch (err) { console.error(err); }
+  wachHalten();
   const info = document.getElementById('listenInfo'); if (info) info.textContent = !S.aktiv ? 'Noch keine Liste gestartet' : (S.artikel.length ? `${S.artikel.filter(a => !a.erledigt).length} offen · ${S.artikel.filter(a => a.erledigt).length} im Korb` : 'Leer – wähle unten aus');
   const ab = document.getElementById('abschluss-box'); if (ab) ab.classList.toggle('hide', !S.aktiv || S.ui.tab !== 'liste' || !S.artikel.some(a => a.erledigt));
-  const vbox = document.getElementById('vorschlag-box'); if (vbox && !S.aktiv) vbox.innerHTML = '';
   if (typeof moveInd === 'function') requestAnimationFrame(moveInd);
-  const vs = vorschlaege();
-  const vb = document.getElementById('vorschlag-box');
-  if (vb) vb.innerHTML = vergleichBlock();
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.ui.tab));
+  // aria-current für Paket B (U-M8) gleich mit eingebaut
+  document.querySelectorAll('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === S.ui.tab); b.setAttribute('aria-current', b.dataset.tab === S.ui.tab ? 'page' : 'false'); });
   { const tb = document.getElementById('teilen'); if (tb) tb.classList.toggle('nur-liste-aus', S.ui.tab !== 'liste'); }
   ['liste','check','preise','ueber'].forEach(t => document.getElementById('v-' + t).classList.toggle('hide', S.ui.tab !== t));
   document.getElementById('abschluss-box').classList.toggle('hide', S.ui.tab !== 'liste' || !S.aktiv || !S.artikel.some(a => a.erledigt));
 }
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { S.ui.tab = b.dataset.tab; save(); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { S.ui.tab = b.dataset.tab; if (S.ui.tab === 'preise' && window.__wunschTrend) schmutzig.add('preise'); save({ nurUi: true }); renderRahmen(); renderTab(S.ui.tab); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
 document.getElementById('listenWahl').addEventListener('change', e => { listenWechseln(e.target.value); save(); renderAll(); toast('Liste: ' + S.listenName); });
 document.getElementById('neueListe').addEventListener('click', () => {
   const name = (document.getElementById('listenNeuName').value || '').trim() || ('Liste ' + ((S.listen || []).length + 2));
@@ -945,16 +1080,7 @@ document.getElementById('neueListe').addEventListener('click', () => {
   save(); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast('Neue Liste: ' + name);
 });
 document.getElementById('listen').addEventListener('click', e => {
-  const korbZ = e.target.closest('.kat-zeile.korb');
-  if (korbZ) {
-    const kk = (S.katalog || []).find(x => x.id === korbZ.dataset.kat);
-    const aa = kk && S.artikel.find(x => x.name === kk.name);
-    if (!aa) return;
-    if (e.target.closest('[data-kat-act="loeschen"]')) { S.artikel = S.artikel.filter(x => x !== aa); save(); renderAll(); return; }
-    if (e.target.closest('[data-kat-act="bearbeiten"]')) return;
-    if (e.target.closest('button')) return;
-    aa.erledigt = false; save(); renderAll(); return;
-  }
+  // v173 (A2): Der Korb wird mit rowHtml gezeichnet; Antippen läuft über haken() (mit Rückgängig), × über data-act="weg".
   const z = e.target.closest('[data-kat]'); if (!z) return;
   const k = (S.katalog || []).find(x => x.id === z.dataset.kat); if (!k) return;
   if (S.artikel.some(a => a.name === k.name)) S.artikel = S.artikel.filter(a => a.name !== k.name);
@@ -975,6 +1101,7 @@ document.getElementById('checkliste').addEventListener('click', e => {
       const neuRegal = document.getElementById('edRegal').value;
       if (!neuName) return;
       const alt = k.name;
+      if (alt !== neuName && sorteTeile(neuName) && !sorteTeile(alt)) { toast('Namen wie „' + sorteTeile(neuName).basis + ' (…)“ sind für Sorten reserviert'); return; } // v173 (A6/C-N1)
       if (alt !== neuName) { if (protoName(neuName) || (S.katalog || []).some(x => x.name === neuName && x !== k)) { toast('Dieser Name ist nicht erlaubt oder existiert schon'); return; } katUmbenennen(alt, neuName); }
       k.name = neuName; k.regal = neuRegal; const gEl = document.getElementById('edGruppe'); if (gEl) k.gruppe = gEl.value.trim();
       if (alt !== neuName) { S.geloescht = (S.geloescht || []).concat([alt]); }
@@ -1045,17 +1172,60 @@ function sicherungBereinigen(d){
   const sauber = o => Object.keys(o).filter(k => !['__proto__', 'constructor', 'prototype'].includes(k)).reduce((r, k) => { r[k] = o[k]; return r; }, {});
   d = sauber(d);
   d.katalog = d.katalog.filter(k => k && typeof k.name === 'string').map(k => sauber(k));
-  d.einkaeufe = d.einkaeufe.filter(e => e && typeof e === 'object' && typeof e.datum === 'string' && Array.isArray(e.positionen)).map(e => {
-    const x = sauber(e); x.positionen = x.positionen.filter(p => p && typeof p.name === 'string').map(p => { const q = sauber(p); q.preis = Number(q.preis) || 0; return q; });
+  // v173 (A1): Einkäufe reparieren statt herausfiltern (fehlende positionen → [], Datum als Text, fehlende id ergänzen)
+  d.einkaeufe = d.einkaeufe.filter(e => e && typeof e === 'object' && !Array.isArray(e)).map(e => {
+    const x = sauber(e);
+    if (typeof x.datum !== 'string') x.datum = x.datum == null ? '' : String(x.datum);
+    if (x.id == null) x.id = 'rep' + Math.random().toString(36).slice(2, 9);
+    if (!Array.isArray(x.positionen)) x.positionen = [];
+    x.positionen = x.positionen.filter(p => p && typeof p === 'object' && !Array.isArray(p)).map(p => { const q = sauber(p); if (typeof q.name !== 'string') q.name = q.name == null ? 'Sonstiges' : String(q.name); q.preis = Number(q.preis) || 0; return q; });
     if (x.bonFoto && !istBild(x.bonFoto)) delete x.bonFoto;
     return x;
   });
   if (d.preise && typeof d.preise !== 'object') d.preise = {};
-  if (d.preise) { d.preise = sauber(d.preise); Object.keys(d.preise).forEach(k => { if (!Array.isArray(d.preise[k])) { delete d.preise[k]; return; } d.preise[k] = d.preise[k].filter(x => x && typeof x === 'object').map(x => { const q = sauber(x); q.preis = Number(q.preis) || 0; return q; }); }); }
+  if (d.preise) { d.preise = sauber(d.preise); Object.keys(d.preise).forEach(k => { const v = d.preise[k]; if (!Array.isArray(v)) { if (v && typeof v === 'object' && v.preis != null) d.preise[k] = [v]; else { delete d.preise[k]; return; } } d.preise[k] = d.preise[k].filter(x => x && typeof x === 'object').map(x => { const q = sauber(x); q.preis = Number(q.preis) || 0; return q; }); }); }
   if (d.geloescht && !Array.isArray(d.geloescht)) d.geloescht = [];
+  // v173 (A4, aus da338ad): Listenartikel normalisieren (Anzahl als Zahl, keine HTML-Einschleusung über Felder)
+  if (Array.isArray(d.artikel)) d.artikel = d.artikel.filter(a => a && typeof a === 'object' && !Array.isArray(a)).map(a => {
+    const x = sauber(a);
+    if (typeof x.name !== 'string') x.name = x.name == null ? 'Ohne Namen' : String(x.name);
+    x.id = typeof x.id === 'string' || typeof x.id === 'number' ? String(x.id) : Math.random().toString(36).slice(2, 9);
+    x.anzahl = Math.max(1, Math.round(Number(x.anzahl) || 1));
+    x.letzterPreis = x.letzterPreis == null || x.letzterPreis === '' || isNaN(Number(x.letzterPreis)) ? null : Number(x.letzterPreis);
+    x.erledigt = x.erledigt === true;
+    if (typeof x.menge !== 'string') x.menge = '';
+    if (typeof x.regal !== 'string') x.regal = '';
+    return x;
+  });
+  if (d.standort != null) {
+    const st = d.standort; const neu = {};
+    if (st && typeof st === 'object') {
+      if (typeof st.plz === 'string' && /^\d{5}$/.test(st.plz)) neu.plz = st.plz;
+      if (st.gps && typeof st.gps === 'object' && isFinite(st.gps.lat) && isFinite(st.gps.lon)) neu.gps = { lat: Number(st.gps.lat), lon: Number(st.gps.lon) };
+    }
+    if (Object.keys(neu).length) d.standort = neu; else delete d.standort;
+  }
   if (d.fotos && typeof d.fotos === 'object') { d.fotos = Object.keys(d.fotos).filter(k => istBild(d.fotos[k])).reduce((r, k) => { r[k] = d.fotos[k]; return r; }, {}); }
-  if (d.eigeneFotos && typeof d.eigeneFotos === 'object') { d.eigeneFotos = Object.keys(d.eigeneFotos).filter(k => !['__proto__', 'constructor', 'prototype'].includes(k) && istBild(d.eigeneFotos[k])).reduce((r, k) => { r[k] = d.eigeneFotos[k]; return r; }, {}); }
+  // v173 (A1/C-M8): '' ist der Marker „Foto bewusst entfernt“ und bleibt erhalten
+  if (d.eigeneFotos && typeof d.eigeneFotos === 'object') { d.eigeneFotos = Object.keys(d.eigeneFotos).filter(k => !['__proto__', 'constructor', 'prototype'].includes(k) && (d.eigeneFotos[k] === '' || istBild(d.eigeneFotos[k]))).reduce((r, k) => { r[k] = d.eigeneFotos[k]; return r; }, {}); }
   return d;
+}
+// v173 (A4): Import übernimmt nur bekannte Felder (typSauber in sicherungBereinigen), speichert und lädt neu,
+// damit die Migrationskette (Umbenennungen, Sorten) auch auf die eingespielten Daten läuft.
+function sicherungEinspielen(roh, meldung){
+  // Fotos aus der Liste (einkauf.fotos) vor typSauber herausnehmen, sonst gehen sie verloren
+  const fotosRoh = roh && roh.fotos && typeof roh.fotos === 'object' && !Array.isArray(roh.fotos) ? roh.fotos : null;
+  const d = sicherungBereinigen(roh);
+  const fotos = fotosRoh ? sicherungBereinigen({ eigeneFotos: fotosRoh }).eigeneFotos || {} : null;
+  if (fotos) Object.keys(fotos).forEach(k => { if (fotos[k] === '') delete fotos[k]; });
+  const vorher = JSON.stringify(S);
+  Object.keys(d).forEach(k => { if (k !== 'ui') S[k] = d[k]; });
+  S.katalog = d.katalog; S.einkaeufe = d.einkaeufe || []; S.preise = d.preise || {}; S.geloescht = d.geloescht || [];
+  if (!save()) { S = JSON.parse(vorher); save(); toast('Sicherung zu groß für den Speicher, nichts geändert'); return false; }
+  try { if (fotos) localStorage.setItem('einkauf.fotos', JSON.stringify(fotos)); } catch (err) { toast('Fotos der Sicherung passen nicht mehr in den Speicher'); }
+  try { sessionStorage.setItem('einkauf.meldung', meldung || 'Wiederhergestellt'); } catch (e) {}
+  location.reload();
+  return true;
 }
 function sicherungsDaten() {
   let fotos = {}; try { fotos = JSON.parse(localStorage.getItem('einkauf.fotos') || '{}'); } catch (e) {}
@@ -1077,12 +1247,8 @@ document.getElementById('dateiInput').addEventListener('change', e => {
   leser.onload = () => {
     let d; try { d = JSON.parse(leser.result); } catch (err) { toast('Die Datei ist keine gültige Sicherung'); return; }
     if (!d || !Array.isArray(d.katalog) || !Array.isArray(d.einkaeufe)) { toast('Die Datei passt nicht zur Sicherung'); return; }
-    d = sicherungBereinigen(d);
     if (!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return;
-    Object.keys(d).forEach(k => { if (!['version','erstellt','fotos','ui','__proto__','constructor','prototype'].includes(k)) S[k] = d[k]; });
-    S.katalog = d.katalog; S.einkaeufe = d.einkaeufe; S.preise = d.preise || {}; S.geloescht = d.geloescht || [];
-    try { if (d.fotos) localStorage.setItem('einkauf.fotos', JSON.stringify(d.fotos)); } catch (err) {}
-    save(); renderAll(); toast('Aus Datei wiederhergestellt');
+    sicherungEinspielen(d, 'Aus Datei wiederhergestellt');
   };
   leser.readAsText(f);
 });
@@ -1093,7 +1259,7 @@ document.getElementById('sichernBtn').addEventListener('click', () => {
 });
 document.getElementById('wiederBtn').addEventListener('click', () => {
   const t = document.getElementById('sicherungText').value.trim(); if (!t) { toast('Erst den Sicherungstext einfügen'); return; }
-  try { let d = JSON.parse(t); if (!Array.isArray(d.katalog)) throw new Error(); d = sicherungBereinigen(d); if (!confirm('Aktuelle Daten durch den Text ersetzen?')) return; Object.keys(d).forEach(k => { if (!['version','erstellt','ui','__proto__','constructor','prototype'].includes(k)) S[k] = d[k]; }); S.katalog = d.katalog; S.einkaeufe = d.einkaeufe || []; S.preise = d.preise || {}; S.geloescht = d.geloescht || []; save(); renderAll(); toast('Wiederhergestellt'); }
+  try { const d = JSON.parse(t); if (!d || !Array.isArray(d.katalog)) throw new Error(); if (!confirm('Aktuelle Daten durch den Text ersetzen?')) return; sicherungEinspielen(d, 'Wiederhergestellt'); }
   catch (e) { toast('Der Text passt nicht zur Sicherung'); }
 });
 // Mehrere Artikel auf einmal: getrennt durch Komma, „und“ oder Zeilenumbruch (z. B. per Diktat der Tastatur)
@@ -1111,8 +1277,10 @@ document.addEventListener('click', e => { if (!e.target.closest || !e.target.clo
   document.getElementById('auswahlSuche').value = ''; renderCheck();
   save(); renderAll(); toast(teile.length === 1 ? teile[0] + ' hinzugefügt' : teile.length + ' Artikel hinzugefügt');
 });
-document.getElementById('abschluss').addEventListener('click', abschliessen);
+document.getElementById('abschluss').addEventListener('click', () => abschliessen());
 document.getElementById('vorschlag-box').addEventListener('click', e => {
+  const fb = e.target.closest('[data-faellig]');
+  if (fb) { const n = letzteVariante(fb.dataset.faellig); const k = (S.katalog || []).find(x => x.name === n) || (S.katalog || []).find(x => x.name === fb.dataset.faellig); if (k && zuListe(k.name, k.regal)) { save(); renderAll(); toast(k.name + ' auf die Liste gesetzt'); } return; }
   const el = e.target.closest('[data-act="vorschlag"]'); if (!el) return;
   const n = el.dataset.name; const r = erkenneRegal(n);
   S.artikel.push({ id: uid(), name: n, menge: '', regal: r, erledigt: false, neu: false, preise: [], letzterPreis: null });
@@ -1126,14 +1294,12 @@ function loeschen(id){
   const a = S.artikel.find(x => x.id === id); if (!a) return;
   letzterLoeschen = { artikel: a, pos: S.artikel.indexOf(a) };
   S.artikel = S.artikel.filter(x => x.id !== id); save(); renderAll();
-  toast('Entfernt · ' + 'Rückgängig antippen');
-  const t = document.getElementById('toast'); t.style.pointerEvents = 'auto'; t.onclick = () => rueckgaengig();
+  toastAktion(a.name + ' entfernt', 'Rückgängig', rueckgaengig);
 }
 function rueckgaengig(){
   if (!letzterLoeschen) return;
   S.artikel.splice(Math.min(letzterLoeschen.pos, S.artikel.length), 0, letzterLoeschen.artikel);
   letzterLoeschen = null; save(); renderAll(); toast('Wiederhergestellt');
-  const t = document.getElementById('toast'); t.style.pointerEvents = 'none'; t.onclick = null;
 }
 document.getElementById('listen').addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
@@ -1267,7 +1433,7 @@ if (ausEl) ausEl.addEventListener('click', e => { const b = e.target.closest('[d
 document.getElementById('csvSichern').addEventListener('click', () => {
   const zeilen = [['Datum', 'Laden', 'Artikel', 'Anzahl', 'Stückpreis', 'Preis', 'Bon-Text']];
   const dez = v => (v == null || v === '' || isNaN(Number(v))) ? '' : Number(v).toFixed(2).replace('.', ',');
-  (S.einkaeufe || []).filter(e => e.datum).sort((a, b) => String(a.datum).localeCompare(String(b.datum))).forEach(e => e.positionen.forEach(p => zeilen.push([e.datum, e.laden || '', p.name || '', p.anzahl || 1, dez(p.stueckPreis), dez(p.preis), p.bon || ''])));
+  (S.einkaeufe || []).filter(e => e.datum).sort((a, b) => String(a.datum).localeCompare(String(b.datum))).forEach(e => e.positionen.forEach(p => zeilen.push([e.datum, e.laden || '', p.name || '', p.anzahl || 1, dez(p.ohnePreis ? null : p.stueckPreis), dez(p.ohnePreis ? null : p.preis), p.bon || ''])));
   const csv = zeilen.map(r => r.map(c => { let t = String(c); if (!/^-?\d+(,\d+)?$/.test(t) && /^\s*[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }).join(';')).join('\r\n');
   const datei = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(datei); a.download = 'einkaufsreihe-' + heute() + '.csv';
@@ -1456,9 +1622,10 @@ function zuordnen(key, ziel){
   if (p.name && (S.preise || {})[p.name]) S.preise[p.name] = S.preise[p.name].filter(x => !(x.datum === e.datum && x.preis === p.preis));
   const bon = p.bon || p.name;
   p.name = ziel; p.bon = bon; p.preis = preis;
+  const ohneP = p.ohnePreis && !(preis > 0); if (p.ohnePreis && preis > 0) { delete p.ohnePreis; p.stueckPreis = Math.round(preis / (Number(p.anzahl) || 1) * 100) / 100; } // v173 (E-4)
   if (bon && bon !== ziel) { const h = letztesWort(bon); const z = normWort(ziel); if (h.length >= 4 && z && h !== z) { S.synGelernt = S.synGelernt || []; if (!S.synGelernt.some(g => g[0] === h && g[1] === z)) S.synGelernt.push([h, z]); S.zuordnung['*' + h] = ziel; } }
   S.preise = S.preise || {};
-  S.preise[ziel] = (S.preise[ziel] || []).concat([{ datum: e.datum, preis, bon: p.bon || p.name }]);
+  if (!ohneP) S.preise[ziel] = (S.preise[ziel] || []).concat([{ datum: e.datum, preis, bon: p.bon || p.name }]);
   S.zuordnung = S.zuordnung || {};
   if (bon) S.zuordnung[bon] = ziel;
   uiPosEdit = null;
@@ -1474,6 +1641,7 @@ function preisSpeichern(key){
   if (!roh || isNaN(preis)) { toast('Preis eingeben, z. B. 1,99'); return; }
   const alt = p.preis;
   p.preis = preis;
+  if (p.ohnePreis) { delete p.ohnePreis; p.stueckPreis = Math.round(preis / (Number(p.anzahl) || 1) * 100) / 100; } // v173 (E-4)
   S.preise = S.preise || {};
   if ((S.katalog || []).some(k => k.name === p.name)) {
     S.preise[p.name] = (S.preise[p.name] || []).filter(x => !(x.datum === e.datum && x.preis === alt)).concat([{ datum: e.datum, preis, bon: p.bon || p.name }]);
@@ -1592,11 +1760,8 @@ function fotoEinlesen(file, cb){
   reader.readAsDataURL(file);
 }
 document.getElementById('checkliste').addEventListener('change', e => {
-  if (e.target.id === 'edName' || e.target.id === 'edGruppe') {
-    const sp = document.querySelector('[data-kat-act="speichern"]');
-    if (sp && document.getElementById('edName').value.trim()) sp.click();
-    return;
-  }
+  // v173 (A6/C-M3): kein Speichern beim Verlassen des Feldes (sonst speichert „Abbrechen“ mit); gespeichert wird mit Enter oder „Speichern“
+  if (e.target.id === 'edName' || e.target.id === 'edGruppe') return;
   if (e.target.id !== 'edFoto') return;
   const f = e.target.files && e.target.files[0]; if (!f) return;
   const id = e.target.dataset.kat;
@@ -1671,6 +1836,7 @@ function bonLoeschen(id){
   const e = (S.einkaeufe || []).find(x => x.id === id); if (!e) return;
   const vorher = JSON.parse(JSON.stringify({ einkaeufe: S.einkaeufe || [], preise: S.preise || {}, filialPreise: S.filialPreise || {} }));
   e.positionen.forEach(p => {
+    if (p.ohnePreis) return; // v173 (E-4): kein Verlaufseintrag vorhanden
     if (p.name && S.preise && S.preise[p.name]) {
       const i = S.preise[p.name].findIndex(x => x.datum === e.datum && x.preis === p.preis);
       if (i >= 0) S.preise[p.name].splice(i, 1);
@@ -1692,11 +1858,17 @@ document.getElementById('einkaeufe').addEventListener('change', e => {
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const max = 1200, fk = Math.min(1, max / Math.max(img.width, img.height));
+        // v173 (A5/C-H4): kleiner speichern (max. 800 px, Qualität 0,6); passt es nicht mehr, wird die Änderung zurückgenommen
+        const max = 800, fk = Math.min(1, max / Math.max(img.width, img.height));
         const c = document.createElement('canvas'); c.width = Math.round(img.width * fk); c.height = Math.round(img.height * fk);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         const ziel = (S.einkaeufe || []).find(x => x.id === eid);
-        if (ziel) { ziel.bonFoto = c.toDataURL('image/jpeg', 0.82); save(); renderUeber(); toast('Bon-Foto gespeichert'); }
+        if (ziel) {
+          const hatte = Object.prototype.hasOwnProperty.call(ziel, 'bonFoto'), vorher = ziel.bonFoto;
+          ziel.bonFoto = c.toDataURL('image/jpeg', 0.6);
+          if (save()) { renderUeber(); toast('Bon-Foto gespeichert'); }
+          else { if (hatte) ziel.bonFoto = vorher; else delete ziel.bonFoto; save(); renderUeber(); toast('Kein Platz mehr für das Bon-Foto. Bitte eine Sicherung als Datei machen.'); }
+        }
       };
       img.src = reader.result;
     };
@@ -1999,7 +2171,66 @@ document.addEventListener('click', e => {
 });
 
 FOTO_FIX = {"Erdbeeren": "images/045c68793f9d.jpg", "Ananas": "images/3dbc94b3b0c1.jpg", "Blumenkohl": "images/88e3fc3d9ac4.jpg", "Auberginen 4x": "images/a6113021023a.jpg", "Joghurt Natur": "images/6425ca8d2982.jpg", "Karotten": "images/3ddf40f31d47.jpg", "Kartoffeln": "images/bc627eb8b961.jpg", "Mineralwasser": null, "Magerquark 750 g": null, "Tiefkühl Mango": null, "Kokosmilch": null, "Piccolini": null, "Klopapier": "images/ea471beab7d8.jpg", "Spargel": "images/5a05ac36b28a.jpg", "Baguette": "images/d125c5b0f897.jpg", "Kürbiskerne": "images/26ca945966bc.jpg", "Haferflocken": "images/f2b292bdf8a9.jpg", "Reis": "images/7c55d518ca06.jpg", "Rote Linsen": "images/5faae851e0aa.jpg", "Tomaten": "images/54e9b8e81c68.jpg", "Schweineschnitzel": "images/b9cc913e0820.jpg", "Salat": "images/6a39b35f9f0d.jpg", "Zahnstocher": "images/30386369ba5b.jpg", "Mandarinen": "images/32b8b4898738.jpg", "Hähnchenflügel": "images/0c2d94618bdc.jpg", "Zwiebeln": "images/e7ec6769cb12.jpg", "Rigatoni": "images/af8c515c5c79.jpg", "Spaghetti": "images/d66a13009f38.jpg", "Fertiggericht": "images/f38cafd1535f.jpg", "Essig": "images/a53c5a67946d.jpg", "Eintopf / Suppe": "images/9968df201572.jpg", "Brühe": "images/0b287a317d10.jpg", "Dosentomaten": "images/b80d588a1385.jpg", "Wraps": "images/621c1dddb33c.jpg", "Vollkornbrot": "images/8323e77022fa.jpg", "Toastbrot Dinkel oder Vollkorn": "images/a8a7c510dd8f.jpg", "Toastbrot": "images/939beb5975de.jpg", "türkisches Fladenbrot 2–3": "images/571716f6fb0f.jpg", "Kekse": "images/e6ad9b98ec98.jpg", "Hefe / Backpulver": "images/d6d4387e33c3.jpg", "Gummibärchen": "images/f8086421fe8f.jpg", "Gewürze": "images/ffd49644549e.jpg", "Knäckebrot": "images/11c2ca641c6b.jpg", "Oliven": "images/692bfeccf0cc.jpg", "Obstriegel": "images/361447250f78.jpg", "Nüsse": "images/dde44ea7d2dd.jpg", "Müsli": "images/3fab59915ac3.jpg", "Müsli / Cornflakes": "images/bc247cca92cc.jpg", "Müsliriegel": "images/3885f60c0149.jpg", "Milchreis": "images/e0bb440c309e.jpg", "Ketchup": "images/9697c2c81fc8.jpg", "Pfeffer": "images/9162df719d1b.jpg", "Salz": "images/2f5f0943d819.jpg"};
+// v173 (A8/Da2): schärfere vorhandene Bilder für Kiwi, Gouda und Schinken; Schinken (Würfel) zeigt Schinken statt Tomatenwürfel (E-3)
+Object.assign(FOTO_FIX, { "Kiwi": "images/33770f947a54.jpg", "Gouda": "images/ca0cfed17b44.jpg", "Schinken": "images/63019be7ec35.jpg", "Schinken (Würfel)": "images/63019be7ec35.jpg" });
+// ---------- Bon-Fotos im Gerät (v173, Entscheidung E-1 Schritt 1) ----------
+// Die Bon-Fotos lagen bisher als Dateien im öffentlichen Ordner images/ (z. B. images/a26b1d4b6201.jpg, images/e3b7511acce2.jpg).
+// Beim Start werden sie einmalig in IndexedDB übernommen (nicht in localStorage, der ist knapp). e.bonFoto bleibt der Pfad und
+// dient als Schlüssel; „Original-Bon anzeigen“ liest zuerst aus dem Gerät. Die Dateien selbst werden erst in einer späteren
+// Version gelöscht, wenn das Flag 'bonfotoGeraet' in S.migriert steht.
+const BONFOTO_DB = 'einkaufsreihe', BONFOTO_STORE = 'bonfotos';
+function bonFotoQuelle(pfad){ const m = window.__bonFotoUrls; return (m && typeof pfad === 'string' && m[pfad]) || pfad; }
+function bonFotoDbOeffnen(){
+  return new Promise((ok, fail) => {
+    try {
+      if (!window.indexedDB) { fail(new Error('kein IndexedDB')); return; }
+      const r = indexedDB.open(BONFOTO_DB, 1);
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(BONFOTO_STORE)) r.result.createObjectStore(BONFOTO_STORE); };
+      r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); r.onblocked = () => fail(new Error('IndexedDB blockiert'));
+    } catch (e) { fail(e); }
+  });
+}
+function bonFotoDbAktion(db, modus, fn){
+  return new Promise((ok, fail) => {
+    const tx = db.transaction(BONFOTO_STORE, modus); const r = fn(tx.objectStore(BONFOTO_STORE)); let erg;
+    if (r) r.onsuccess = () => { erg = r.result; };
+    tx.oncomplete = () => ok(erg); tx.onerror = () => fail(tx.error); tx.onabort = () => fail(tx.error || new Error('abgebrochen'));
+  });
+}
+async function bonFotosUebernehmen(){
+  window.__bonFotoUrls = window.__bonFotoUrls || {};
+  const pfade = [...new Set((S.einkaeufe || []).map(e => e && e.bonFoto).filter(p => typeof p === 'string' && /^images\/[A-Za-z0-9._-]+$/.test(p)))];
+  if (!pfade.length) return { pfade: 0, imGeraet: 0, neu: 0 };
+  let db; try { db = await bonFotoDbOeffnen(); } catch (e) { return { pfade: pfade.length, imGeraet: 0, neu: 0, fehler: String(e) }; }
+  let imGeraet = 0, neu = 0;
+  for (const p of pfade) {
+    try {
+      let satz = await bonFotoDbAktion(db, 'readonly', st => st.get(p));
+      if (!satz || !satz.daten || !satz.daten.byteLength) {
+        const r = await fetch(p); if (!r.ok) continue;
+        const typ = (r.headers.get('content-type') || '').split(';')[0].trim() || 'image/jpeg';
+        if (!/^image\//.test(typ)) continue;
+        const daten = await r.arrayBuffer(); if (!daten.byteLength) continue;
+        // als ArrayBuffer speichern (ältere Safari-Versionen können Blobs in IndexedDB nicht sicher ablegen)
+        await bonFotoDbAktion(db, 'readwrite', st => st.put({ typ, daten, pfad: p, uebernommen: new Date().toISOString() }, p));
+        satz = await bonFotoDbAktion(db, 'readonly', st => st.get(p));
+        if (satz && satz.daten && satz.daten.byteLength === daten.byteLength) neu++; else continue;
+      }
+      if (!window.__bonFotoUrls[p]) window.__bonFotoUrls[p] = URL.createObjectURL(new Blob([satz.daten], { type: satz.typ || 'image/jpeg' }));
+      imGeraet++;
+    } catch (e) { console.warn('Bon-Foto nicht übernommen:', p, e); }
+  }
+  try { db.close(); } catch (e) {}
+  if (imGeraet === pfade.length && !ladeFehler && !(S.migriert || []).includes('bonfotoGeraet')) { S.migriert = (S.migriert || []).concat(['bonfotoGeraet']); save(); }
+  if (imGeraet) { schmutzig.add('ueber'); if (S.ui.tab === 'ueber') renderTab('ueber'); }
+  return { pfade: pfade.length, imGeraet, neu };
+}
+// v173 (A12/U-M11): Erstlauf einmal speichern, damit Bon-Übernahme und Startpreise beim Neuladen gleich bleiben
+if (ersterStart && !ladeFehler) save();
 renderAll();
+if (ladeFehler) toast('Gespeicherte Daten waren beschädigt. Eine Kopie wurde gesichert.');
+else { try { const m = sessionStorage.getItem('einkauf.meldung'); if (m) { sessionStorage.removeItem('einkauf.meldung'); toast(m); } } catch (e) {} }
+window.__bonFotoUebernahme = new Promise(ok => setTimeout(() => { bonFotosUebernehmen().then(ok, e => { console.warn(e); ok(null); }); }, 1200));
 verbinde();
 
 document.getElementById('bonZwischen').addEventListener('click', async () => { try { const t = await navigator.clipboard.readText(); document.getElementById('bonText').value = t; toast('Eingefügt'); } catch(e) { toast('Zwischenablage nicht erlaubt, bitte von Hand einfügen'); } });
