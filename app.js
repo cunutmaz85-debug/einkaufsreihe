@@ -806,7 +806,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v164';
+const APP_VERSION = 'v165';
 function renderAll(){
   const verEl = document.getElementById('versionStand'); if (verEl) verEl.textContent = 'Version ' + APP_VERSION;
   [renderListe, renderCheck, renderPreise, renderUeber, renderListenWahl, renderAusgaben, renderPreisTrend, renderBudget, renderZiele].forEach(f => { try { f(); } catch (err) { console.error(err); } });
@@ -1155,7 +1155,9 @@ function renderPreisTrend(){
   Object.keys(S.preise || {}).forEach(n => { const li = S.preise[n] || []; const bons = [...new Set(li.map(x => x.bon || ''))]; if (bons.length > 1 || (bons[0] && bons[0] !== n)) { bons.forEach(b => { eintraege[b ? n + ' · ' + b : n] = li.filter(x => (x.bon || '') === b); }); } else { eintraege[n] = li; } });
   Object.keys(KASSENPREISE).forEach(n => { if (!Object.keys(eintraege).some(k => k === n || k.startsWith(n + ' · '))) eintraege[n] = []; });
   const namen = Object.keys(eintraege).sort((x, y) => x.localeCompare(y, 'de'));
-  const aktuell = sel.value && namen.includes(sel.value) ? sel.value : namen[0];
+  const wunsch = window.__wunschTrend; window.__wunschTrend = null;
+  const wunschName = wunsch ? (namen.includes(wunsch) ? wunsch : namen.find(x => x.split(' · ')[0] === wunsch)) : null;
+  const aktuell = wunschName || (sel.value && namen.includes(sel.value) ? sel.value : namen[0]);
   sel.innerHTML = namen.map(n => `<option ${n === aktuell ? 'selected' : ''}>${esc(n)}</option>`).join('');
   const basisName = aktuell.split(' · ')[0];
   const v = eintraege[aktuell] && eintraege[aktuell].length ? eintraege[aktuell].slice().sort((x, y) => String(x.datum || '').localeCompare(String(y.datum || ''))) : [{ datum: KASSEN_DATUM, preis: KASSENPREISE[basisName] }];
@@ -1742,14 +1744,16 @@ document.getElementById('listen').addEventListener('click', e => {
 
 
 // ---------- Artikelsuche über alle Einkäufe ----------
+let artikelSucheMax = 6;
 function artikelSucheRender(){
   const el = document.getElementById('artikelErgebnis'); if (!el) return;
   const q = (document.getElementById('artikelSuche').value || '').trim().toLowerCase();
   if (!q) { el.innerHTML = ''; return; }
   const namen = [...new Set([...(S.katalog || []).map(k => k.name), ...Object.keys(S.preise || {}), ...(S.einkaeufe || []).flatMap(e => e.positionen.map(p => p.name))])]
-    .filter(n => n.toLowerCase().includes(q)).sort((a, b) => a.localeCompare(b, 'de')).slice(0, 6);
-  if (!namen.length) { el.innerHTML = '<div class="muted">Kein Treffer.</div>'; return; }
-  el.innerHTML = namen.map(n => {
+    .filter(n => n.toLowerCase().includes(q)).sort((a, b) => a.localeCompare(b, 'de'));
+  const alleTreffer = namen.length; const namenZeigen = namen.slice(0, artikelSucheMax);
+  if (!alleTreffer) { el.innerHTML = '<div class="muted">Kein Treffer.</div>'; return; }
+  el.innerHTML = namenZeigen.map(n => {
     const verlauf = [...((S.preise || {})[n] || [])].sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
     const einkaeufe = (S.einkaeufe || []).filter(e => e.positionen.some(p => p.name === n)).sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
     const letzter = verlauf[0] ? verlauf[0].preis : null;
@@ -1758,10 +1762,14 @@ function artikelSucheRender(){
       const diff = vorher ? (v.preis - vorher) / vorher * 100 : null;
       return `<div class="einkauf-pos"><span>${esc(v.datum)}</span><span><b>${eur(v.preis)}</b>${diff == null ? '' : ` <span class="${diff < 0 ? 'down' : 'up'}">${pct(diff)}</span>`}</span></div>`;
     }).join('');
-    return `<div class="einkauf-detail" style="margin-bottom:10px"><div class="einkauf-pos" style="font-weight:800"><span>${esc(n)}</span><span>${letzter != null ? eur(letzter) : '–'}</span></div>${zeilen || '<div class="muted" style="padding:6px 2px">Noch kein Preis gespeichert.</div>'}<div class="einkauf-summe"><span>Gekauft</span><b>${einkaeufe.length} ×</b></div></div>`;
-  }).join('');
+    return `<div class="einkauf-detail" style="margin-bottom:10px"><div class="einkauf-pos" style="font-weight:800"><span>${esc(n)}</span><span>${letzter != null ? eur(letzter) : '–'}</span></div>${verlauf.length ? `<button class="ghost" data-verlauf="${esc(n)}" style="width:100%;margin:6px 0">Preisverlauf anzeigen</button>` : '<div class="muted" style="padding:6px 2px">Noch kein Preis gespeichert.</div>'}<div class="einkauf-summe"><span>Gekauft</span><b>${einkaeufe.length} ×</b></div></div>`;
+  }).join('') + (alleTreffer > artikelSucheMax ? '<button class="ghost" id="artikelMehr" style="width:100%">Mehr anzeigen (' + (alleTreffer - artikelSucheMax) + ' weitere)</button>' : '');
 }
-document.getElementById('artikelSuche').addEventListener('input', artikelSucheRender);
+document.getElementById('artikelSuche').addEventListener('input', () => { artikelSucheMax = 6; artikelSucheRender(); });
+document.getElementById('artikelErgebnis').addEventListener('click', e => {
+  if (e.target.closest('#artikelMehr')) { artikelSucheMax += 6; artikelSucheRender(); return; }
+  const v = e.target.closest('[data-verlauf]'); if (v) { window.__wunschTrend = v.dataset.verlauf; const t = document.querySelector('.tabs button[data-tab="preise"]'); if (t) t.click(); }
+});
 
 (function(){
   const sp = document.getElementById('splash'); if (!sp) return;
