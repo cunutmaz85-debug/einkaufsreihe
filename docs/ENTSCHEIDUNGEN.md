@@ -36,3 +36,11 @@
 ## 11.12.2026 (v172)
 
 - **Fehlende Bilder:** Die 45 bereits früher über Figma erzeugten Produktbilder (Zweig `claude/quirky-archimedes-95407c`, v174) wurden übernommen. Alle Kacheln in der Auswahl haben jetzt ein Bild.
+
+## 11.12.2026 (Prüfrunde mit Agenten, v173)
+
+- **Bon-Fotos (E-1):** Nur die Bon-Fotos aus dem öffentlichen Ordner entfernen, nachdem sie aufs Gerät übernommen wurden. Die Einkäufe bleiben vorerst im Code.
+- **Auswahl-Zeile (E-2):** Nur „+“ in der Zeile; Bearbeiten und Löschen im Stift-Formular (öffnet per langem Drücken bzw. kleinem Stift).
+- **Katalog-Namen (E-3):** Nur richtig schreiben: „Brauenbeuren“ → „Braeburn“ als Sorte (mit vorhandener Braeburn-Sorte zusammen), „gewürfelt schicken“ → „Schinken (Würfel)“.
+- **Abschluss ohne Preis (E-4):** Als „Preis fehlt“ speichern; Summen zeigen das an, alte Einkäufe bleiben unverändert.
+- **Einzahl-Namen und Spracheingabe (E-5):** nicht gefragt, Empfehlung übernommen: später.
