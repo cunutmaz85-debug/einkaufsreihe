@@ -65,3 +65,9 @@
 - **Redesign-Konzepte A/B/C (Figma):** abgelehnt – „sieht aus wie Bring!“. Die App soll sich von der Konkurrenz abheben; Claude soll selbst das beste Design und den besten Aufbau finden.
 - **Produktfotos:** groß bleiben wie heute.
 - **Laden-Liste:** „Einkauf starten ›“ nur als Text, die ganze Karte ist der Knopf.
+
+## 12.12.2026 (Funktionen aus der Konkurrenz-Analyse, Icon)
+
+- **Gewählt:** Preis-Hinweis, Gang-Reihenfolge sichtbar, Pfand-Tracker, Bon in Sekunden (Live-Text einfügen + Zusammenfassung), Persönliche Teuerung, Wischen zum Abhaken, Liste teilen per Link (ohne Server).
+- **Nicht gewählt:** Budget und Listensumme.
+- **App-Symbol und Startbildschirm:** sollen moderner werden („zu einfach“); Entwürfe mit Figma, Auswahl durch die Nutzerin.
