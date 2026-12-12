@@ -71,3 +71,5 @@
 - **Gewählt:** Preis-Hinweis, Gang-Reihenfolge sichtbar, Pfand-Tracker, Bon in Sekunden (Live-Text einfügen + Zusammenfassung), Persönliche Teuerung, Wischen zum Abhaken, Liste teilen per Link (ohne Server).
 - **Nicht gewählt:** Budget und Listensumme.
 - **App-Symbol und Startbildschirm:** sollen moderner werden („zu einfach“); Entwürfe mit Figma, Auswahl durch die Nutzerin.
+- **Wischen zwischen Reitern:** nach links/rechts wischen wechselt den Reiter – aber nicht auf dem Laden-Karussell (dort verschiebt man die Karten) und nicht auf Elementen, die selbst gewischt werden (Abhaken).
+- **Design D/E:** noch nicht entschieden.

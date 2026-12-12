@@ -1,7 +1,76 @@
-# The repository currently holds no application code or package.json,
-# so there is nothing to compile. Netlify publishes the repository root
-# as a static site. Once a framework or bundler is added, set `command`
-# and point `publish` at its output folder (for example "dist").
+# Netlify veröffentlicht den Repository-Hauptordner als statische Seite (kein Build-Schritt).
 [build]
   command = ""
   publish = "."
+
+# ---------------------------------------------------------------------------
+# Sicherheitsheader für alle Antworten.
+# Die eigentliche CSP steht als <meta> in index.html. Hier kommt nur
+# frame-ancestors dazu (geht nicht per <meta>). Mehrere CSPs gelten
+# gleichzeitig, diese hier schränkt also nichts anderes ein.
+# Permissions-Policy: Zwischenablage, Bildschirm-wach-halten und Teilen
+# werden von der App benutzt und bleiben erlaubt.
+# ---------------------------------------------------------------------------
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors 'none'"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Strict-Transport-Security = "max-age=31536000"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), clipboard-read=(self), screen-wake-lock=(self), web-share=(self)"
+
+# ---------------------------------------------------------------------------
+# Caching
+# App-Dateien tragen keinen Hash im Namen: immer beim Server nachfragen
+# (no-cache = darf gespeichert werden, wird aber vor Benutzung geprüft).
+# ---------------------------------------------------------------------------
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/app.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/style.css"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Content-Type = "application/manifest+json; charset=utf-8"
+
+# Produktfotos: Dateiname = SHA-1-Prüfsumme des Inhalts -> nie veränderlich.
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Icons und Startbilder haben feste Namen: eine Woche, danach im Hintergrund prüfen.
+[[headers]]
+  for = "/icons/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/favicon.ico"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

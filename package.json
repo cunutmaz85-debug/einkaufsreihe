@@ -1,0 +1,8 @@
+{
+  "name": "einkaufsreihe",
+  "private": true,
+  "description": "Einkaufslisten-PWA (Vanilla JS, ohne Build)",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}
