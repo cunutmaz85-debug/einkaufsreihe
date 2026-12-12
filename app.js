@@ -22,7 +22,7 @@ function protoName(n){ return PROTO_NAMEN.includes(String(n || '').trim().toLowe
 // Feldprüfung: nur bekannte Felder mit passendem Typ werden übernommen
 // v173 (A0): Jedes neue Feld in S muss hier stehen, sonst löscht typSauber es beim nächsten Laden.
 // ladenAuto/lieblingeZu sind Wahrheitswerte, standort ist ein Objekt {plz, gps}, synGelernt eine Liste von Paaren.
-const FELD_ARRAY = ['artikel','katalog','einkaeufe','listen','regale','geloescht','vorwahlAus','filialen','synGelernt','sortenBasis']; // v175: sortenBasis = [Grundartikel, die im Stift-Formular eigene Sorten bekommen haben]
+const FELD_ARRAY = ['artikel','katalog','einkaeufe','listen','regale','geloescht','vorwahlAus','filialen','synGelernt','sortenBasis','pfandAbgabe']; // v175: sortenBasis = [Grundartikel, die im Stift-Formular eigene Sorten bekommen haben]; v177: pfandAbgabe = [{id, datum, betrag}] (Leergut von Hand ausgeglichen)
 const FELD_OBJ = ['preise','filialPreise','eigeneFotos','angebote','zuordnung','reiheProLaden','ui','standort','sortenAus']; // v174: sortenAus = {Basis: [entfernte Sorten]}
 const FELD_STR = ['listenId','listenName','ladenModus'];
 const FELD_BOOL = ['aktiv','wiederherV1','ladenAuto','lieblingeZu'];
@@ -628,7 +628,8 @@ function renderListe(){
   const erledigt = S.artikel.filter(a => a.erledigt);
   let html = '';
   if (S.aktiv || S.artikel.length) {
-    if (offen.length) html += `<div class="regal"><span>Auf deiner Liste</span><span>${offen.length}</span></div><div class="card" style="padding:4px 16px">${offen.map(a => rowHtml(a, true)).join('')}</div>`;
+    if (S.laden) html += pfandZeileHtml(); // v177: Pfand offen, klein beim Einkauf
+    if (offen.length) html += `<div class="regal"><span>Auf deiner Liste</span><span>${offen.length}</span></div>${S.laden ? wegHinweisHtml(offen[0].name) : ''}<div class="card" style="padding:4px 16px">${offen.map((a, i) => rowHtml(a, true, { naechstes: !!S.laden && i === 0 })).join('')}</div>`; // v177: Weg des Ladens, „Als Nächstes“
     if (erledigt.length) html += `<div class="regal"><span>Im Korb</span><span>${erledigt.length}</span></div><div class="card" style="padding:4px 16px">${erledigt.map(a => rowHtml(a, false)).join('')}</div>`;
   }
   // v173 (B8/U-H6): Leerzustand, wenn ein Einkauf läuft, aber noch nichts auf der Liste steht
@@ -912,7 +913,7 @@ fotoEingabe.addEventListener('change', async () => {
   catch (e) { toast('Foto konnte nicht gelesen werden'); }
   fotoZiel = null;
 });
-function rowHtml(a, mitSteuerung){
+function rowHtml(a, mitSteuerung, opt){
   const mitKreis = false;
   const n = a.anzahl || 1;
   const bild = FOTO(a) ? `<span class="bild" data-foto="${esc(a.id)}" role="button" tabindex="0" aria-label="${esc(a.name)}: Foto wählen"><img src="${esc(FOTO(a))}" alt=""></span>` : '';
@@ -924,13 +925,15 @@ function rowHtml(a, mitSteuerung){
   const hint = FOTO(a) ? ` style="--foto:url(${esc(FOTO(a))})"` : '';
   const fotoKlasse = FOTO(a) ? ' hat-foto' : '';
   const korbPreis = a.erledigt ? preisFuerArtikel(a) : null; // v173 (A2): derselbe Preis, den der Abschluss speichert
-  const preisTeil = a.erledigt ? (uiPreis === a.id ? `<input class="preis-eingabe" data-preis-input="${esc(a.id)}" type="text" inputmode="decimal" placeholder="0,00" value="${korbPreis != null ? esc(String(korbPreis).replace('.', ',')) : ''}" aria-label="Preis in Euro">` : `<button class="preis-tag${korbPreis != null ? '' : ' preis-leer'}" data-act="preis" data-id="${esc(a.id)}" aria-label="${korbPreis != null ? 'Preis für ' + esc(a.name) + ': ' + eur(korbPreis) + ', ändern' : 'Preis für ' + esc(a.name) + ' eintragen'}">${korbPreis != null ? 'Preis: ' + eur(korbPreis) + preisPfeil(a.name) : 'Preis eintragen'}</button>`) : '';
+  const korbHinweis = a.erledigt && korbPreis != null ? hinweisFuerArtikel(a) : null; // v177
+  const naechstes = !!(opt && opt.naechstes) && !a.erledigt; // v177: nächster Artikel auf dem Weg
+  const preisTeil = a.erledigt ? (uiPreis === a.id ? `<input class="preis-eingabe" data-preis-input="${esc(a.id)}" type="text" inputmode="decimal" placeholder="0,00" value="${korbPreis != null ? esc(String(korbPreis).replace('.', ',')) : ''}" aria-label="Preis in Euro">` : `<button class="preis-tag${korbPreis != null ? '' : ' preis-leer'}" data-act="preis" data-id="${esc(a.id)}" aria-label="${korbPreis != null ? 'Preis für ' + esc(a.name) + ': ' + eur(korbPreis) + (korbHinweis ? ', ' + esc(preisHinweisText(korbHinweis)) : '') + ', ändern' : 'Preis für ' + esc(a.name) + ' eintragen'}">${korbPreis != null ? 'Preis: ' + eur(korbPreis) + (korbHinweis ? korbHinweisHtml(korbHinweis) : preisPfeil(a.name)) : 'Preis eintragen'}</button>`) : '';
   const st = sorteTeile(a.name); const basisName = st ? st.basis : a.name;
   const sortePill = !a.erledigt && mitSteuerung && hatSorten(basisName) ? `<button class="sorte-pill" data-lsorte-auf="${esc(a.id)}" aria-expanded="${uiListeSorte === a.id}" aria-label="Sorte für ${esc(basisName)} ändern, jetzt: ${esc(st ? st.sorte : 'egal')}"><span class="sp-text">${esc(st ? st.sorte : 'Sorte')}</span>${CHEVRON}</button>` : '';
   // v173 (B7/U-H2): die ganze Zeile als echter Knopf (liegt unter Name und Bedienelementen), Enter/Leertaste hakt ab
   const anzText = Math.max(1, Math.round(Number(n) || 1));
-  const haupt = `<button type="button" class="row-haupt" data-haupt="${esc(a.id)}" aria-pressed="${a.erledigt ? 'true' : 'false'}" aria-label="${esc(a.name)}${anzText > 1 ? ', ' + anzText + ' Stück' : ''}${a.menge ? ', ' + esc(a.menge) : ''} – im Korb"></button>`;
-  const zeileHtml = `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}${sortePill ? ' mit-sorte' : ''}"${hint} data-row="${esc(a.id)}">${haupt}${sortePill}${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${bild}<div class="name"><b aria-hidden="true">${esc(sortePill ? basisName : a.name)}</b>${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${(() => { if (a.erledigt) return '<span class="kat-rechts kat-leer"></span>' + (preisTeil ? '<span class="korb-preis">' + preisTeil + '</span>' : ''); /* v173 (B5): Preis im Korb neben dem Namen */ let lpz = letzterPreisVon(a.name); if (lpz == null && hatSorten(basisName)) lpz = letzterPreisVon(gruppenPreisName(basisName)); return lpz != null ? `<span class="kat-preis kat-rechts">${eur(lpz)}</span>` : '<span class="kat-rechts kat-leer"></span>'; })()}${rechts}</div>`;
+  const haupt = `<button type="button" class="row-haupt" data-haupt="${esc(a.id)}" aria-pressed="${a.erledigt ? 'true' : 'false'}" aria-label="${esc(a.name)}${anzText > 1 ? ', ' + anzText + ' Stück' : ''}${a.menge ? ', ' + esc(a.menge) : ''}${naechstes ? ', als Nächstes' : ''} – im Korb"></button>`;
+  const zeileHtml = `<div class="row ${a.erledigt ? 'done' : ''}${fotoKlasse}${sortePill ? ' mit-sorte' : ''}${naechstes ? ' naechstes' : ''}"${hint} data-row="${esc(a.id)}">${haupt}${sortePill}${mitKreis ? check : ''}${bild ? '' : phIcon(a.regal)}${bild}<div class="name"><b aria-hidden="true">${esc(sortePill ? basisName : a.name)}</b>${a.menge ? `<span class="muted">${esc(a.menge)}</span>` : ''}</div>${(() => { if (a.erledigt) return '<span class="kat-rechts kat-leer"></span>' + (preisTeil ? '<span class="korb-preis">' + preisTeil + '</span>' : ''); /* v173 (B5): Preis im Korb neben dem Namen */ let lpz = letzterPreisVon(a.name); if (lpz == null && hatSorten(basisName)) lpz = letzterPreisVon(gruppenPreisName(basisName)); return lpz != null ? `<span class="kat-preis kat-rechts">${eur(lpz)}</span>` : '<span class="kat-rechts kat-leer"></span>'; })()}${rechts}</div>`;
   return sortePill && uiListeSorte === a.id ? sortenAufHtml(a.id, zeileHtml, listeSortenHtml(a)) : zeileHtml;
 }
 function anzahlAendern(id, d){
@@ -949,7 +952,8 @@ function haken(id){
   if (a.erledigt && preisFuerArtikel(a) == null) uiPreis = a.id;
   save(); renderAll();
   if (uiPreis === a.id) setTimeout(() => { const f = document.querySelector('[data-preis-input]'); if (f) f.focus(); }, 50);
-  toastAktion(a.erledigt ? a.name + ' im Korb' : a.name + ' zurück auf der Liste', 'Rückgängig', () => haken(a.id)); // v173 (A6/C-N2): auch reiheAktuell zurück
+  const ph = a.erledigt ? hinweisFuerArtikel(a) : null; // v177: Preis-Hinweis beim Abhaken
+  toastAktion(a.erledigt ? a.name + ' im Korb' + (ph ? ' · ' + preisHinweisText(ph) : '') : a.name + ' zurück auf der Liste', 'Rückgängig', () => haken(a.id)); // v173 (A6/C-N2): auch reiheAktuell zurück
 }
 function toastAktion(text, label, fn){
   const el = document.getElementById('toast'); if (!el) return;
@@ -1230,6 +1234,7 @@ document.getElementById('listen').addEventListener('change', e => {
     a.letzterPreis = wert;
   }
   save(); renderAll();
+  { const ph = a.erledigt && wert > 0 ? hinweisFuerArtikel(a) : null; if (ph) toast(a.name + ': ' + preisHinweisText(ph)); } // v177
 });
 document.getElementById('listen').addEventListener('click', e => {
   const lsa = e.target.closest('[data-lsorte-auf]');
@@ -1377,7 +1382,7 @@ function renderListenWahl(){
   sel.innerHTML = alle.map(x => `<option value="${esc(x.id)}" ${x.id === S.listenId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   const t = document.getElementById('listenTitel'); if (t) t.textContent = S.listenName;
 }
-const APP_VERSION = 'v176';
+const APP_VERSION = 'v177';
 // v173 (A13, aus bb3b37d): Bildschirm bleibt an, solange ein Einkauf läuft und Artikel offen sind (falls der Browser es kann)
 let wachSperre = null, wachAnfrage = false;
 async function wachHalten(){
@@ -1747,30 +1752,38 @@ function listeAlsText(){
   if (korb.length) t += '\n\nSchon im Korb:\n' + korb.map(zeile).join('\n');
   return t;
 }
-function teilePanelZeigen(text){
+function teilePanelZeigen(text, link){
+  // v177: Rückfall ohne navigator.share – Link (zum Übernehmen) und Text zum Kopieren
   let p = document.getElementById('teilenPanel');
   if (!p) {
-    p = document.createElement('div'); p.id = 'teilenPanel'; p.className = 'card';
-    p.innerHTML = '<h2 style="margin:0 0 6px">Liste teilen</h2><div class="muted" style="margin-bottom:8px">Text markieren und kopieren, dann in WhatsApp oder SMS einfügen.</div><textarea id="teilenText" rows="7" readonly style="width:100%;font:inherit;font-size:14px;border:1px solid var(--edge);background:var(--well);color:var(--ink);border-radius:14px;padding:10px;box-sizing:border-box"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="primary" id="teilenKopieren">Kopieren</button><button id="teilenZu">Schließen</button></div>';
+    p = document.createElement('div'); p.id = 'teilenPanel'; p.className = 'card teilen-panel'; p.setAttribute('role', 'region'); p.setAttribute('aria-labelledby', 'teilenTitel');
+    p.innerHTML = '<h2 id="teilenTitel" style="margin:0 0 6px">Liste teilen</h2><div class="muted" style="margin-bottom:8px">Schick den Link per WhatsApp oder SMS. Wer ihn öffnet, kann die Liste übernehmen.</div><input id="teilenLink" readonly aria-label="Link zur Liste"><div class="teilen-knoepfe"><button class="primary" id="teilenKopieren" type="button">Link kopieren</button><button id="teilenTextKopieren" type="button">Als Text kopieren</button><button id="teilenZu" type="button">Schließen</button></div><textarea id="teilenText" rows="5" readonly aria-label="Liste als Text" style="width:100%;font:inherit;font-size:14px;border:1px solid var(--edge);background:var(--well);color:var(--ink);border-radius:14px;padding:10px;box-sizing:border-box;margin-top:8px"></textarea>';
     const ziel = document.getElementById('v-liste');
     ziel.insertBefore(p, ziel.firstChild);
     document.getElementById('teilenZu').addEventListener('click', () => p.remove());
-    document.getElementById('teilenKopieren').addEventListener('click', () => {
-      const ta = document.getElementById('teilenText'); ta.removeAttribute('readonly'); ta.select();
-      let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
-      ta.setAttribute('readonly', ''); toast(ok ? 'Kopiert' : 'Bitte Text markieren und kopieren');
-    });
+    const kopieren = async feld => {
+      let ok = false;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(feld.value); ok = true; } } catch (e) {}
+      if (!ok) { feld.removeAttribute('readonly'); feld.select(); try { ok = document.execCommand('copy'); } catch (e) {} feld.setAttribute('readonly', ''); }
+      toast(ok ? 'Kopiert' : 'Bitte markieren und kopieren');
+    };
+    document.getElementById('teilenKopieren').addEventListener('click', () => kopieren(document.getElementById('teilenLink')));
+    document.getElementById('teilenTextKopieren').addEventListener('click', () => kopieren(document.getElementById('teilenText')));
   }
   document.getElementById('teilenText').value = text;
+  document.getElementById('teilenLink').value = link || '';
   p.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+// v177: Liste als Link teilen (Liste steckt im Hash, kein Server)
 document.getElementById('teilen').addEventListener('click', async () => {
+  if (!S.artikel.some(a => !a.erledigt)) { toast('Auf deiner Liste ist gerade nichts offen'); return; }
+  const link = teilenLink();
   const text = listeAlsText();
   if (navigator.share) {
-    try { await navigator.share({ title: S.listenName, text: text }); return; }
+    try { await navigator.share({ title: S.listenName, text: text + '\n\nZum Übernehmen in Einkaufsreihe öffnen:', url: link }); return; }
     catch (e) { if (e && e.name === 'AbortError') return; }
   }
-  teilePanelZeigen(text);
+  teilePanelZeigen(text, link);
 });
 
 // v173 (B2): Hell/dunkel steht an EINER Stelle weiter unten („Hell / dunkel umschalten“).
@@ -1940,6 +1953,7 @@ function bonParsen(text){
   const gefunden = bonDatumFinden(text);
   const datum = gefunden || heute();
   const positionen = [];
+  const pfand = { gezahlt: 0, zurueck: 0 }; // v177: Pfand (+) und Leergut/Pfandrückgabe (−) getrennt erfassen
   let summe = null;
   for (let i = 0; i < zeilen.length; i++) {
     const z = zeilen[i].trim();
@@ -1950,6 +1964,7 @@ function bonParsen(text){
     const m = mq || z.match(/^(.+?)\s+(-?\d+,\d{2})\s*[AB]?$/);
     if (!m) continue;
     const name = m[1].trim().replace(/^\d+\s*x\s*\d+,\d{2}\s+/i, '');
+    { const pv = Number(m[2].replace(',', '.')); const pa = pfandArt(name, pv); if (pa) { if (pv && isFinite(pv)) pfand[pa] = Math.round((pfand[pa] + Math.abs(pv)) * 100) / 100; continue; } } // v177
     if (/^(zu zahlen|karte|summe|mwst|netto|brutto|pfandrückgabe|gesamt|bar|eur)\b/i.test(name)) continue;
     const preis = Number(m[2].replace(',', '.'));
     if (/rabatt|preisvorteil|lidl plus/i.test(name) && preis < 0) { if (positionen.length) { const vor = positionen[positionen.length - 1]; vor.preis = Math.round((vor.preis + preis) * 100) / 100; } continue; }
@@ -1958,7 +1973,7 @@ function bonParsen(text){
     if (isNaN(preis) || preis <= 0) continue;
     positionen.push({ bon: name, preis });
   }
-  return { datum, datumErkannt: !!gefunden, positionen, summe };
+  return { datum, datumErkannt: !!gefunden, positionen, summe, pfand };
 }
 function bonZuordnen(positionen){
   const norm = x => x.toLowerCase().replace(/[^a-zäöüß0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -1974,14 +1989,21 @@ function bonZuordnen(positionen){
 }
 function bonZeigen(erg){
   const el = document.getElementById('bonVorschau');
+  const aktion = document.getElementById('bonAktion'); if (aktion) aktion.hidden = !(erg && erg.positionen.length);
   if (!erg || !erg.positionen.length) { el.innerHTML = '<div class="muted">Keine Positionen erkannt. Bitte den Text prüfen.</div>'; return; }
-  el.innerHTML = `<div class="muted" style="margin:6px 0">${erg.positionen.length} Positionen, <label>Datum <input type="date" id="bonDatum" class="ein" value="${esc(erg.datum)}" max="${esc(heute())}" aria-label="Datum des Bons${erg.datumErkannt === false ? ' (nicht erkannt, heute eingesetzt)' : ''}" style="width:auto;padding:4px 8px"></label>${erg.datumErkannt === false ? ' (nicht erkannt)' : ''}</div>` + erg.positionen.map(p => `<div class="row"><span class="name"><b>${esc(p.bon)}</b><span class="muted">${p.name ? '→ ' + esc(p.name) : '→ Sonstiges (nur als Ausgabe gezählt)'}</span></span><span>${eur(p.preis)}</span></div>`).join('');
+  // v177: Zusammenfassung oben, Preis-Hinweis je Zeile, Pfand
+  const zus = bonZusammenfassung(erg); const hw = new Map(zus.hinweise.map(h => [h.idx, h]));
+  const pf = erg.pfand && (erg.pfand.gezahlt || erg.pfand.zurueck) ? `<div class="muted bon-pfand">Pfand: ${[erg.pfand.gezahlt ? eur(erg.pfand.gezahlt) + ' gezahlt' : '', erg.pfand.zurueck ? eur(erg.pfand.zurueck) + ' zurück' : ''].filter(Boolean).join(' · ')}</div>` : '';
+  el.innerHTML = `<div class="bon-zusammen" role="status">${esc(bonZusammenfassungText(zus))}</div>${pf}<div class="muted" style="margin:6px 0">${erg.positionen.length} Positionen, <label>Datum <input type="date" id="bonDatum" class="ein" value="${esc(erg.datum)}" max="${esc(heute())}" aria-label="Datum des Bons${erg.datumErkannt === false ? ' (nicht erkannt, heute eingesetzt)' : ''}" style="width:auto;padding:4px 8px"></label>${erg.datumErkannt === false ? ' (nicht erkannt)' : ''}</div>` + erg.positionen.map((p, i) => { const h = hw.get(i); return `<div class="bon-zeile"><span class="bz-name"><b>${esc(p.bon)}</b><span class="muted">${p.name ? '→ ' + esc(p.name) : '→ Sonstiges (nur als Ausgabe gezählt)'}</span>${h ? preisHinweisHtml(h) : ''}</span><b class="bz-preis">${eur(p.preis)}</b></div>`; }).join('');
 }
-document.getElementById('bonPruefen').addEventListener('click', () => {
+function bonPruefenJetzt(){
   const t = document.getElementById('bonText').value; const base = bonParsen(t);
-  bonErgebnis = { datum: base.datum, datumErkannt: base.datumErkannt, summe: base.summe, positionen: bonZuordnen(base.positionen) };
+  bonErgebnis = { datum: base.datum, datumErkannt: base.datumErkannt, summe: base.summe, pfand: base.pfand, positionen: bonZuordnen(base.positionen) };
+  const fertig = document.getElementById('bonFertig'); if (fertig) fertig.innerHTML = '';
   bonZeigen(bonErgebnis);
-});
+  return bonErgebnis;
+}
+document.getElementById('bonPruefen').addEventListener('click', () => { bonPruefenJetzt(); });
 // v176 (F5): Datum in der Vorschau korrigierbar (kein Datum in der Zukunft)
 function bonDatumAusFeld(){
   const f = document.getElementById('bonDatum'); if (!f || !bonErgebnis) return true;
@@ -1996,14 +2018,17 @@ document.getElementById('bonUebernehmen').addEventListener('click', () => {
   if (!bonDatumAusFeld()) return;
   if (bonErgebnis.summe == null && (S.einkaeufe || []).some(x => x.datum === bonErgebnis.datum && (x.positionen || []).some(q => bonErgebnis.positionen.some(p => (p.bon || p.name || '').toLowerCase() === (q.bon || q.name || '').toLowerCase()))) && !confirm('Am selben Tag gibt es schon einen ähnlichen Bon. Trotzdem übernehmen?')) return;
   if ((S.einkaeufe || []).some(x => x.datum === bonErgebnis.datum && bonAehnlich(x, { summe: bonErgebnis.summe, positionen: bonErgebnis.positionen }))) { toast('Dieser Bon ist schon vorhanden'); return; }
+  const zus = bonZusammenfassung(bonErgebnis); // v177: vor dem Eintragen, damit der neue Bon nicht mit sich selbst verglichen wird
   S.preise = S.preise || {};
   const fil = (document.getElementById('bonFiliale') || {}).value || '';
   S.filialPreise = S.filialPreise || {};
   bonErgebnis.positionen.forEach(p => { if (p.name) { S.preise[p.name] = (S.preise[p.name] || []).concat([{ datum: bonErgebnis.datum, preis: p.preis, bon: p.bon || p.name }]); if (fil) { S.filialPreise[p.name] = S.filialPreise[p.name] || {}; S.filialPreise[p.name][fil] = { preis: p.preis, datum: bonErgebnis.datum }; } } });
-  S.einkaeufe = (S.einkaeufe || []).concat([{ id: 'bon' + Date.now(), datum: bonErgebnis.datum, summe: bonErgebnis.summe, laden: fil || null, positionen: bonErgebnis.positionen.map(p => ({ name: p.name || 'Sonstiges', preis: p.preis, bon: p.bon })) }]);
+  S.einkaeufe = (S.einkaeufe || []).concat([{ id: 'bon' + Date.now(), datum: bonErgebnis.datum, summe: bonErgebnis.summe, laden: fil || null, positionen: bonErgebnis.positionen.map(p => ({ name: p.name || 'Sonstiges', preis: p.preis, bon: p.bon })), ...(bonErgebnis.pfand && (bonErgebnis.pfand.gezahlt || bonErgebnis.pfand.zurueck) ? { pfand: { gezahlt: bonErgebnis.pfand.gezahlt || 0, zurueck: bonErgebnis.pfand.zurueck || 0 } } : {}) }]);
   const n = bonErgebnis.positionen.filter(p => p.name).length;
   bonErgebnis = null; document.getElementById('bonText').value = ''; document.getElementById('bonVorschau').innerHTML = '';
+  { const ak = document.getElementById('bonAktion'); if (ak) ak.hidden = true; }
   save(); renderAll(); toast(n + ' Preise übernommen');
+  bonFertigZeigen(zus); // v177: Zusammenfassung oben in der Bon-Karte
 });
 
 
@@ -2854,4 +2879,405 @@ window.__bonFotoUebernahme = new Promise(ok => setTimeout(() => { bonFotosUebern
 window.__fotoUmzug = fotoCacheLaden().catch(e => { console.warn(e); }).then(() => fotosAuslagern());
 verbinde();
 
-document.getElementById('bonZwischen').addEventListener('click', async () => { try { const t = await navigator.clipboard.readText(); document.getElementById('bonText').value = t; toast('Eingefügt'); } catch(e) { toast('Zwischenablage nicht erlaubt, bitte von Hand einfügen'); } });
+
+
+// ===================== v177: neue Funktionen =====================
+// (1) Preis-Hinweis – Grundlage ist der eigene Preisverlauf (bisHeute), mindestens 2 Vergleichspreise, Abweichung ab 5 %
+function medianVon(l){ const s = l.slice().sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+function preisVerlaufFuer(name){
+  let v = ((S.preise || {})[name] || []);
+  if (!v.length) { const t = sorteTeile(name); const b = t ? t.basis : name; if (hatSorten(b)) v = (S.preise || {})[gruppenPreisName(b)] || []; }
+  return bisHeute(v.filter(x => x && Number(x.preis) > 0 && isFinite(Number(x.preis))).slice().sort((a, b) => String(a.datum || '').localeCompare(String(b.datum || ''))));
+}
+// preis gegen die Vergleichspreise (die letzten bis zu 8). Ergebnis null oder { art: 'teurer'|'guenstiger', pct, schnitt }
+function preisAbweichung(preis, vergleich){
+  const v = (vergleich || []).map(Number).filter(x => x > 0 && isFinite(x)).slice(-8);
+  preis = Number(preis);
+  if (v.length < 2 || !(preis > 0) || !isFinite(preis)) return null;
+  const schnitt = medianVon(v); if (!(schnitt > 0)) return null;
+  const pr = (preis - schnitt) / schnitt * 100;
+  if (Math.abs(pr) < 5) return null;
+  return { art: pr > 0 ? 'teurer' : 'guenstiger', pct: pr, schnitt: Math.round(schnitt * 100) / 100 };
+}
+// Abhaken: der bekannte (letzte) Preis gegen die Preise davor
+function hinweisFuerArtikel(a){
+  if (!a) return null;
+  const preis = preisFuerArtikel(a); if (preis == null) return null;
+  const v = preisVerlaufFuer(a.name); if (!v.length) return null;
+  const letzter = v[v.length - 1];
+  return preisAbweichung(preis, (Number(letzter.preis) === preis ? v.slice(0, -1) : v).map(x => x.preis));
+}
+function preisHinweisText(h){ return h.art === 'teurer' ? 'teurer als sonst (sonst ' + eur(h.schnitt) + ')' : '−' + Math.round(-h.pct) + ' % unter deinem Schnitt'; }
+function korbHinweisHtml(h){ return ` <span class="ph-mini ${h.art === 'teurer' ? 'ph-teurer' : 'ph-guenstiger'}" aria-hidden="true">${h.art === 'teurer' ? '▲ teurer als sonst (' + esc(eur(h.schnitt)) + ')' : '▼ ' + Math.round(-h.pct) + ' % unter Schnitt'}</span>`; }
+function preisHinweisHtml(h){ return `<span class="preis-hinweis ${h.art === 'teurer' ? 'ph-teurer' : 'ph-guenstiger'}">${h.art === 'teurer' ? '▲' : '▼'} ${esc(preisHinweisText(h))}</span>`; }
+
+// (4) Bon in Sekunden: Einfügen aus der Zwischenablage, Zusammenfassung oben
+function bonZusammenfassung(erg){
+  const pos = (erg && erg.positionen) || [];
+  const hinweise = [];
+  pos.forEach((p, idx) => { if (!p || !p.name) return; const h = preisAbweichung(p.preis, preisVerlaufFuer(p.name).map(x => x.preis)); if (h) hinweise.push(Object.assign({ idx, name: p.name, preis: p.preis }, h)); });
+  const summe = erg && erg.summe != null && isFinite(Number(erg.summe)) ? Number(erg.summe) : pos.reduce((s, p) => s + (Number(p && p.preis) || 0), 0);
+  return { n: pos.length, summe, hinweise, teurer: hinweise.filter(h => h.art === 'teurer'), guenstiger: hinweise.filter(h => h.art === 'guenstiger'), pfand: erg && erg.pfand };
+}
+function bonZusammenfassungText(z){
+  const t = [z.n + ' Artikel', eur(z.summe)];
+  if (z.teurer.length) t.push(z.teurer.length + ' teurer als sonst');
+  if (z.guenstiger.length) t.push(z.guenstiger.length + ' günstiger');
+  return t.join(' · ');
+}
+function bonFertigZeigen(z){
+  const el = document.getElementById('bonFertig'); if (!el) return;
+  const liste = z.teurer.concat(z.guenstiger).map(h => `<div class="bon-fertig-zeile"><span>${esc(h.name)} <b>${eur(h.preis)}</b></span>${preisHinweisHtml(h)}</div>`).join('');
+  el.innerHTML = `<div class="bon-fertig" role="status"><div class="bon-fertig-kopf"><b>Bon übernommen</b><button type="button" class="icon bon-fertig-zu" data-bon-fertig-zu="1" aria-label="Zusammenfassung schließen"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="bon-zusammen">${esc(bonZusammenfassungText(z))}</div>${liste}</div>`;
+  el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function bonManuellZeigen(an){
+  const box = document.getElementById('bonManuell'), knopf = document.getElementById('bonManuellAuf'); if (!box) return;
+  box.hidden = !an; if (knopf) { knopf.setAttribute('aria-expanded', an ? 'true' : 'false'); knopf.textContent = an ? 'Eingabe schließen' : 'Text selbst eingeben'; }
+}
+async function bonEinfuegen(){
+  let t = '';
+  if (navigator.clipboard && navigator.clipboard.readText) { try { t = await navigator.clipboard.readText(); } catch (e) { t = ''; } }
+  t = String(t || '').slice(0, 20000);
+  if (t.trim()) {
+    document.getElementById('bonText').value = t;
+    const erg = bonPruefenJetzt();
+    if (erg.positionen.length) { bonManuellZeigen(false); const z = document.querySelector('#bonVorschau .bon-zusammen'); if (z) z.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+    bonManuellZeigen(true); toast('Keine Positionen erkannt. Bitte den Text prüfen.'); return;
+  }
+  bonManuellZeigen(true);
+  const ta = document.getElementById('bonText'); if (ta) ta.focus();
+  toast('Bontext hier einfügen');
+}
+document.getElementById('bonEinfuegen').addEventListener('click', () => { bonEinfuegen(); });
+document.getElementById('bonManuellAuf').addEventListener('click', () => { const an = document.getElementById('bonManuell').hidden; bonManuellZeigen(an); if (an) document.getElementById('bonText').focus(); });
+document.getElementById('bonText').addEventListener('paste', () => setTimeout(() => { if (document.getElementById('bonText').value.trim()) bonPruefenJetzt(); }, 0));
+document.getElementById('bonVerwerfen').addEventListener('click', () => { bonErgebnis = null; document.getElementById('bonVorschau').innerHTML = ''; document.getElementById('bonAktion').hidden = true; document.getElementById('bonText').value = ''; toast('Bon verworfen'); });
+document.getElementById('bonFertig').addEventListener('click', e => { if (e.target.closest('[data-bon-fertig-zu]')) document.getElementById('bonFertig').innerHTML = ''; });
+
+// (3) Pfand: gezahlt (Pfand +) minus zurück (Leergut, Pfandrückgabe, Pfandbon) minus von Hand ausgeglichen
+function pfandArt(name, preis){
+  const t = String(name || '');
+  if (!/pfand|leergut/i.test(t)) return null;
+  return (Number(preis) < 0 || /leergut|r(ü|ue|u)ckgabe|pfandbon|bon\b/i.test(t)) ? 'zurueck' : 'gezahlt';
+}
+// Liest einen Einkauf, verändert ihn nicht: gespeichertes e.pfand (neue Bons), sonst Pfand-Posten in den Positionen, sonst der eingebaute Lidl-Bon vom 04.12.
+function pfandVonEinkauf(e){
+  const r = { gezahlt: 0, zurueck: 0 };
+  if (!e || typeof e !== 'object') return r;
+  const zahl = v => { const n = Number(v); return isFinite(n) && n > 0 ? n : 0; };
+  if (e.pfand && typeof e.pfand === 'object' && !Array.isArray(e.pfand)) { r.gezahlt = zahl(e.pfand.gezahlt); r.zurueck = zahl(e.pfand.zurueck); return r; }
+  (Array.isArray(e.positionen) ? e.positionen : []).forEach(p => { if (!p || typeof p !== 'object') return; const pr = Number(p.preis); const a = pfandArt(String(p.bon || '') + ' ' + String(p.name || ''), pr); if (a && isFinite(pr) && pr) r[a] += Math.abs(pr); });
+  if (e.id === 'bon2026-12-04' && e.pfandEntfernt) LIDL_0412.forEach(([n, pr]) => { const a = pfandArt(n, pr); if (a) r[a] += Math.abs(pr); });
+  return r;
+}
+function pfandStand(){
+  let g = 0, z = 0;
+  (S.einkaeufe || []).forEach(e => { const p = pfandVonEinkauf(e); g += p.gezahlt; z += p.zurueck; });
+  const ab = (Array.isArray(S.pfandAbgabe) ? S.pfandAbgabe : []).reduce((s, x) => s + (x && Number(x.betrag) > 0 && isFinite(Number(x.betrag)) ? Number(x.betrag) : 0), 0);
+  const r = v => Math.round(v * 100) / 100;
+  return { gezahlt: r(g), zurueck: r(z), abgegeben: r(ab), offen: r(Math.max(0, g - z - ab)) };
+}
+var uiPfandForm = null; // 'liste' | 'ueber' (var: schon beim ersten Zeichnen weiter oben lesbar)
+function pfandFormHtml(ort, offen){
+  return `<div class="pfand-form" role="group" aria-label="Leergut abgegeben"><label class="pfand-feld"><span>Betrag in Euro</span><input id="pfandBetrag" inputmode="decimal" autocomplete="off" value="${offen > 0 ? esc(offen.toFixed(2).replace('.', ',')) : ''}" placeholder="0,00"></label><div class="pfand-knoepfe"><button type="button" class="primary" data-pfand-ok="${ort}">Speichern</button><button type="button" data-pfand-zu="1">Abbrechen</button></div><div class="muted pfand-tipp">Nur nötig, wenn der Pfandbon nicht auf einem eingelesenen Kassenbon steht.</div></div>`;
+}
+function pfandZeileHtml(){
+  const st = pfandStand(); if (!(st.offen > 0)) return '';
+  return `<div class="pfand-zeile"><span class="pfand-text">Pfand offen: <b>${eur(st.offen)}</b></span><button type="button" class="lk-klein pfand-knopf" data-pfand-auf="liste" aria-expanded="${uiPfandForm === 'liste'}">Leergut abgegeben</button></div>${uiPfandForm === 'liste' ? pfandFormHtml('liste', st.offen) : ''}`;
+}
+function renderPfand(){
+  const karte = document.getElementById('pfandKarte'), el = document.getElementById('pfand'); if (!karte || !el) return;
+  const st = pfandStand();
+  const da = st.gezahlt > 0 || st.zurueck > 0 || st.abgegeben > 0;
+  karte.classList.toggle('hide', !da); if (!da) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="pfand-gross">${st.offen > 0 ? `Pfand offen: <b>${eur(st.offen)}</b>` : 'Kein Pfand offen'}</div><div class="muted">${eur(st.gezahlt)} gezahlt · ${eur(st.zurueck)} zurück${st.abgegeben ? ' · ' + eur(st.abgegeben) + ' von Hand ausgeglichen' : ''}</div>${st.offen > 0 ? `<button type="button" class="pfand-knopf" data-pfand-auf="ueber" aria-expanded="${uiPfandForm === 'ueber'}">Leergut abgegeben</button>` : ''}${uiPfandForm === 'ueber' ? pfandFormHtml('ueber', st.offen) : ''}`;
+}
+function pfandSpeichern(){
+  const f = document.getElementById('pfandBetrag'); if (!f) return;
+  const v = Number(String(f.value || '').trim().replace(/\s|€/g, '').replace(',', '.'));
+  if (!(v > 0) || v > 1000 || !isFinite(v)) { toast('Bitte einen Betrag eingeben, z. B. 3,25'); f.focus(); return; }
+  const eintrag = { id: uid(), datum: heute(), betrag: Math.round(v * 100) / 100 };
+  S.pfandAbgabe = (Array.isArray(S.pfandAbgabe) ? S.pfandAbgabe : []).concat([eintrag]);
+  uiPfandForm = null; save(); renderAll();
+  toastAktion('Leergut ' + eur(eintrag.betrag) + ' abgegeben', 'Rückgängig', () => { S.pfandAbgabe = (S.pfandAbgabe || []).filter(x => !x || x.id !== eintrag.id); save(); renderAll(); });
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest) return;
+  const auf = e.target.closest('[data-pfand-auf]');
+  if (auf) { const ort = auf.dataset.pfandAuf; uiPfandForm = uiPfandForm === ort ? null : ort; renderAll(); if (uiPfandForm) setTimeout(() => { const f = document.getElementById('pfandBetrag'); if (f) { f.focus(); f.select && f.select(); } }, 30); return; }
+  if (e.target.closest('[data-pfand-zu]')) { uiPfandForm = null; renderAll(); return; }
+  if (e.target.closest('[data-pfand-ok]')) { pfandSpeichern(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'pfandBetrag') { e.preventDefault(); pfandSpeichern(); } else if (e.key === 'Escape' && uiPfandForm) { uiPfandForm = null; renderAll(); } });
+
+// (5) Persönliche Teuerung: Warenkorb aus Artikeln, die in beiden Zeiträumen einen Preis haben; gewichtet nach Kaufhäufigkeit
+const TEUERUNG_MIN = 4;
+function datumPlus(iso, tage){ const [y, m, d] = iso.split('-').map(Number); const x = new Date(Date.UTC(y, m - 1, d + tage)); return x.toISOString().slice(0, 10); }
+function teuerungBerechnen(vonA, bisA, vonB, bisB, daten){
+  const d = daten || S; const h = heute();
+  const kaeufe = {};
+  (d.einkaeufe || []).forEach(e => { const dt = String((e && e.datum) || ''); if (!((dt >= vonA && dt <= bisA) || (dt >= vonB && dt <= bisB))) return; ((e && e.positionen) || []).forEach(p => { if (p && typeof p.name === 'string') kaeufe[p.name] = (kaeufe[p.name] || 0) + 1; }); });
+  const artikel = []; let ausreisser = 0;
+  Object.keys(d.preise || {}).forEach(name => {
+    const l = ((d.preise || {})[name] || []).filter(x => x && Number(x.preis) > 0 && isFinite(Number(x.preis)) && /^\d{4}-\d{2}-\d{2}$/.test(String(x.datum || '')) && x.datum <= h);
+    const a = l.filter(x => x.datum >= vonA && x.datum <= bisA).map(x => Number(x.preis));
+    const b = l.filter(x => x.datum >= vonB && x.datum <= bisB).map(x => Number(x.preis));
+    if (!a.length || !b.length) return;
+    const gew = Math.max(kaeufe[name] || 0, a.length + b.length);
+    const alt = medianVon(a), neu = medianVon(b);
+    if (neu / alt > 2.5 || neu / alt < 0.4) { ausreisser++; return; } // vermutlich andere Packungsgröße oder Menge
+    artikel.push({ name, alt, neu, gew, pct: (neu - alt) / alt * 100 });
+  });
+  if (!artikel.length) return { n: 0, artikel, ausreisser };
+  const sa = artikel.reduce((s, x) => s + x.gew * x.alt, 0), sb = artikel.reduce((s, x) => s + x.gew * x.neu, 0);
+  return { n: artikel.length, pct: (sb / sa - 1) * 100, artikel, ausreisser };
+}
+function teuerungAuswerten(daten){
+  const d = daten || S; const h = heute();
+  const vonB = datumPlus(h, -91), bisA = datumPlus(h, -92), vonA = datumPlus(h, -183);
+  const quartal = teuerungBerechnen(vonA, bisA, vonB, h, d);
+  // „seit <Monat>“: die ersten drei Monate mit Preisen gegen die letzten drei Monate
+  let erster = null;
+  Object.values(d.preise || {}).forEach(l => (Array.isArray(l) ? l : []).forEach(x => { const dt = String((x && x.datum) || ''); if (/^\d{4}-\d{2}-\d{2}$/.test(dt) && dt <= h && (!erster || dt < erster)) erster = dt; }));
+  let seit = null;
+  if (erster) { const bisE = datumPlus(erster, 90); if (bisE < vonB && erster < vonA) { const r = teuerungBerechnen(erster, bisE, vonB, h, d); r.monat = MONATE[Number(erster.slice(5, 7)) - 1] + (erster.slice(0, 4) !== h.slice(0, 4) ? ' ' + erster.slice(0, 4) : ''); r.bisMonat = MONATE[Number(bisE.slice(5, 7)) - 1]; seit = r; } }
+  return { quartal, seit };
+}
+function teuerungPct(v){ const r = Math.round(v * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %'; }
+function renderTeuerung(){
+  const el = document.getElementById('teuerung'); if (!el) return;
+  const { quartal, seit } = teuerungAuswerten();
+  const gut = r => r && r.n >= TEUERUNG_MIN;
+  if (!gut(quartal) && !gut(seit)) {
+    const n = Math.max(quartal.n || 0, (seit && seit.n) || 0);
+    el.innerHTML = `<div class="muted">Noch zu wenig Daten. Dafür brauche ich Preise von mindestens ${TEUERUNG_MIN} Artikeln, die du in zwei Zeiträumen gekauft hast${n ? ` (bisher ${n})` : ''}. Kassenbons einlesen hilft.</div>`;
+    return;
+  }
+  const haupt = gut(quartal) ? quartal : seit;
+  const titel = gut(quartal) ? 'in den letzten 3 Monaten' : 'seit ' + seit.monat;
+  const unter = gut(quartal) ? 'gegenüber den 3 Monaten davor' : seit.monat.split(' ')[0] + ' bis ' + seit.bisMonat + ' gegenüber den letzten 3 Monaten';
+  const klasse = haupt.pct >= 0.05 ? 'up' : haupt.pct <= -0.05 ? 'down' : '';
+  const zweit = gut(quartal) && gut(seit) ? `<div class="teuerung-zweit">Seit ${esc(seit.monat)}: <b class="${seit.pct >= 0.05 ? 'up' : seit.pct <= -0.05 ? 'down' : ''}">${teuerungPct(seit.pct)}</b></div>` : '';
+  const auf = haupt.artikel.filter(a => a.pct >= 1).sort((a, b) => b.pct - a.pct).slice(0, 3);
+  const ab = haupt.artikel.filter(a => a.pct <= -1).sort((a, b) => a.pct - b.pct).slice(0, 3);
+  const zeile = a => `<span class="teuerung-artikel">${esc(a.name)} <b class="${a.pct > 0 ? 'up' : 'down'}">${teuerungPct(a.pct)}</b></span>`;
+  el.innerHTML = `<div class="teuerung-wert"><b class="${klasse}">${teuerungPct(haupt.pct)}</b> <span>${esc(titel)}</span></div><div class="muted">${esc(unter)} · ${haupt.n} Artikel, gewichtet danach, wie oft du sie kaufst${haupt.ausreisser ? ` (${haupt.ausreisser} mit stark abweichender Packungsgröße nicht gezählt)` : ''}</div>${zweit}${auf.length ? `<div class="teuerung-gruppe"><span class="muted">Teurer:</span> ${auf.map(zeile).join(' ')}</div>` : ''}${ab.length ? `<div class="teuerung-gruppe"><span class="muted">Günstiger:</span> ${ab.map(zeile).join(' ')}</div>` : ''}`;
+}
+
+// (2) Gang-Reihenfolge sichtbar
+function wegHinweisHtml(naechster){
+  const gelernt = aktiveRunden().length > 0;
+  const laden = S.laden && S.laden !== 'Allgemein' ? ' bei ' + S.laden : '';
+  return `<div class="weg-hinweis"><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20c0-4 4-4 4-8s-4-4-4-8"/><path d="M14 4c0 4 4 4 4 8s-4 4-4 8"/></svg><span>${gelernt ? 'Sortiert nach deinem Weg' + esc(laden) : 'Hake in deiner Laufreihenfolge ab, dann merkt sich die App deinen Weg' + esc(laden) + '.'}${naechster ? `<span class="naechst">Als Nächstes: <b>${esc(naechster)}</b></span>` : ''}</span></div>`;
+}
+
+// (7) Liste teilen per Link (#liste=…, JSON → UTF-8 → base64url; nur Namen, Anzahl, ggf. Laden und Listenname)
+const TEILEN_MAX_ZEICHEN = 16000, TEILEN_MAX_ARTIKEL = 200;
+function b64urlKodieren(text){ const bytes = new TextEncoder().encode(text); let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function b64urlDekodieren(s){
+  if (typeof s !== 'string' || !s || s.length > TEILEN_MAX_ZEICHEN || !/^[A-Za-z0-9_-]+$/.test(s)) throw new Error('Kodierung');
+  let b = s.replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
+  const bin = atob(b); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+}
+function teilenDaten(){
+  const d = { v: 1, a: S.artikel.filter(a => !a.erledigt).slice(0, TEILEN_MAX_ARTIKEL).map(a => { const n = Math.min(99, Math.max(1, Math.round(Number(a.anzahl) || 1))); return n > 1 ? [String(a.name).slice(0, 80), n] : [String(a.name).slice(0, 80)]; }) };
+  if (S.listenName && S.listenName !== 'Einkauf') d.n = String(S.listenName).slice(0, 40);
+  if (S.laden && LADEN_REIHE.includes(S.laden) && S.laden !== 'Allgemein') d.l = S.laden;
+  return d;
+}
+function teilenLink(){ return location.origin + location.pathname + '#liste=' + b64urlKodieren(JSON.stringify(teilenDaten())); }
+const UNSICHTBAR_RE = /[\u0000-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g;
+function geteilteListeLesen(code){
+  try {
+    const d = JSON.parse(b64urlDekodieren(code));
+    if (!d || typeof d !== 'object' || Array.isArray(d) || d.v !== 1 || !Array.isArray(d.a) || !d.a.length || d.a.length > TEILEN_MAX_ARTIKEL) return null;
+    const m = new Map();
+    for (const e of d.a) {
+      if (!Array.isArray(e) || e.length < 1 || e.length > 2 || typeof e[0] !== 'string') return null;
+      const name = e[0].replace(UNSICHTBAR_RE, '').replace(/\s+/g, ' ').trim();
+      if (!name || name.length > 80 || protoName(name)) return null;
+      let n = 1;
+      if (e.length === 2) { if (typeof e[1] !== 'number' || !Number.isInteger(e[1]) || e[1] < 1 || e[1] > 99) return null; n = e[1]; }
+      m.set(name, Math.min(99, (m.get(name) || 0) + n));
+    }
+    const r = { artikel: [...m].map(([name, anzahl]) => ({ name, anzahl })) };
+    if (d.l !== undefined) { if (typeof d.l !== 'string' || !LADEN_REIHE.includes(d.l)) return null; r.laden = d.l; }
+    if (d.n !== undefined) { if (typeof d.n !== 'string' || d.n.length > 40) return null; const n = d.n.replace(UNSICHTBAR_RE, '').trim(); if (n) r.name = n; }
+    return r;
+  } catch (e) { return null; }
+}
+var uiGeteilt = null;
+function hashEntfernen(){ try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; } }
+function geteiltPruefen(){
+  const h = String(location.hash || '');
+  if (!h.startsWith('#liste=')) return false;
+  const g = geteilteListeLesen(h.slice(7));
+  hashEntfernen();
+  if (!g) { uiGeteilt = null; renderGeteilt(); toast('Dieser Link enthält keine gültige Liste'); return false; }
+  uiGeteilt = g;
+  if (S.ui.tab !== 'liste') { S.ui.tab = 'liste'; save({ nurUi: true }); }
+  renderAll(); window.scrollTo(0, 0);
+  setTimeout(() => { const t = document.getElementById('geteiltTitel'); if (t) t.focus({ preventScroll: true }); }, 30);
+  return true;
+}
+function renderGeteilt(){
+  const slot = document.getElementById('geteiltSlot'); if (!slot) return;
+  const g = uiGeteilt; if (!g) { slot.innerHTML = ''; return; }
+  const zahl = g.artikel.length; const zeige = g.artikel.slice(0, 12);
+  const chips = zeige.map(a => `<li>${a.anzahl > 1 ? esc(a.anzahl) + ' × ' : ''}${esc(a.name)}</li>`).join('') + (zahl > zeige.length ? `<li class="muted">und ${zahl - zeige.length} weitere</li>` : '');
+  slot.innerHTML = `<div class="card geteilt-karte" role="region" aria-labelledby="geteiltTitel"><h2 id="geteiltTitel" tabindex="-1">Geteilte Liste mit ${zahl} ${zahl === 1 ? 'Artikel' : 'Artikeln'} übernehmen?</h2><div class="muted">${g.name ? '„' + esc(g.name) + '“' : 'Jemand hat dir eine Liste geschickt'}${g.laden ? ' (für ' + esc(g.laden) + ')' : ''}. Die Artikel kommen zu deiner Liste dazu.</div><ul class="geteilt-liste">${chips}</ul><div class="geteilt-knoepfe"><button type="button" class="primary" data-geteilt="ja">Übernehmen</button><button type="button" data-geteilt="nein">Nein, danke</button></div></div>`;
+}
+function geteilteUebernehmen(g){
+  const vorher = JSON.parse(JSON.stringify({ artikel: S.artikel || [], katalog: S.katalog || [], aktiv: !!S.aktiv, laden: S.laden || null, ladenAuto: !!S.ladenAuto }));
+  g.artikel.forEach(({ name, anzahl }) => {
+    const da = S.artikel.find(a => a.name === name && !a.erledigt);
+    if (da) { da.anzahl = Math.min(99, Math.max(1, Math.round(Number(da.anzahl) || 1)) + anzahl); return; }
+    zuKatalog(name);
+    const k = (S.katalog || []).find(x => x.name === name); const regal = (k && k.regal) || erkenneRegal(name);
+    if (!zuListe(name, regal)) S.artikel.push({ id: uid(), name, anzahl: 1, menge: '', regal, erledigt: false, preise: [], letzterPreis: letzterPreisVon(name) }); // gleichnamig schon im Korb
+    const neu = S.artikel.filter(a => a.name === name && !a.erledigt).pop(); if (neu) neu.anzahl = anzahl;
+  });
+  S.aktiv = true; uiGeteilt = null;
+  save(); renderAll();
+  toastAktion(g.artikel.length + (g.artikel.length === 1 ? ' Artikel' : ' Artikel') + ' übernommen', 'Rückgängig', () => { Object.assign(S, vorher); save(); renderAll(); });
+}
+document.getElementById('geteiltSlot').addEventListener('click', e => {
+  const b = e.target.closest('[data-geteilt]'); if (!b || !uiGeteilt) return;
+  if (b.dataset.geteilt === 'ja') geteilteUebernehmen(uiGeteilt); else { uiGeteilt = null; renderGeteilt(); toast('Liste nicht übernommen'); }
+});
+window.addEventListener('hashchange', () => { geteiltPruefen(); });
+
+// Reiter wechseln (auch per Wischen), mit kurzer Gleit-Animation
+const REITER_REIHE = ['liste', 'check', 'preise', 'ueber'];
+function weniger(){ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+function reiterWechseln(t, richtung){
+  if (!RENDER[t] || S.ui.tab === t) return;
+  S.ui.tab = t; if (t === 'preise' && window.__wunschTrend) schmutzig.add('preise');
+  save({ nurUi: true }); renderRahmen(); renderTab(t);
+  window.scrollTo(0, 0);
+  const sec = document.getElementById('v-' + t);
+  if (sec && richtung && !weniger()) { sec.classList.remove('rein-links', 'rein-rechts'); void sec.offsetWidth; sec.classList.add(richtung > 0 ? 'rein-rechts' : 'rein-links'); sec.addEventListener('animationend', () => sec.classList.remove('rein-links', 'rein-rechts'), { once: true }); }
+}
+
+// (6) Wischen auf Artikelzeilen: rechts = in den Korb (im Korb: zurück auf die Liste), links = entfernen. Immer mit Rückgängig.
+var wischKlickSperre = 0;
+(function(){
+  const liste = document.getElementById('listen');
+  const SCHWELLE = 0.35;
+  let w = null;
+  const grundSetzen = d => {
+    if (!w.grund) return;
+    const breite = Math.min(Math.abs(d), w.breite);
+    const rechts = d > 0;
+    const art = w.korb ? 'zurueck' : rechts ? 'korb' : 'weg';
+    w.grund.className = 'wisch-grund wg-' + art + (rechts ? ' wg-links' : ' wg-rechts') + (Math.abs(d) >= w.breite * SCHWELLE ? ' bereit' : '');
+    w.grund.style.width = breite + 'px';
+    const text = art === 'korb' ? 'In den Korb' : art === 'zurueck' ? 'Zurück auf die Liste' : 'Entfernen';
+    if (w.grundText !== text) { w.grundText = text; w.grund.querySelector('span').textContent = text; }
+    const bereit = Math.abs(d) >= w.breite * SCHWELLE;
+    if (bereit && !w.vibriert) { w.vibriert = true; if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} } }
+    if (!bereit) w.vibriert = false;
+  };
+  const beginnen = () => {
+    const karte = w.row.closest('.card') || w.row.parentElement;
+    const kr = karte.getBoundingClientRect(), rr = w.row.getBoundingClientRect();
+    const g = document.createElement('div'); g.className = 'wisch-grund'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<span></span>';
+    g.style.top = (rr.top - kr.top - karte.clientTop) + 'px'; g.style.height = rr.height + 'px';
+    g.style.left = (rr.left - kr.left - karte.clientLeft) + 'px'; g.style.setProperty('--zeile-breite', rr.width + 'px');
+    karte.classList.add('wisch-karte', 'wisch-aktiv'); karte.appendChild(g); w.grund = g; w.karte = karte;
+    w.row.classList.add('wischt');
+  };
+  const zuruecksetzen = sanft => {
+    if (!w) return; const { row, grund, karte } = w; w = null;
+    if (sanft && !weniger()) { row.style.transition = 'transform .2s ease'; if (grund) { grund.style.transition = 'width .2s ease'; grund.style.width = '0px'; } }
+    row.style.transform = '';
+    setTimeout(() => { row.style.transition = ''; row.classList.remove('wischt'); if (grund) grund.remove(); if (karte) karte.classList.remove('wisch-aktiv'); }, sanft && !weniger() ? 210 : 0);
+  };
+  liste.addEventListener('touchstart', e => {
+    if (w) zuruecksetzen(false);
+    if (e.touches.length !== 1 || ziehen) return;
+    const row = e.target.closest && e.target.closest('.row[data-row]'); if (!row || !liste.contains(row)) return;
+    if (e.target.closest('.griff,input,textarea,select,.sorten-wahl,.preis-eingabe')) return;
+    const a = S.artikel.find(x => x.id === row.dataset.row); if (!a) return;
+    const t = e.touches[0];
+    w = { row, id: a.id, korb: !!a.erledigt, x0: t.clientX, y0: t.clientY, dx: 0, richtung: null, breite: row.getBoundingClientRect().width || 1, grund: null };
+  }, { passive: true });
+  liste.addEventListener('touchmove', e => {
+    if (!w) return;
+    if (e.touches.length !== 1) { zuruecksetzen(true); return; }
+    const t = e.touches[0]; const dx = t.clientX - w.x0, dy = t.clientY - w.y0;
+    if (!w.richtung) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (Math.abs(dx) > Math.abs(dy)) { w.richtung = 'h'; beginnen(); } else { w = null; return; }
+    }
+    if (e.cancelable) e.preventDefault();
+    let d = dx;
+    if (w.korb && d < 0) d = d * 0.15; // im Korb nur nach rechts
+    w.dx = d;
+    w.row.style.transform = 'translateX(' + d.toFixed(1) + 'px)';
+    grundSetzen(d);
+  }, { passive: false });
+  const ende = () => {
+    if (!w) return;
+    if (!w.richtung) { w = null; return; }
+    wischKlickSperre = Date.now() + 450;
+    const { id, korb, dx, breite, row, grund } = w;
+    const ok = Math.abs(dx) >= breite * SCHWELLE && !(korb && dx < 0);
+    if (!ok) { zuruecksetzen(true); return; }
+    w = null;
+    const los = () => { if (dx > 0) haken(id); else loeschen(id); };
+    if (weniger()) { los(); return; }
+    row.style.transition = 'transform .16s ease-out'; row.style.transform = 'translateX(' + (dx > 0 ? breite : -breite) + 'px)';
+    if (grund) { grund.style.transition = 'width .16s ease-out'; grund.style.width = breite + 'px'; }
+    setTimeout(los, 170);
+  };
+  liste.addEventListener('touchend', ende);
+  liste.addEventListener('touchcancel', () => zuruecksetzen(true));
+  liste.addEventListener('click', e => { if (Date.now() < wischKlickSperre && e.target.closest && e.target.closest('.row[data-row]')) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+})();
+
+// (8) Wischen zwischen Reitern auf dem Inhaltsbereich
+const REITER_WISCH_AUSNAHMEN = '.lk-buehne,.lk-pfeile,.lk-modus,.row[data-row],input,textarea,select,[contenteditable],.tabs,.toast,header,#einstSlot,.kat-menue,.sorten-wahl,.kachel-auf,.vorwahl,.laden-wahl,.seg,.zr-wahl,.kat-form,.posedit,.teilen-panel,.einst-karte,.geteilt-karte,.pfand-form,.wisch-grund';
+function reiterWischErlaubt(ziel){
+  if (!ziel || !ziel.closest) return false;
+  if (ziel.closest(REITER_WISCH_AUSNAHMEN)) return false;
+  for (let el = ziel; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+    if (el.scrollWidth > el.clientWidth + 1) { const o = getComputedStyle(el).overflowX; if (o === 'auto' || o === 'scroll') return false; }
+  }
+  return true;
+}
+function reiterFormOffen(){
+  return !!(uiEdit || uiPosEdit || uiPreis || uiListeSorte || uiSorten || uiEinstOffen || uiGeteilt || uiPfandForm || document.getElementById('teilenPanel') || eingabeAktiv() || ziehen);
+}
+(function(){
+  let s = null;
+  document.addEventListener('touchstart', e => {
+    s = null;
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return; // Rand: Zurück-/Vor-Geste von iOS
+    if (!reiterWischErlaubt(e.target) || reiterFormOffen()) return;
+    s = { x0: t.clientX, y0: t.clientY, t0: Date.now() };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => { if (s && e.touches.length !== 1) s = null; }, { passive: true });
+  document.addEventListener('touchcancel', () => { s = null; });
+  document.addEventListener('touchend', e => {
+    if (!s) return; const st = s; s = null;
+    if (e.touches.length || !e.changedTouches || e.changedTouches.length !== 1) return;
+    const t = e.changedTouches[0]; const dx = t.clientX - st.x0, dy = t.clientY - st.y0;
+    if (Math.abs(dx) < 60 || Math.abs(dx) <= 1.5 * Math.abs(dy) || Date.now() - st.t0 > 1000) return;
+    if (reiterFormOffen()) return;
+    const i = REITER_REIHE.indexOf(S.ui.tab); const j = i + (dx < 0 ? 1 : -1);
+    if (i < 0 || j < 0 || j >= REITER_REIHE.length) return;
+    reiterWechseln(REITER_REIHE[j], dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
+
+// v177: neue Teile in die Zeichenfunktionen der Reiter einhängen und einmal zeichnen
+RENDER.liste.push(renderGeteilt);
+RENDER.ueber.push(renderTeuerung, renderPfand);
+REITER.forEach(t => schmutzig.add(t));
+renderTab(S.ui.tab);
+geteiltPruefen();

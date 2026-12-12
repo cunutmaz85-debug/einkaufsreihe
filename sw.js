@@ -1,4 +1,4 @@
-const CACHE = 'einkauf-v176';
+const CACHE = 'einkauf-v177';
 // v173 (A9): Bilder liegen in einem eigenen Cache, der Versionswechsel überlebt (Dateinamen sind Prüfsummen).
 const BILDER = 'einkauf-bilder';
 // v176: Icons und Startbilder haben feste Namen -> eigener, versionsgebundener Bereich.

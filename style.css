@@ -1321,3 +1321,105 @@ html body .kat-form input,html body .kat-form select,html body .kat-form button{
 html body #v-liste .laden-liste .laden-karte{position:relative}
 html body #v-liste .laden-liste .laden-karte::after{content:"";position:absolute;right:0;bottom:0;width:60%;height:60%;z-index:1;pointer-events:none;border-bottom-right-radius:inherit;background:radial-gradient(ellipse at 100% 100%,rgba(10,20,40,.55) 0%,rgba(10,20,40,.25) 45%,rgba(10,20,40,0) 75%)}
 html body #v-liste .laden-liste .laden-start,html[data-theme="dark"] body #v-liste .laden-liste .laden-start{right:16px;bottom:12px;height:auto;padding:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:#fff;font-size:14px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+
+/* v177: Preis-Hinweis, Weg im Laden, Pfand, Bon in Sekunden, Teuerung, Wischen, Liste teilen */
+/* Preis-Hinweis (Korb-Zeile, Bon-Vorschau) */
+.preis-hinweis{display:inline-block;margin-top:3px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.35;white-space:normal}
+.preis-hinweis.ph-teurer{color:#A3261F;background:rgba(229,72,77,.12)}
+.preis-hinweis.ph-guenstiger{color:#0F7A50;background:rgba(31,169,113,.14)}
+html[data-theme="dark"] .preis-hinweis.ph-teurer{color:#FFB3B8;background:rgba(255,122,133,.16)}
+html[data-theme="dark"] .preis-hinweis.ph-guenstiger{color:#8BF0C9;background:rgba(61,214,160,.16)}
+#listen .row .name .preis-hinweis{display:table;font-size:11.5px}
+
+/* Weg im Laden: Hinweis und „Als Nächstes“ */
+.weg-hinweis{display:flex;align-items:center;gap:6px;margin:-2px 2px 8px;color:var(--muted);font-size:12.5px;line-height:1.3}
+.weg-hinweis .sym{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:var(--acc-text);stroke-width:2;stroke-linecap:round}
+#listen .row.naechstes{border-radius:14px;background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:0 0 0 2px var(--acc);border-bottom-color:transparent;margin:3px 0}
+.weg-hinweis .naechst b{color:var(--ink)}
+.ph-mini{font-size:11.5px;font-weight:800;margin-left:4px;white-space:nowrap}
+.ph-mini.ph-teurer{color:#B42318}
+.ph-mini.ph-guenstiger{color:#0F7A50}
+html[data-theme="dark"] .ph-mini.ph-teurer{color:#FF9AA2}
+html[data-theme="dark"] .ph-mini.ph-guenstiger{color:#6BE3B5}
+
+/* Pfand */
+.pfand-zeile{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 4px;font-size:13.5px;color:var(--muted)}
+.pfand-zeile b{color:var(--ink)}
+.pfand-zeile .pfand-text b{font-variant-numeric:tabular-nums}
+#v-liste .pfand-zeile .lk-klein,.pfand-knopf{min-height:44px}
+.pfand-karte .pfand-gross{font-size:18px;margin:0 0 2px}
+.pfand-karte .pfand-knopf{margin-top:10px}
+.pfand-form{margin:0 0 12px;padding:12px;border-radius:16px;background:var(--well);border:1px solid var(--edge)}
+.pfand-karte .pfand-form{margin:10px 0 0}
+.pfand-feld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
+.pfand-feld input{min-height:44px;font-size:16px}
+.pfand-knoepfe{display:flex;gap:8px;margin:10px 0 6px}
+.pfand-knoepfe button{min-height:44px}
+.pfand-tipp{font-size:12px}
+
+/* Bon in Sekunden */
+.bon-karte .bon-tipp{margin:-4px 0 10px}
+.bon-schnell{display:grid;grid-template-columns:1fr minmax(0,42%);gap:8px;align-items:stretch}
+.bon-schnell .bon-einfuegen{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;font-size:16px}
+.bon-einfuegen .sym{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bon-schnell select{min-height:48px;margin:0}
+.bon-manuell-auf{margin:8px 0 0;min-height:44px;background:transparent !important;border-color:transparent !important;color:var(--acc-text) !important;padding-left:4px !important}
+.bon-manuell{margin-top:6px}
+.bon-knoepfe,.bon-aktion{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+.bon-knoepfe button,.bon-aktion button{min-height:44px}
+.bon-aktion[hidden],.bon-manuell[hidden]{display:none}
+.bon-zusammen{margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--acc) 12%,transparent);font-weight:700;font-size:14px;line-height:1.35}
+.bon-pfand{margin:2px 2px 0}
+#bonVorschau .row .name{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.bon-fertig{margin-top:10px;padding:12px;border-radius:16px;border:1px solid var(--edge);background:var(--well)}
+.bon-fertig .bon-zusammen{margin:6px 0 8px}
+.bon-fertig-kopf{display:flex;align-items:center;justify-content:space-between}
+.bon-fertig-kopf .icon{width:44px;height:44px;display:grid;place-items:center;padding:0 !important}
+.bon-fertig-kopf .sym{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.bon-fertig-zeile{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:6px 0;border-top:1px solid var(--edge);font-size:14px}
+
+/* Deine Teuerung */
+.teuerung-wert{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 4px}
+.teuerung-wert b{font-size:28px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.teuerung-wert span{font-weight:600}
+.teuerung-zweit{margin-top:8px;font-size:14px}
+.teuerung-gruppe{margin-top:8px;font-size:13px;line-height:1.7}
+.teuerung-artikel{display:inline-block;margin-right:10px;white-space:nowrap}
+
+/* Wischen auf Artikelzeilen */
+#listen .row[data-row]{touch-action:pan-y}
+#listen .card.wisch-karte{position:relative}
+#listen .row.wischt{position:relative;z-index:2;will-change:transform}
+.wisch-grund{position:absolute;z-index:1;display:flex;align-items:center;overflow:hidden;border-radius:14px;pointer-events:none;color:#fff;font-weight:800;font-size:14px;white-space:nowrap;opacity:.75;transition:opacity .15s}
+.wisch-grund span{padding:0 14px}
+.wisch-grund.wg-links{justify-content:flex-start}
+.wisch-grund.wg-rechts{justify-content:flex-end;transform:translateX(calc(var(--zeile-breite) - 100%))}
+.wisch-grund.wg-korb{background:#1FA971}
+.wisch-grund.wg-zurueck{background:#2C7FC0}
+.wisch-grund.wg-weg{background:#D93A40}
+.wisch-grund.bereit{opacity:1}
+html[data-theme="dark"] .wisch-grund.wg-korb{background:#1E9C6A}
+html[data-theme="dark"] .wisch-grund.wg-weg{background:#C83A42}
+
+/* Wischen zwischen Reitern: kurze Gleit-Animation */
+@keyframes v177-rein-rechts{from{opacity:.35;transform:translateX(36px)}to{opacity:1;transform:none}}
+@keyframes v177-rein-links{from{opacity:.35;transform:translateX(-36px)}to{opacity:1;transform:none}}
+section.rein-rechts:not(.hide){animation:v177-rein-rechts .22s ease-out both}
+section.rein-links:not(.hide){animation:v177-rein-links .22s ease-out both}
+@media (prefers-reduced-motion: reduce){section.rein-rechts:not(.hide),section.rein-links:not(.hide){animation:none}}
+
+/* Liste teilen: Link-Rückfall und Übernahme */
+.teilen-panel input{font-size:14px}
+.teilen-knoepfe,.geteilt-knoepfe{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.teilen-knoepfe button,.geteilt-knoepfe button{min-height:44px}
+.geteilt-karte h2{outline:none}
+.geteilt-liste{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.geteilt-liste li{padding:5px 10px;border-radius:999px;background:var(--well);border:1px solid var(--edge);font-size:13px;font-weight:600}
+.weg-hinweis{align-items:flex-start}
+.weg-hinweis .naechst{display:block;margin-top:1px}
+.bon-zeile{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--edge)}
+.bon-zeile:last-child{border-bottom:0}
+.bon-zeile .bz-name{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;font-size:14px}
+.bon-zeile .bz-name .muted{font-size:12.5px}
+.bon-zeile .bz-preis{flex:0 0 auto;font-variant-numeric:tabular-nums;font-size:14px}
+#listen .card.wisch-aktiv{overflow:hidden}

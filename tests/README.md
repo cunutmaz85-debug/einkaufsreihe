@@ -32,6 +32,7 @@ Voraussetzungen:
 | `migration.test.js` | Die Dateien von v165 (`git show 3b07909:…`) kommen in ein Temp-Verzeichnis, dort werden Daten angelegt. Danach schaltet der Server auf das Repo um, die Seite wird dreimal neu geladen, und es darf nichts verloren gehen |
 | `tastatur.test.js` | Tab erreicht Ladenkarte, Listenzeile, Kachel und Stift. Enter und Leertaste lösen aus, Escape schließt |
 | `theme.test.js` | Hell, dunkel und „wie Gerät“ ohne Fehler. Die feste Wahl bleibt nach dem Neuladen, „wie Gerät“ folgt dem System |
+| `funktionen.test.js` | v177: Preis-Hinweis, Weg im Laden („Als Nächstes“), Pfand, Bon einfügen, Teuerung, Wischen auf Zeilen und zwischen Reitern (Touch über CDP), Liste teilen per Link, Migration v176 → v177 |
 
 ## Regeln für neue Tests
 
