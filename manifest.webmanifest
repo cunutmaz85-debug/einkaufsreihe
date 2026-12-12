@@ -1,17 +1,42 @@
 {
+  "id": "./",
   "name": "Einkaufsreihe",
   "short_name": "Einkauf",
+  "description": "Einkaufslisten nach Laden-Reihenfolge, mit Preisen, Angeboten und Kassenbon.",
+  "lang": "de",
+  "dir": "ltr",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#E6EDF6",
   "theme_color": "#E6EDF6",
-  "lang": "de",
+  "categories": ["shopping", "lifestyle", "productivity"],
   "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-quelle.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
     {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "name": "Neue Liste",
+      "short_name": "Neue Liste",
+      "description": "Eine neue Einkaufsliste anlegen",
+      "url": "./index.html?aktion=neue-liste",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Auswahl",
+      "short_name": "Auswahl",
+      "description": "Artikel für die Liste auswählen",
+      "url": "./index.html?ansicht=auswahl",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
+  ],
+  "screenshots": [
+    { "src": "icons/screenshots/liste.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Laden wählen und Einkaufsliste" },
+    { "src": "icons/screenshots/auswahl.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Artikel aus der Auswahl antippen" }
   ]
 }
